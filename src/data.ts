@@ -73,6 +73,21 @@ export const PROJECTS = [
       "Appointment and patient-record PWA. REST APIs with validation, GitHub Actions CI/CD, Nginx reverse proxy, and deployment monitoring on AWS.",
     stack: ["Next.js", "Express", "MongoDB", "AWS", "GitHub Actions"],
   },
+  {
+    name: "SentinelStream",
+    tag: "Real-time security detection",
+    accent: "green" as const,
+    href: "https://github.com/Dumgrammer/Project-_Sec",
+    blurb:
+      "Real-time security detection on a streaming pipeline — produce events, detect threats in Flink, enrich them asynchronously, and watch alerts land live.",
+    stack: [
+      "Golang",
+      "Java",
+      "Flink",
+      "AWS Kinesis",
+      "Docker",
+    ],
+  },
 ]
 
 export const EXPERIENCE = [
