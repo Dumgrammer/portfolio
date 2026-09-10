@@ -146,7 +146,7 @@ export default function Home() {
           Selected projects
         </SectionLabel>
         <div className="grid gap-5 sm:grid-cols-2">
-          {PROJECTS.map((p) => (
+          {PROJECTS.slice(0, 4).map((p) => (
             <ProjectCard key={p.name} p={p} />
           ))}
         </div>

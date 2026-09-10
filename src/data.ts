@@ -76,7 +76,7 @@ export const PROJECTS = [
   {
     name: "SentinelStream",
     tag: "Real-time security detection",
-    accent: "green" as const,
+    accent: "blue" as const,
     href: "https://github.com/Dumgrammer/Project-_Sec",
     blurb:
       "Real-time security detection on a streaming pipeline — produce events, detect threats in Flink, enrich them asynchronously, and watch alerts land live.",
