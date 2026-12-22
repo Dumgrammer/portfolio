@@ -25,6 +25,9 @@ export type Landmark =
   | "bridge"
   | "mast"
 
+/** What lines the coast on the way in, close to the ship. */
+export type Shore = "open" | "village" | "city" | "harbor" | "forest"
+
 export type Port = {
   path: string
   label: string
@@ -37,6 +40,7 @@ export type Port = {
   status: string
   /** Scenery drawn on the horizon while the ship is here. */
   landmark: Landmark
+  shore: Shore
 }
 
 /** Every page is a port of call, in sailing order. */
@@ -50,6 +54,7 @@ export const PORTS: Port[] = [
     accent: "blue",
     status: "RUNNING",
     landmark: "sea",
+    shore: "open",
   },
   {
     path: "/about",
@@ -61,6 +66,7 @@ export const PORTS: Port[] = [
     accent: "blue",
     status: "INSPECTING",
     landmark: "lighthouse",
+    shore: "village",
   },
   {
     path: "/experience",
@@ -71,6 +77,7 @@ export const PORTS: Port[] = [
     accent: "yellow",
     status: "CONNECTED",
     landmark: "city",
+    shore: "city",
   },
   {
     path: "/projects",
@@ -82,6 +89,7 @@ export const PORTS: Port[] = [
     accent: "red",
     status: `RUNNING ${PROJECTS.length}/${PROJECTS.length}`,
     landmark: "terminal",
+    shore: "harbor",
   },
   {
     path: "/stack",
@@ -92,17 +100,19 @@ export const PORTS: Port[] = [
     accent: "green",
     status: "BUILDING",
     landmark: "turbines",
+    shore: "harbor",
   },
   {
     path: "/certifications",
     label: "Certifications",
     title: "Certifications",
     intro:
-      "AWS, Cisco Networking Academy, and DICT Python credentials — each one sealed. Pick a seal to open the real certificate.",
+      "AWS, Cisco Networking Academy, and DICT Python credentials — each one sealed. Pick a badge to open the real certificate.",
     command: "docker inspect certs",
     accent: "yellow",
     status: "VERIFIED",
     landmark: "mountain",
+    shore: "forest",
   },
   {
     path: "/achievements",
@@ -114,6 +124,7 @@ export const PORTS: Port[] = [
     accent: "red",
     status: "VERIFIED",
     landmark: "bridge",
+    shore: "village",
   },
   {
     path: "/contact",
@@ -125,6 +136,7 @@ export const PORTS: Port[] = [
     accent: "green",
     status: "EXPOSED :3000",
     landmark: "mast",
+    shore: "forest",
   },
 ]
 

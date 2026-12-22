@@ -1,17 +1,16 @@
 import { useEffect, useState } from "react"
 import DockerTerminal from "@/components/organisms/docker-terminal"
 import { PORTS } from "@/ports"
-import { useVoyage } from "@/voyage"
+import { useJourney } from "@/story/journey"
 
 /**
  * Dock status in the corner. Opens into a terminal that really works.
  * `beside` keeps it clear of the side navigation.
  */
 export default function DockConsole({ beside }: { beside: boolean }) {
-  const { phase, destination } = useVoyage()
+  const { here, sailing } = useJourney()
   const [open, setOpen] = useState(false)
-  const port = PORTS[destination]
-  const docked = phase === "docked"
+  const port = PORTS[here.port]
 
   useEffect(() => {
     if (!open) return
@@ -41,11 +40,11 @@ export default function DockConsole({ beside }: { beside: boolean }) {
       >
         <span className="flex items-center gap-2 text-[0.65rem] text-[#a9bfd9]">
           <span
-            className={`h-2 w-2 shrink-0 ${docked ? "bg-g-green" : "bg-g-yellow"}`}
+            className={`h-2 w-2 shrink-0 ${sailing ? "bg-g-yellow" : "bg-g-green"}`}
           />
           <span className="truncate">
             <span className="hidden sm:inline">DOCK_STATUS: </span>
-            {docked ? port.status : "SAILING"}
+            {sailing ? "SAILING" : port.status}
           </span>
         </span>
         <span className="block truncate">

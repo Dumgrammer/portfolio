@@ -1,4 +1,3 @@
-import { useLocation } from "react-router-dom"
 import Eyebrow from "@/components/atoms/eyebrow"
 import Icon from "@/components/atoms/icon"
 import LayoutToggle from "@/components/molecules/layout-toggle"
@@ -6,21 +5,22 @@ import NavItem from "@/components/molecules/nav-item"
 import ThemeToggle from "@/components/molecules/theme-toggle"
 import { CONTACT } from "@/data"
 import { PORTS } from "@/ports"
+import { useJourney } from "@/story/journey"
 
 export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
-  const { pathname } = useLocation()
+  const { port: here } = useJourney().here
 
   return (
     <div className="flex h-full flex-col">
       <div>
         <Eyebrow className="mb-2 px-2.5">Ports of call</Eyebrow>
         <ul className="space-y-0.5">
-          {PORTS.map((port) => (
+          {PORTS.map((port, i) => (
             <li key={port.path}>
               <NavItem
                 to={port.path}
                 label={port.label}
-                active={pathname === port.path}
+                active={i === here}
                 onNavigate={onNavigate}
               />
             </li>

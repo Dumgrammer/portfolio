@@ -269,6 +269,13 @@ export const CERTS = [
   },
 ]
 
+/** Certificates as pictures, for the viewer. */
+export const CERT_PICTURES = CERTS.map(({ image, name, issuer }) => ({
+  image,
+  title: name,
+  note: issuer,
+}))
+
 export const WINS = [
   {
     stat: "2x Regional Placer",

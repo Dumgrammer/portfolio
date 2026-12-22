@@ -15,14 +15,14 @@ export default function ContactForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-3">
       <label className="block font-mono text-xs text-[#a9bfd9]">
         Name
         <input name="name" required autoComplete="name" className={FIELD} />
       </label>
       <label className="block font-mono text-xs text-[#a9bfd9]">
         Message
-        <textarea name="message" required rows={4} className={`${FIELD} resize-none`} />
+        <textarea name="message" required rows={3} className={`${FIELD} resize-none`} />
       </label>
       <button
         type="submit"

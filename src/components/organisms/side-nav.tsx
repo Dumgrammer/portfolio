@@ -4,12 +4,13 @@ import ContainerIcon from "@/components/atoms/container-icon"
 import MenuButton from "@/components/molecules/menu-button"
 import ThemeToggle from "@/components/molecules/theme-toggle"
 import Sidebar from "@/components/organisms/sidebar"
-import { PORTS, portIndex } from "@/ports"
+import { PORTS } from "@/ports"
+import { useJourney } from "@/story/journey"
 
 export default function SideNav() {
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
-  const here = PORTS[portIndex(pathname)]
+  const here = PORTS[useJourney().here.port]
 
   useEffect(() => {
     setOpen(false)

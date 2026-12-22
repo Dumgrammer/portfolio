@@ -4,13 +4,14 @@ import ContainerIcon from "@/components/atoms/container-icon"
 import LayoutToggle from "@/components/molecules/layout-toggle"
 import MenuButton from "@/components/molecules/menu-button"
 import ThemeToggle from "@/components/molecules/theme-toggle"
-import { PORTS, portIndex } from "@/ports"
+import { PORTS } from "@/ports"
+import { useJourney } from "@/story/journey"
 
 export default function TopNav() {
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const links = PORTS.slice(0, -1)
-  const here = PORTS[portIndex(pathname)]
+  const here = PORTS[useJourney().here.port]
 
   useEffect(() => {
     setOpen(false)
@@ -26,7 +27,7 @@ export default function TopNav() {
           </span>
           <ul className="hidden items-center gap-0.5 xl:flex">
             {links.map((item) => {
-              const active = pathname === item.path
+              const active = item === here
               return (
                 <li key={item.path}>
                   <Link

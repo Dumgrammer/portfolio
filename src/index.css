@@ -120,10 +120,6 @@ body {
   height: 0;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
 /* Jersey 10 ships one weight and runs small: no faux bold, larger glyphs. */
 .font-display {
   font-synthesis: none;
@@ -134,11 +130,6 @@ html {
 :focus-visible {
   outline: 3px solid var(--color-g-yellow);
   outline-offset: 4px;
-}
-
-/* Focused after a voyage so screen readers start at the new page */
-main:focus-visible {
-  outline: none;
 }
 
 /* Pixel frames: four hard shadows leave a one-pixel notch at every corner. */
@@ -181,21 +172,8 @@ main:focus-visible {
       box-shadow 0.18s ease-out;
   }
 
-  /* The wider the panel, the further a turn throws its ends */
-  .px-tilt-wide {
-    --turn: 0.8deg;
-  }
-
   .px-lift:hover {
     --lift: -5px;
-  }
-
-  /* Stands off the card it is drawn on */
-  .px-float {
-    translate: calc(var(--hx, 0) * 9px) calc(var(--hy, 0) * 7px);
-    filter: drop-shadow(1px 1px 0 rgb(4 9 17 / 0.75)) drop-shadow(2px 2px 0 rgb(4 9 17 / 0.75))
-      drop-shadow(calc(3px - var(--hx, 0) * 5px) calc(5px - var(--hy, 0) * 3px) 0 rgb(4 9 17 / 0.35));
-    transition: translate 0.18s ease-out;
   }
 
   .px-btn {
@@ -264,92 +242,9 @@ main:focus-visible {
   }
 }
 
-/* Places Back and Next stop at, clear of the navigation */
-[data-stop] {
-  scroll-margin-top: 6.25rem;
-}
-
-/* Dock crane over the tech stack */
-.crane-yard {
-  position: relative;
-  /* crates come out from behind the rail; the rest keeps its shadow */
-  clip-path: inset(0 -8px -12px);
-}
-.crane-yard[data-state='waiting'] .crane-crate {
-  opacity: 0;
-}
-.crane-rail {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 1;
-  height: 16px;
-  border-block: 3px solid #3b516a;
-  background:
-    repeating-linear-gradient(45deg, transparent 0 7px, #3b516a 7px 10px) 0 0 / auto,
-    #101c2b;
-}
-.crane-crate {
-  position: relative;
-}
-.crane-cable {
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  width: 34%;
-  height: 200rem;
-  translate: -50% 0;
-  border-bottom: 5px solid #6b7f95;
-  background:
-    linear-gradient(#6b7f95 0 0) 0 0 / 2px 100% no-repeat,
-    linear-gradient(#6b7f95 0 0) 100% 0 / 2px 100% no-repeat;
-  opacity: 0;
-}
-
 /* Real screenshots are mostly white; keep them calm at night */
 html.dark .poster-shot {
   filter: brightness(0.8);
-}
-
-/* Certificates glow softly behind their seal */
-.seal-glow {
-  position: relative;
-}
-.seal-glow::before {
-  content: '';
-  position: absolute;
-  inset: -14px -20px;
-  background: radial-gradient(closest-side, rgb(146 182 217 / 0.2), transparent);
-  transition: opacity 0.2s;
-  opacity: 0.7;
-}
-.seal-glow > * {
-  position: relative;
-}
-.seal-card:hover .seal-glow::before,
-.seal-card:focus-visible .seal-glow::before {
-  opacity: 1;
-}
-
-/* Patch panel of shared technology */
-.patch {
-  position: relative;
-  display: block;
-  height: 3rem;
-}
-.patch-cable {
-  position: absolute;
-  left: calc(50% - 1px);
-  width: 2px;
-  background: #2f6da3;
-}
-.patch-plug {
-  position: absolute;
-  inset: calc(50% - 6px) auto auto calc(50% - 6px);
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--surface);
-  background: #2496ed;
-  outline: 2px solid #2f6da3;
 }
 
 /* Certificates and photos, full size */
@@ -366,15 +261,9 @@ html.dark .poster-shot {
   background: rgb(5 9 16 / 0.82);
 }
 
-/* Project picked by clicking its container on the ship */
-.px-chosen {
-  --frame: var(--color-g-yellow);
-}
-
 /* The ocean is drawn at low resolution and scaled up */
 .ocean {
   image-rendering: pixelated;
-  transform-origin: 50vw 50vh;
 }
 
 /* Keeps text readable where it crosses clouds or a coastline */
@@ -386,6 +275,31 @@ html.dark .poster-shot {
 }
 html.dark .sky-text {
   --halo: rgb(10 18 32 / 0.85);
+}
+
+/* Quiets what lies behind a heading, such as lit windows */
+.sky-calm {
+  position: relative;
+}
+.sky-calm::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -4.5rem -6rem;
+  background: radial-gradient(closest-side, var(--halo) 35%, transparent);
+}
+
+/* By day the coast and the water are too different for that: a sign instead */
+html:not(.dark) .sky-calm {
+  padding: 1.5rem 1.75rem 1.6rem;
+  background: var(--surface);
+  text-shadow: none;
+  box-shadow:
+    0 0 0 2px var(--line),
+    0 7px 0 2px var(--chunk-shadow);
+}
+html:not(.dark) .sky-calm::before {
+  content: none;
 }
 
 /* Page titles are thick letters standing in the sky */
@@ -410,128 +324,213 @@ html.dark .sky-title {
     7px 9px 10px rgb(3 7 14 / 0.75);
 }
 
-/* Page flythrough: the old page rushes past, the new one flies in */
-.voyage-page {
-  perspective: 1100px;
-  perspective-origin: 50% var(--eye, 45vh);
+/*
+ * Content over the ocean. Slots say where it rests: beside the ship on wide
+ * screens, below it on tall ones. `--room` is the height there is for it.
+ */
+main {
+  --gutter: max(1.25rem, calc((100vw - 72rem) / 2 + 1.25rem));
+  --room: calc(100svh - 11.75rem);
+  pointer-events: none;
 }
-.voyage-plane {
-  transform-origin: 50% var(--eye, 45vh);
-  animation: page-approach 1.15s cubic-bezier(0.12, 0.8, 0.24, 1) backwards;
+@media (min-width: 64rem) {
+  main[data-layout='side'] {
+    --gutter: 16.5rem;
+  }
 }
-.voyage-page[data-phase='leaving'] .voyage-plane {
-  animation: page-pass 0.42s cubic-bezier(0.6, 0, 0.9, 0.5) both;
+.slot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 6rem 1.25rem 5.5rem var(--gutter);
 }
-.voyage-page[data-phase='sailing'] {
-  visibility: hidden;
+.slot-hero {
+  align-items: flex-start;
+  padding-top: 7rem;
+}
+.slot-foot {
+  align-items: flex-end;
+  padding-left: 1.25rem;
+  padding-bottom: 6rem;
+}
+.slot-sky {
+  align-items: flex-start;
+  padding-top: 6.75rem;
+  padding-right: var(--gutter);
+}
+@media (max-height: 500px) {
+  main {
+    --room: calc(100svh - 9.75rem);
+  }
+  .slot {
+    padding-top: 5rem;
+    padding-bottom: 4.25rem;
+  }
+  .slot-foot {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 10 / 11) {
+  main {
+    --room: calc(55svh - 5.5rem);
+  }
+  .slot {
+    align-items: flex-end;
+    padding-right: var(--gutter);
+  }
+  .slot-hero {
+    align-items: flex-start;
+  }
+  .slot-pier {
+    --room: calc(43svh - 5.5rem);
+  }
+}
+/* On a card that may be taller than its slot */
+.room {
+  max-height: var(--room);
+  overflow-y: auto;
+}
+section:focus {
+  outline: none;
 }
 
-@keyframes page-approach {
-  from {
-    opacity: 0;
-    transform: translateZ(-6000px) rotateX(24deg);
-  }
-  45% {
-    opacity: 1;
-  }
-  to {
-    transform: none;
-  }
+.float,
+.poster {
+  pointer-events: auto;
+  will-change: transform, opacity;
 }
-@keyframes page-pass {
-  60% {
-    opacity: 0.9;
-  }
-  to {
-    opacity: 0;
-    transform: translateZ(780px) rotateX(-5deg);
-  }
+.float[data-off],
+.float[data-off] *,
+.poster[data-off],
+.poster[data-off] * {
+  pointer-events: none;
+}
+.float:not([style]),
+.poster:not([style]) {
+  opacity: 0;
 }
 
-/* Cards swing up out of the depth as they scroll into view */
-@supports (animation-timeline: view()) {
-  .depth-in {
-    perspective: 1200px;
-  }
-  .depth-in > * {
-    animation: card-surface linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 45%;
-  }
-}
-@keyframes card-surface {
-  from {
-    rotate: x -32deg;
-    translate: 0 40px -260px;
-  }
-}
-
-.voyage-status {
-  text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
-  transition: opacity 0.3s;
-}
-
-/* Image cards: fill the media frame (crop edges, no letterboxing) */
-.media-card {
-  --media-height: 13rem;
-  display: grid;
-  grid-template-rows: var(--media-height) 7.5rem;
+/* Signs on floats, passed at sea */
+.raft {
+  display: flex;
   height: 100%;
+  flex-direction: column;
+  animation: bob 3.4s ease-in-out infinite;
+}
+.raft-hull {
+  position: relative;
+  height: 11px;
+  margin: 7px 10px 6px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 14px, rgb(0 0 0 / 0.35) 14px 17px),
+    linear-gradient(#7a5f42 0 3px, #55422f 3px);
+}
+.raft-hull::after {
+  content: '';
+  position: absolute;
+  inset: auto -14px -4px;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, #8fa3ba 0 22px, transparent 22px 29px, #8fa3ba 29px 37px, transparent 37px 46px);
+  opacity: 0.75;
+}
+@keyframes bob {
+  50% {
+    translate: 0 5px;
+  }
 }
 
-.media-card__media {
-  min-height: var(--media-height);
-  height: var(--media-height);
-  overflow: hidden;
-  background: var(--paper);
+/* Posters fly over from the ship, looking like their container on the way */
+.poster {
+  position: relative;
+  transform-origin: 0 0;
+}
+.poster-face {
+  position: absolute;
+  inset: 0;
+  opacity: var(--face, 1);
+  border: 1.4rem solid;
+  background-image: repeating-linear-gradient(90deg, transparent 0 9%, rgb(0 0 0 / 0.28) 9% 13%) !important;
+  pointer-events: none;
+}
+.poster-grid {
+  display: grid;
+}
+.poster-art {
+  height: 9rem;
+  border-bottom-width: 2px;
+}
+@media (min-aspect-ratio: 10 / 11) and (min-width: 48rem) {
+  .poster-berth {
+    max-width: min(100%, 58vw);
+  }
+  .poster-grid {
+    grid-template-columns: 2fr 3fr;
+  }
+  .poster-art {
+    height: auto;
+    border-right-width: 2px;
+    border-bottom-width: 0;
+  }
+}
+@media (max-aspect-ratio: 10 / 11) {
+  .poster-berth {
+    --room: calc(74svh - 5.5rem);
+  }
 }
 
-.media-card__media img {
+/* Photos pegged to a line that is towed past */
+.photo-line {
+  --across: 4;
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - (var(--across) - 1) * 1.5rem) / var(--across));
+  gap: 1.25rem 1.5rem;
+  padding-top: 0.9rem;
+}
+.photo-line::before {
+  content: '';
+  position: absolute;
+  inset: 0 -60vw auto;
+  width: calc(300% + 120vw);
+  height: 3px;
+  background: repeating-linear-gradient(90deg, #8a6a4a 0 6px, #6a5038 6px 12px);
+}
+.photo-card {
+  position: relative;
   display: block;
   width: 100%;
-  height: 100%;
+}
+.photo-card::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -18px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 24px;
+  background: linear-gradient(90deg, #c4923f 0 5px, #8b652a 5px);
+}
+.photo-shot {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
   object-fit: cover;
-  object-position: center;
-  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  background: var(--paper);
 }
-
-.media-card:hover .media-card__media img {
-  transform: scale(1.04);
-}
-
-.media-card__meta {
-  box-sizing: border-box;
-  height: 7.5rem;
-  min-height: 7.5rem;
-  max-height: 7.5rem;
-  padding: 1.25rem;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  overflow: hidden;
-}
-
-.media-card__title {
-  max-height: 3rem;
-  line-height: 1.5rem;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+@media (max-aspect-ratio: 10 / 11) {
+  .photo-line {
+    --across: 2;
+    grid-template-rows: auto auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  .px-tilt,
-  .px-float {
+  .px-tilt {
     transition: none;
   }
-  .voyage-plane,
-  .voyage-page[data-phase='leaving'] .voyage-plane,
-  .depth-in > * {
+  .raft {
     animation: none;
   }
 }

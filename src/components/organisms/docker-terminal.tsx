@@ -153,7 +153,7 @@ export default function DockerTerminal() {
         role="log"
         aria-label="Terminal output"
         tabIndex={0}
-        className="h-52 short:h-24 overflow-y-auto px-4 pt-4"
+        className="h-52 max-sm:h-32 short:h-24 overflow-y-auto px-4 pt-4"
       >
         {entries.map((e) => (
           <div key={e.id} className="mb-3">

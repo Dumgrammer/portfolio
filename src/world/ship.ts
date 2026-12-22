@@ -114,8 +114,8 @@ export function hullTone(px: number, py: number): number {
   return base - round + speckle
 }
 
-/** The ship side-on, as it lies in port. */
-export function buildShip(light: RGB): HTMLCanvasElement {
+/** The ship side-on, as it lies in port. `without` leaves one container's place empty. */
+export function buildShip(light: RGB, without = -1): HTMLCanvasElement {
   const blue = skin(light)
   const lit = (c: RGB) => shine(c, light)
   const body = paint(SHIP_W, SHIP_H, (px, py) =>
@@ -133,6 +133,7 @@ export function buildShip(light: RGB): HTMLCanvasElement {
   const sun: RGB = [255, 246, 226]
   CARGO.forEach((cargo, i) => {
     const c = CRATES[i]
+    if (i === without) return rect(c.x, c.y, c.w, c.h, [10, 24, 40])
     const base = ACCENT_PAINT[cargo.paint]
     rect(c.x, c.y, c.w, c.h, mix(base, shadow, 0.6))
     rect(c.x + 1, c.y + 1, c.w - 2, c.h - 2, base)
