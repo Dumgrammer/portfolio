@@ -15,11 +15,23 @@ This is the canonical project structure. Start with task-relevant files below. O
 
 - `src/main.tsx` - React entrypoint; imports `src/index.css` and mounts `src/App.tsx` into the `#root` element
 - `src/App.tsx` - Primary application component and the usual starting point for UI work
+- `src/data.ts` - All portfolio content (projects, experience, stack, certs, contact links)
+- `src/pages/` - One file per route; pages only fill templates with data
+- `src/components/` - Atomic design layers (see below)
 - `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
 - `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
 - `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
 - `vite.config.ts` - Vite configuration with React, Tailwind CSS v4, and Figma Make plugins plus the `@` alias for `src`
 - `.mise.toml` - Toolchain versions for Node.js and pnpm
+
+## Component Layers
+
+Components follow atomic design. Each layer may import only from itself and the layers above it in this list:
+
+1. `atoms/` - Single-purpose elements and pixel sprites (`Chip`, `ButtonLink`, `Dot`, `ContainerSprite`)
+2. `molecules/` - Small groups of atoms (`ProjectCard`, `Section`, `ThemeToggle`)
+3. `organisms/` - Standalone page regions (`Hero`, `HarborScene`, `DockerTerminal`, `SideNav`)
+4. `templates/` - Page layouts without content (`SiteShell`, `ListingTemplate`)
 
 ## Dependencies
 

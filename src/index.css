@@ -1,46 +1,80 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Jersey+10&display=swap');
 @import 'tailwindcss';
 
 :root {
-  --ink: #0f0f0f;
-  --paper: #f1f3f4;
+  --ink: #10203a;
+  --line: #10203a;
+  --paper: #e4f0f8;
   --surface: #ffffff;
-  --muted: rgba(15, 15, 15, 0.55);
-  --faint: rgba(15, 15, 15, 0.4);
+  --muted: #47566e;
+  --faint: #596880;
   --g-blue-soft: #d2e3fc;
   --g-red-soft: #fad2cf;
   --g-yellow-soft: #feefc3;
   --g-green-soft: #ceead6;
-  --chunk-shadow: #0f0f0f;
+  --blue-text: #1f62d0;
+  --red-text: #c5281c;
+  --green-text: #1c7a38;
+  --yellow-text: #8a6100;
+  --chunk-shadow: #10203a;
   --sidebar: #ffffff;
-  --sidebar-border: #0f0f0f;
-  --nav-hover: #f1f3f4;
+  --sidebar-border: #10203a;
+  --nav-hover: #e4f0f8;
+
+  /* Harbor scene */
+  --sky: #a9dcf7;
+  --sky-low: #cdebfa;
+  --cloud: #ffffff;
+  --cloud-shade: #c3dcec;
+  --orb: #ffdc70;
+  --foam: #ffffff;
+  --sea-back: #5db4e6;
+  --sea: #3a94d0;
+  --sea-front: #2977b3;
 }
 
 html.dark {
-  --ink: #e8eaed;
-  --paper: #0f1115;
-  --surface: #1a1d24;
-  --muted: rgba(232, 234, 237, 0.6);
-  --faint: rgba(232, 234, 237, 0.4);
-  --g-blue-soft: #1a3050;
-  --g-red-soft: #4a2220;
-  --g-yellow-soft: #4a3d12;
-  --g-green-soft: #1a3d28;
-  --chunk-shadow: #000000;
-  --sidebar: #14161c;
-  --sidebar-border: #2a2e38;
-  --nav-hover: #22262f;
+  --ink: #e6eef8;
+  --line: #48638f;
+  --paper: #0b1424;
+  --surface: #14213a;
+  --muted: #aab9cf;
+  --faint: #8c9db8;
+  --g-blue-soft: #1a3563;
+  --g-red-soft: #55272a;
+  --g-yellow-soft: #4d4015;
+  --g-green-soft: #1a4433;
+  --blue-text: #86b2ff;
+  --red-text: #ff8478;
+  --green-text: #74d08c;
+  --yellow-text: #ffd04d;
+  --chunk-shadow: #03070f;
+  --sidebar: #101b31;
+  --sidebar-border: #2b3e60;
+  --nav-hover: #1c2d4d;
+
+  --sky: #101c3d;
+  --sky-low: #1b2f5c;
+  --cloud: #33497a;
+  --cloud-shade: #263963;
+  --orb: #f3f0d8;
+  --foam: #bfe3ff;
+  --sea-back: #1f4c80;
+  --sea: #173c69;
+  --sea-front: #102c50;
 }
 
 @theme {
-  --font-display: 'Outfit', sans-serif;
+  --font-display: 'Jersey 10', 'JetBrains Mono', monospace;
   --font-body: 'Inter', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
   --color-ink: var(--ink);
+  --color-line: var(--line);
+  --color-t-blue: var(--blue-text);
+  --color-t-red: var(--red-text);
+  --color-t-green: var(--green-text);
+  --color-t-yellow: var(--yellow-text);
   --color-paper: var(--paper);
   --color-surface: var(--surface);
   --color-muted: var(--muted);
@@ -108,82 +142,179 @@ html {
   scroll-behavior: smooth;
 }
 
-.chunk-shadow {
-  box-shadow: 0 4px 0 0 var(--chunk-shadow);
+/* Jersey 10 ships one weight and runs small: no faux bold, larger glyphs. */
+.font-display {
+  font-synthesis: none;
+  font-size-adjust: 0.52;
+  letter-spacing: 0.01em;
 }
 
-.chunk-shadow-lg {
-  box-shadow: 0 6px 0 0 var(--chunk-shadow);
+:focus-visible {
+  outline: 3px solid var(--color-g-yellow);
+  outline-offset: 4px;
 }
 
-.chunk-shadow-hover:hover {
-  box-shadow: 0 8px 0 0 var(--chunk-shadow);
+/* Pixel frames: four hard shadows leave a one-pixel notch at every corner. */
+@layer components {
+  .px-box,
+  .px-btn,
+  .px-chip {
+    --px: 3px;
+    --frame: var(--line);
+    --drop: 0 0 0 0 transparent;
+    box-shadow:
+      0 calc(var(--px) * -1) 0 0 var(--frame),
+      0 var(--px) 0 0 var(--frame),
+      calc(var(--px) * -1) 0 0 0 var(--frame),
+      var(--px) 0 0 0 var(--frame),
+      var(--drop);
+  }
+
+  .px-box {
+    --drop: 0 9px 0 0 var(--chunk-shadow);
+  }
+
+  .px-lift {
+    transition: transform 0.15s steps(3);
+  }
+
+  .px-lift:hover {
+    --drop: 0 13px 0 0 var(--chunk-shadow);
+    transform: translateY(-4px);
+  }
+
+  .px-btn {
+    --drop: 0 6px 0 0 var(--frame);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.625rem 1.25rem;
+    font-weight: 600;
+  }
+
+  .px-btn:hover {
+    transform: translateY(-2px);
+  }
+
+  .px-btn:active {
+    --drop: 0 0 0 0 transparent;
+    transform: translateY(3px);
+  }
+
+  .px-chip {
+    --px: 2px;
+  }
+
+  /* Corrugated steel strip across the top of a project card */
+  .px-corrugated {
+    height: 28px;
+    border-bottom: 3px solid var(--line);
+    background-image: repeating-linear-gradient(
+      90deg,
+      transparent 0 9px,
+      rgb(0 0 0 / 0.22) 9px 12px
+    );
+  }
 }
 
-/* Cert gallery — fill the media frame (crop edges, no letterboxing) */
-.cert-card {
-  display: grid;
-  grid-template-rows: 15rem 7.5rem;
-  height: 100%;
+/* Harbor animation, stepped so sprites stay on the pixel grid */
+.px-wave {
+  animation: px-scroll 3.2s steps(16) infinite;
 }
-
-.cert-card__media {
-  min-height: 15rem;
-  height: 15rem;
-  overflow: hidden;
-  background: var(--paper);
+.px-wave-back {
+  animation: px-scroll 5.6s steps(16) infinite reverse;
 }
-
-.cert-card__media img {
+.px-bob {
+  animation: px-bob 3.6s steps(1) infinite;
+}
+.px-hoist {
+  animation: px-hoist 9s steps(8) infinite alternate;
+}
+.px-cloud-slow {
+  animation: px-drift 40s steps(40) infinite alternate;
+}
+.px-cloud-fast {
+  animation: px-drift 26s steps(40) infinite alternate-reverse;
+}
+.px-spout {
+  animation: px-blink 3.6s steps(1) infinite;
+}
+.px-lamp {
+  animation: px-blink 5s steps(1) infinite;
+}
+.px-stars {
+  display: none;
+}
+html.dark .px-stars {
   display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
-  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.px-crate {
+  cursor: pointer;
+}
+.px-crate:hover,
+.px-crate:focus-visible {
+  transform: translateY(-2px);
+  filter: brightness(1.15);
+}
+.px-crate:focus-visible {
+  outline-width: 1px;
+  outline-offset: 0;
 }
 
-.cert-card:hover .cert-card__media img {
-  transform: scale(1.04);
+@keyframes px-scroll {
+  to {
+    transform: translateX(16px);
+  }
+}
+@keyframes px-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  25%,
+  75% {
+    transform: translateY(1px);
+  }
+  50% {
+    transform: translateY(2px);
+  }
+}
+@keyframes px-hoist {
+  to {
+    transform: translateY(-8px);
+  }
+}
+@keyframes px-drift {
+  to {
+    transform: translateX(-40px);
+  }
+}
+@keyframes px-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.25;
+  }
 }
 
-.cert-card__meta {
-  box-sizing: border-box;
-  height: 7.5rem;
-  min-height: 7.5rem;
-  max-height: 7.5rem;
-  padding: 1.25rem;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  overflow: hidden;
-}
-
-.cert-card__title {
-  height: 3rem;
-  line-height: 1.5rem;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-/* Achievement photo gallery */
-.ach-card {
+/* Image cards: fill the media frame (crop edges, no letterboxing) */
+.media-card {
+  --media-height: 16rem;
   display: grid;
-  grid-template-rows: 16rem 7.5rem;
+  grid-template-rows: var(--media-height) 7.5rem;
   height: 100%;
 }
 
-.ach-card__media {
-  min-height: 16rem;
-  height: 16rem;
+.media-card__media {
+  min-height: var(--media-height);
+  height: var(--media-height);
   overflow: hidden;
   background: var(--paper);
 }
 
-.ach-card__media img {
+.media-card__media img {
   display: block;
   width: 100%;
   height: 100%;
@@ -192,11 +323,11 @@ html {
   transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.ach-card:hover .ach-card__media img {
+.media-card:hover .media-card__media img {
   transform: scale(1.04);
 }
 
-.ach-card__meta {
+.media-card__meta {
   box-sizing: border-box;
   height: 7.5rem;
   min-height: 7.5rem;
@@ -209,7 +340,7 @@ html {
   overflow: hidden;
 }
 
-.ach-card__title {
+.media-card__title {
   height: 3rem;
   line-height: 1.5rem;
   overflow: hidden;
@@ -218,7 +349,16 @@ html {
   -webkit-line-clamp: 2;
 }
 
-/* Playful floating doodles */
+/* Certificates keep their header in frame */
+.media-card--top {
+  --media-height: 15rem;
+}
+
+.media-card--top .media-card__media img {
+  object-position: center top;
+}
+
+/* Clouds and containers drifting behind the page */
 .playful-bg {
   pointer-events: none;
   position: fixed;
@@ -229,42 +369,32 @@ html {
 
 .playful-bg__item {
   position: absolute;
-  display: grid;
-  place-items: center;
-  opacity: 0.42;
-  animation: playful-float var(--dur, 20s) ease-in-out infinite;
+  opacity: 0.6;
+  animation: playful-float var(--dur, 20s) steps(12) infinite alternate;
   animation-delay: var(--delay, 0s);
-  will-change: transform;
 }
 
 html.dark .playful-bg__item {
-  opacity: 0.28;
-}
-
-.playful-bg__item svg {
-  width: 100%;
-  height: 100%;
-  display: block;
+  opacity: 0.4;
 }
 
 @keyframes playful-float {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotate(-6deg);
-  }
-  25% {
-    transform: translate3d(var(--drift, 16px), -18px, 0) rotate(4deg);
-  }
-  50% {
-    transform: translate3d(calc(var(--drift, 16px) * -0.6), 10px, 0) rotate(-3deg);
-  }
-  75% {
-    transform: translate3d(calc(var(--drift, 16px) * 0.4), -8px, 0) rotate(5deg);
+  to {
+    transform: translate(24px, -24px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .playful-bg__item {
+  html {
+    scroll-behavior: auto;
+  }
+  .playful-bg__item,
+  [class^='px-wave'],
+  [class^='px-cloud'],
+  .px-bob,
+  .px-hoist,
+  .px-spout,
+  .px-lamp {
     animation: none;
   }
 }

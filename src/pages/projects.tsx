@@ -1,23 +1,21 @@
-import {
-  PageHeader,
-  ProjectCard,
-  SiteShell,
-} from "@/components/ui"
+import CardGrid from "@/components/atoms/card-grid"
+import ProjectCard from "@/components/molecules/project-card"
+import ListingTemplate from "@/components/templates/listing-template"
 import { PROJECTS } from "@/data"
 
 export default function ProjectsPage() {
   return (
-    <SiteShell>
-      <PageHeader kicker="02" title="All projects" accent="red" />
-      <p className="mb-10 max-w-2xl text-muted">
-        Selected builds across cloud SaaS, accounting platforms, attendance
-        systems, and PWAs — with live demos and source where available.
-      </p>
-      <div className="grid gap-5 sm:grid-cols-2">
-        {PROJECTS.map((p) => (
-          <ProjectCard key={p.name} p={p} />
+    <ListingTemplate
+      title="All projects"
+      command="docker ps"
+      accent="red"
+      intro="Selected builds across cloud SaaS, accounting platforms, attendance systems, and PWAs — with live demos and source where available."
+    >
+      <CardGrid>
+        {PROJECTS.map((project) => (
+          <ProjectCard key={project.name} project={project} />
         ))}
-      </div>
-    </SiteShell>
+      </CardGrid>
+    </ListingTemplate>
   )
 }

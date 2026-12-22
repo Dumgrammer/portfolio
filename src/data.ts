@@ -6,14 +6,22 @@ export const ACCENT: Record<
   Accent,
   { dot: string; soft: string; text: string }
 > = {
-  blue: { dot: "bg-g-blue", soft: "bg-g-blue-soft", text: "text-g-blue" },
-  red: { dot: "bg-g-red", soft: "bg-g-red-soft", text: "text-g-red" },
-  green: { dot: "bg-g-green", soft: "bg-g-green-soft", text: "text-g-green" },
+  blue: { dot: "bg-g-blue", soft: "bg-g-blue-soft", text: "text-t-blue" },
+  red: { dot: "bg-g-red", soft: "bg-g-red-soft", text: "text-t-red" },
+  green: { dot: "bg-g-green", soft: "bg-g-green-soft", text: "text-t-green" },
   yellow: {
     dot: "bg-g-yellow",
     soft: "bg-g-yellow-soft",
-    text: "text-g-yellow",
+    text: "text-t-yellow",
   },
+}
+
+export const CONTACT = {
+  email: "bastianlacap55@gmail.com",
+  github: "https://github.com/Dumgrammer",
+  linkedin: "https://linkedin.com/in/karl-bastian-lacap",
+  cv: asset("Karl_Bastian_C_Lacap_CV.pdf"),
+  cvFile: "Karl_Bastian_C_Lacap_CV.pdf",
 }
 
 export const NAV_PAGES = [
@@ -340,7 +348,7 @@ export const ACHIEVEMENT_PHOTOS = [
   {
     title: "Diploma day",
     note: "Gordon College graduates",
-    image: asset("Achievements/Nig.jpg"),
+    image: asset("Achievements/diploma-day.jpg"),
     accent: "yellow" as const,
   },
 ]
@@ -349,5 +357,12 @@ export const STATS = [
   { k: "AWS", v: "Cloud Practitioner" },
   { k: "Cum Laude", v: "BS IT · Gordon College" },
   { k: "2nd Placer", v: "Hack4Gov Region 3" },
-  { k: "4", v: "Selected projects" },
+  { k: String(PROJECTS.length), v: "Selected projects" },
 ]
+
+export type Project = (typeof PROJECTS)[number]
+export type Job = (typeof EXPERIENCE)[number]
+export type StackGroup = (typeof STACK)[number]
+export type Cert = (typeof CERTS)[number]
+export type Win = (typeof WINS)[number]
+export type Stat = (typeof STATS)[number]

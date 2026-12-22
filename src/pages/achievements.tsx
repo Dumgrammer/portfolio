@@ -1,28 +1,36 @@
-import {
-  AchievementGallery,
-  PageHeader,
-  SiteShell,
-  WinCard,
-} from "@/components/ui"
+import CardGrid from "@/components/atoms/card-grid"
+import Dot from "@/components/atoms/dot"
+import MediaCard from "@/components/molecules/media-card"
+import WinCard from "@/components/molecules/win-card"
+import ListingTemplate from "@/components/templates/listing-template"
 import { ACHIEVEMENT_PHOTOS, WINS } from "@/data"
 
 export default function AchievementsPage() {
   return (
-    <SiteShell>
-      <PageHeader kicker="05" title="All achievements" accent="red" />
-      <p className="mb-10 max-w-2xl text-muted">
-        Competition placements, academic honors, leadership, and moments from
-        the road — click any photo to open it full size.
-      </p>
-
-      <div className="mb-12 grid gap-5 sm:grid-cols-2">
-        {WINS.map((w) => (
-          <WinCard key={w.label} w={w} />
+    <ListingTemplate
+      title="All achievements"
+      command="docker history wins"
+      accent="red"
+      intro="Competition placements, academic honors, leadership, and moments from the road — click any photo to open it full size."
+    >
+      <CardGrid className="mb-12">
+        {WINS.map((win) => (
+          <WinCard key={win.label + win.stat} win={win} />
         ))}
-      </div>
+      </CardGrid>
 
       <h2 className="mb-6 font-display text-2xl font-bold">Gallery</h2>
-      <AchievementGallery items={ACHIEVEMENT_PHOTOS} />
-    </SiteShell>
+      <CardGrid>
+        {ACHIEVEMENT_PHOTOS.map((photo) => (
+          <MediaCard
+            key={photo.image}
+            image={photo.image}
+            title={photo.title}
+            note={photo.note}
+            marker={<Dot accent={photo.accent} />}
+          />
+        ))}
+      </CardGrid>
+    </ListingTemplate>
   )
 }
