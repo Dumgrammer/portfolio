@@ -43,6 +43,7 @@ The whole site is one scrolling journey; there are no page changes. Links move t
 - Add or resize a section: edit `STAGES` in `src/story/stages.ts`, add a `*-scene` organism, and list it in `src/pages/harbor.tsx`. Old addresses map to new ones in `MOVED`.
 - Change the camera: edit the keys in `src/world/camera.ts`. Positions are measured in stages; `sailed` is how far along the harbor the whale is.
 - Change models: everything is built from cubes with `Voxels` (`src/world/voxels.ts`). The whale, containers, crates, and badges are in `fleet.ts`; cranes, lighthouses, and other surroundings are in `scenery.ts`.
+- Keep it dark and calm. Surroundings fade towards the color of the air (`keep` in `voxelMaterial`), and only cubes colored `LAMP` shine at night. `#2496ed` is the one strong accent.
 - `public/harbor-day.png` and `public/harbor-night.png` are stills of the first view, shown while the scene loads and when WebGL is missing. Retake them if that view changes.
 
 ## Dependencies

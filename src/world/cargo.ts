@@ -1,13 +1,13 @@
 import { projectId, PROJECTS, type Accent } from "@/data"
 import { rgb, type RGB } from "@/world/pixels"
 
-/** Container and crate paint, shared by the 3D harbor and its labels. */
+/** Weathered container and crate paint, shared by the 3D harbor and its labels. */
 export const PAINT: Record<Accent | "steel", RGB> = {
-  blue: rgb("#3b86d8"),
-  red: rgb("#d2543f"),
-  green: rgb("#3f9c66"),
-  yellow: rgb("#e6ab3c"),
-  steel: rgb("#b4cad6"),
+  blue: rgb("#4a72ad"),
+  red: rgb("#a34c3d"),
+  green: rgb("#4d8264"),
+  yellow: rgb("#c4923f"),
+  steel: rgb("#a3bccd"),
 }
 
 export type Cargo = {

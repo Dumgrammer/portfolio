@@ -15,7 +15,7 @@ export default function CloudScene() {
           <a
             href={CONTACT.cv}
             download={CONTACT.cvFile}
-            className="flex items-center justify-between gap-3 px-4 py-3 font-mono text-sm transition hover:bg-ink/10"
+            className="flex items-center justify-between gap-3 px-4 py-3 font-mono text-sm transition hover:bg-dock/20"
           >
             /data/resume.pdf
             <span className="font-bold underline underline-offset-4">Download</span>

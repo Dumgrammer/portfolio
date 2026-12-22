@@ -1,5 +1,8 @@
 import * as THREE from "three"
-import { hash, type RGB } from "@/world/pixels"
+import { hash, rgb, type RGB } from "@/world/pixels"
+
+/** Cubes given exactly this colour are windows and lamps: they shine at night. */
+export const LAMP: RGB = rgb("#e3b566")
 
 const key = (x: number, y: number, z: number) =>
   (x + 512) * 1048576 + (y + 512) * 1024 + (z + 512)
@@ -115,7 +118,7 @@ export class Voxels {
             )
             normal.push(...[0, 1, 2].map((k) => (k === axis ? side : 0)))
             const l = CORNER_LIGHT[open[n]] * grain
-            tint.push(c[0] * l, c[1] * l, c[2] * l)
+            tint.push(c[0] * l, c[1] * l, c[2] * l, c === LAMP ? 1 : 0)
             uv.push(cu, cv)
           })
           const quad =
@@ -133,7 +136,7 @@ export class Voxels {
       geometry.setAttribute(name, new THREE.Float32BufferAttribute(data, n))
     attribute("position", position, 3)
     attribute("normal", normal, 3)
-    attribute("tint", tint, 3)
+    attribute("tint", tint, 4)
     attribute("uv", uv, 2)
     geometry.setIndex(index)
     return geometry

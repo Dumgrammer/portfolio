@@ -20,19 +20,19 @@ export default function HonorsScene() {
                 <div>
                   <h3 className="font-display text-xl leading-tight">{win.stat}</h3>
                   <p className="text-sm leading-snug">{win.label}</p>
-                  <p className="mt-0.5 text-xs text-ink/75">{win.note}</p>
+                  <p className="mt-0.5 text-xs text-mist">{win.note}</p>
                 </div>
               </li>
             ))}
           </ul>
-          <ul className="grid grid-cols-6 gap-1.5 border-t-2 border-dashed border-ink/35 p-4">
+          <ul className="grid grid-cols-6 gap-1.5 border-t-2 border-dashed border-mist/30 p-4">
             {ACHIEVEMENT_PHOTOS.map((photo) => (
               <li key={photo.image}>
                 <button
                   type="button"
                   title={photo.title}
                   onClick={() => showPicture(photo)}
-                  className="block aspect-square w-full cursor-pointer overflow-hidden outline-2 outline-ink transition hover:outline-4 hover:outline-dock"
+                  className="block aspect-square w-full cursor-pointer overflow-hidden outline-2 outline-rim transition hover:outline-4 hover:outline-dock"
                 >
                   <img
                     src={photo.image}

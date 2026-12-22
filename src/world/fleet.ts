@@ -2,15 +2,15 @@ import * as THREE from "three"
 import { CERTS, STACK } from "@/data"
 import { PRINT } from "@/story/poster"
 import { CARGO, PAINT } from "@/world/cargo"
-import { curveAt, mix, rgb, type Points, type RGB } from "@/world/pixels"
+import { curveAt, hash, mix, rgb, type Points, type RGB } from "@/world/pixels"
 import { glowMaterial, voxelMaterial } from "@/world/shaders"
-import { Voxels } from "@/world/voxels"
+import { LAMP, Voxels } from "@/world/voxels"
 
 /** Everything that floats: the whale, its cargo, crates, badges, and drums. */
 
 const INK = rgb("#0e1c33")
 const SUNLIT = rgb("#fff4dc")
-const CREAM = rgb("#fdf3d8")
+const CREAM = rgb("#e4e2d4")
 const dark = (c: RGB, t = 0.35) => mix(c, INK, t)
 const light = (c: RGB, t = 0.3) => mix(c, SUNLIT, t)
 
@@ -33,10 +33,16 @@ const WIDTH: Points = [
   [21.5, 4.1], [23, 3.1], [23.8, 1.9], [24, 1],
 ]
 
-const SKIN = rgb("#2f8fe0")
-const SKIN_DARK = rgb("#2375c4")
-const SKIN_LIGHT = rgb("#6bb8f5")
-const BELLY = rgb("#d6ecfb")
+const SKIN = rgb("#1f74b4")
+const SKIN_DARK = rgb("#15558a")
+const SKIN_DEEP = rgb("#0f426e")
+const SKIN_LIGHT = rgb("#4f9bd4")
+
+/** Lit from above: tones step down the flank, mixing cube by cube. */
+function flank(depth: number, i: number, j: number, k: number): RGB {
+  const tone = depth + (hash(i * 5 + k * 17, j) - 0.5) * 0.3
+  return tone < 0.42 ? SKIN : tone < 0.82 ? SKIN_DARK : SKIN_DEEP
+}
 
 function hull(): THREE.BufferGeometry {
   const v = new Voxels()
@@ -57,16 +63,8 @@ function hull(): THREE.BufferGeometry {
       for (let k = -10; k < 10; k++) {
         const z = Math.abs((k + 0.5) * W)
         if (z > reach) continue
-        // pale belly, stepping up towards the bow
-        const line = -5.4 + Math.max(0, Math.floor((x - 11) / 3)) * W
-        const colour =
-          y < line && x > 9.5
-            ? BELLY
-            : y > top - W
-              ? SKIN_LIGHT
-              : y < line + W * 2 && x > 9.5
-                ? SKIN_DARK
-                : SKIN
+        const depth = (top - y) / (top - Math.max(bottom, -7.5))
+        const colour = y > top - W ? SKIN_LIGHT : flank(depth, i, j, k)
         v.set(i, j, k, colour)
       }
     }
@@ -267,7 +265,7 @@ export class Pallet {
 
 function badgeGeometry(text: string, paint: RGB): THREE.BufferGeometry {
   const n = 21
-  const gold = rgb("#ffcf5a")
+  const gold = rgb("#d9a549")
   const v = new Voxels()
   // ribbon tails first, so the seal covers their tops
   for (const [x, c] of [[5, paint], [12, dark(paint, 0.2)]] as [number, RGB][]) {
@@ -292,7 +290,7 @@ export class Badge {
   mesh: THREE.Mesh
   hover = 0
   private skin = voxelMaterial({ lamp: true })
-  private halo = glowMaterial("#ffcf5a")
+  private halo = glowMaterial("#d9a549")
   private rest: THREE.Vector3
 
   constructor(private index: number) {
@@ -336,7 +334,7 @@ export class Badge {
     this.group.rotation.y = (1 - s) * 7 + Math.sin(time * 0.7 + this.index) * 0.16
     this.skin.uniforms.uGlow.value = this.hover * 0.6
     this.halo.uniforms.uOpacity.value =
-      s * (0.1 + night * 0.2 + this.hover * 0.3) * (0.85 + 0.15 * Math.sin(time * 2 + this.index))
+      s * (0.04 + night * 0.06 + this.hover * 0.3) * (0.85 + 0.15 * Math.sin(time * 2 + this.index))
   }
 }
 
@@ -346,8 +344,8 @@ const smoothStep = (t: number) => t * t * (3 - 2 * t)
 
 /** Storage drum: a mounted volume. */
 export function drumGeometry(): THREE.BufferGeometry {
-  const band = rgb("#3aa5f5")
-  const steel = rgb("#5b7595")
+  const band = rgb("#2a5f8f")
+  const steel = rgb("#465b78")
   return new Voxels()
     .box(-6, 0, -6, 12, 9, 12, (x, y, z) =>
       Math.hypot(x + 0.5, z + 0.5) > 6 ? null : y % 3 === 2 ? band : steel,
@@ -363,7 +361,7 @@ export function buoyGeometry(paint: RGB): THREE.BufferGeometry {
   disc(0, 3.8, paint)
   disc(1, 3.8, CREAM)
   ;[2.6, 2.2, 2.2, 1.6, 1.6, 1.6].forEach((r, i) => disc(2 + i, r, i % 3 === 2 ? CREAM : paint))
-  v.box(-1, 8, -1, 2, 2, 2, rgb("#ffe08a"))
+  v.box(-1, 8, -1, 2, 2, 2, LAMP)
   return v.build(0.34)
 }
 

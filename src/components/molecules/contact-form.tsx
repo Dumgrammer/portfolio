@@ -2,7 +2,7 @@ import type { FormEvent } from "react"
 import { CONTACT } from "@/data"
 
 const FIELD =
-  "mt-1 block w-full border-2 border-[#4c74ad] bg-[#081226] px-3 py-2 text-base text-foam sm:text-sm"
+  "mt-1 block w-full border-2 border-[#45608a] bg-[#081226] px-3 py-2 text-base text-foam sm:text-sm"
 
 /** The site has no server, so the message is handed to the visitor's mail app. */
 export default function ContactForm() {

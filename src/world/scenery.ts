@@ -4,7 +4,7 @@ import { PAINT } from "@/world/cargo"
 import { buoyGeometry } from "@/world/fleet"
 import { hash, mix, rgb, type RGB } from "@/world/pixels"
 import { glowMaterial, voxelMaterial, WATER } from "@/world/shaders"
-import { Voxels } from "@/world/voxels"
+import { LAMP, Voxels } from "@/world/voxels"
 
 /**
  * The harbor the whale sails through. Positions are along the route: a thing
@@ -14,10 +14,9 @@ import { Voxels } from "@/world/voxels"
 const INK = rgb("#0e1c33")
 const STONE = rgb("#8d99a6")
 const STONE_DARK = rgb("#67747f")
-const CREAM = rgb("#f6ecd2")
-const LIT = rgb("#ffd97a")
-const RED = rgb("#d2543f")
-const YELLOW = rgb("#e6ab3c")
+const CREAM = rgb("#d8d6c8")
+const RED = rgb("#a34c3d")
+const YELLOW = rgb("#c4923f")
 const dark = (c: RGB, t = 0.3) => mix(c, INK, t)
 
 function lighthouse(): THREE.BufferGeometry {
@@ -32,16 +31,16 @@ function lighthouse(): THREE.BufferGeometry {
     const c = Math.floor((y - 5) / 4.4) % 2 ? CREAM : RED
     v.box(-4, y, -4, 8, 1, 8, (x, _, z) => {
       if (Math.hypot(x + 0.5, z + 0.5) > r) return null
-      return z > 1 && x === 0 && y % 7 === 2 ? LIT : c
+      return z > 1 && x === 0 && y % 7 === 2 ? LAMP : c
     })
   }
   v.box(-4, 27, -4, 8, 1, 8, INK)
   v.box(-3, 28, -3, 6, 3, 6, (x, _, z) =>
-    (x === -3 || x === 2) && (z === -3 || z === 2) ? INK : LIT,
+    (x === -3 || x === 2) && (z === -3 || z === 2) ? INK : LAMP,
   )
   v.box(-4, 31, -4, 8, 1, 8, RED).box(-3, 32, -3, 6, 1, 6, dark(RED, 0.15)).box(-1, 33, -1, 2, 2, 2, INK)
   // keeper's house
-  v.box(6, 3, -2, 7, 5, 6, (x, y, z) => (z === 3 && y === 5 && x % 3 === 1 ? LIT : CREAM))
+  v.box(6, 3, -2, 7, 5, 6, (x, y, z) => (z === 3 && y === 5 && x % 3 === 1 ? LAMP : CREAM))
   v.box(5, 8, -3, 9, 1, 8, RED).box(6, 9, -1, 7, 1, 4, RED)
   return v.build(0.9)
 }
@@ -60,8 +59,8 @@ function shoreCrane(paint: RGB): THREE.BufferGeometry {
   v.box(-1, 26, -2, 3, 10, 2, paint)
   v.line([0, 35, 0], [0, 26, 24], d).line([0, 35, -1], [0, 26, -15], d)
   v.box(-3, 26, -13, 7, 4, 7, STONE_DARK)
-  v.box(-1, 21, 8, 4, 3, 4, (x, y, z) => (y === 22 && (z === 11 || x === 2) ? LIT : CREAM))
-  v.box(0, 35, -2, 1, 2, 1, rgb("#ff7a5c"))
+  v.box(-1, 21, 8, 4, 3, 4, (x, y, z) => (y === 22 && (z === 11 || x === 2) ? LAMP : CREAM))
+  v.box(0, 35, -2, 1, 2, 1, LAMP)
   return v.build(0.95)
 }
 
@@ -96,11 +95,11 @@ function city(length: number): THREE.BufferGeometry {
   let x = 0
   for (let i = 0; x < length; i++) {
     const w = 5 + Math.floor(hash(i, 1) * 6)
-    const h = 5 + Math.floor(hash(i, 2) ** 2 * 24)
+    const h = 5 + Math.floor(hash(i, 2) ** 2 * 13)
     const c = [rgb("#6f86a8"), rgb("#8a9ab2"), rgb("#5a7196")][i % 3]
     v.box(x, 0, 0, w, h, 5, (a, b, k) => {
       if (k < 4 && a > x && a < x + w - 1 && b < h - 1) return null
-      return k === 4 && b % 3 === 1 && a % 2 === 0 && hash(a, b + i) > 0.45 ? LIT : c
+      return k === 4 && b % 3 === 1 && a % 2 === 0 && hash(a, b + i) > 0.9 ? LAMP : c
     })
     x += w + (hash(i, 4) > 0.6 ? 2 : 0)
   }
@@ -116,7 +115,7 @@ function bridge(): THREE.BufferGeometry {
   for (const t of [-tower, tower]) {
     v.box(t - 1, 0, 0, 3, 34, 1, RED).box(t - 1, 0, 3, 3, 34, 1, RED)
     for (const y of [18, 25, 32]) v.box(t - 1, y, 1, 3, 2, 2, RED)
-    v.box(t - 3, 0, -1, 7, 3, 6, STONE_DARK).box(t, 34, 1, 1, 1, 1, rgb("#ff9b7a"))
+    v.box(t - 3, 0, -1, 7, 3, 6, STONE_DARK).box(t, 34, 1, 1, 1, 1, LAMP)
   }
   for (let x = -half; x < half; x++) {
     const inner = Math.abs(x) <= tower
@@ -145,7 +144,7 @@ function cloud(seed: number): THREE.BufferGeometry {
 function tug(): THREE.BufferGeometry {
   return new Voxels()
     .box(-9, -2, -3, 18, 3, 7, (x, y, z) => (x > 5 && Math.abs(z) > 8 - x ? null : y === 0 ? CREAM : RED))
-    .box(-5, 1, -2, 8, 4, 5, (x, y, z) => (y === 3 && (z === 2 || x === 2) && x % 2 === 0 ? LIT : CREAM))
+    .box(-5, 1, -2, 8, 4, 5, (x, y, z) => (y === 3 && (z === 2 || x === 2) && x % 2 === 0 ? LAMP : CREAM))
     .box(-6, 5, -3, 10, 1, 7, rgb("#2b5e96"))
     .box(-3, 6, 0, 2, 4, 1, (_, y) => (y === 8 ? CREAM : RED))
     .build(0.55)
@@ -181,7 +180,7 @@ export class BuildCrane {
       return y - 45 === (t < 4 ? t : 7 - t) ? dark(YELLOW, 0.2) : null
     })
     const mesh = (v: Voxels, y: number) => {
-      const m = new THREE.Mesh(v.build(S), voxelMaterial())
+      const m = new THREE.Mesh(v.build(S), voxelMaterial({ keep: 0.35 }))
       m.position.y = y
       this.group.add(m)
       return m
@@ -191,13 +190,13 @@ export class BuildCrane {
     this.trolley = mesh(
       new Voxels()
         .box(-4, 0, -3, 8, 3, 7, INK)
-        .box(-3, -3, 0, 5, 3, 4, (x, y, z) => (y === -2 && (z === 3 || x === 1) ? LIT : RED)),
+        .box(-3, -3, 0, 5, 3, 4, (x, y, z) => (y === -2 && (z === 3 || x === 1) ? LAMP : RED)),
       BuildCrane.FLOOR + 21,
     )
     const spreader = new Voxels().box(-5, 0, -2, 10, 1, 4, YELLOW).box(-2, 1, -1, 4, 1, 2, INK)
-    this.hook.add(new THREE.Mesh(spreader.build(S), voxelMaterial()))
+    this.hook.add(new THREE.Mesh(spreader.build(S), voxelMaterial({ keep: 0.35 })))
     const ropes = new Voxels().box(-4, 0, 0, 1, 1, 1, INK).box(3, 0, 0, 1, 1, 1, INK)
-    this.ropes = new THREE.Mesh(ropes.build(S), voxelMaterial())
+    this.ropes = new THREE.Mesh(ropes.build(S), voxelMaterial({ keep: 0.35 }))
     this.group.add(this.hook, this.ropes)
   }
 
@@ -218,17 +217,17 @@ export class Scenery {
   private buoys: THREE.Group[] = []
   private clouds: THREE.Mesh[] = []
   private beams: THREE.Mesh[] = []
-  private beamLight = glowMaterial("#ffe9a8")
-  private cloudSkin = voxelMaterial()
+  private beamLight = glowMaterial("#e3b566")
+  private cloudSkin = voxelMaterial({ keep: 0 })
 
   constructor() {
     const place = (
       geometry: THREE.BufferGeometry, x: number, z: number,
-      options: { y?: number; turn?: number; fade?: number; lamp?: boolean } = {},
+      options: { y?: number; turn?: number; fade?: number; keep?: number } = {},
     ) => {
-      const { y = WATER, turn = 0, fade = 30, lamp = false } = options
-      const mesh = new THREE.Mesh(geometry, voxelMaterial({ lamp }))
-      const twin = new THREE.Mesh(geometry, voxelMaterial({ reflection: true, fade }))
+      const { y = WATER, turn = 0, fade = 30, keep = 0.14 } = options
+      const mesh = new THREE.Mesh(geometry, voxelMaterial({ keep }))
+      const twin = new THREE.Mesh(geometry, voxelMaterial({ reflection: true, fade, keep }))
       twin.renderOrder = -2
       for (const m of [mesh, twin]) {
         m.position.set(x, y, z)
@@ -266,9 +265,9 @@ export class Scenery {
     spots.forEach(([x, z], i) => {
       const buoy = new THREE.Group()
       const geometry = buoyGeometry(colours[i % 3])
-      const twin = new THREE.Mesh(geometry, voxelMaterial({ reflection: true, fade: 6 }))
+      const twin = new THREE.Mesh(geometry, voxelMaterial({ reflection: true, fade: 6, keep: 0.45 }))
       twin.renderOrder = -2
-      buoy.add(new THREE.Mesh(geometry, voxelMaterial()), twin)
+      buoy.add(new THREE.Mesh(geometry, voxelMaterial({ keep: 0.45 })), twin)
       buoy.position.set(x, WATER, z)
       this.buoys.push(buoy)
       this.group.add(buoy)
@@ -304,7 +303,7 @@ export class Scenery {
       c.position.x = ((((x - sailed + 260) % range) + range) % range) - 260 + sailed
     })
     this.beams.forEach((b, i) => (b.rotation.y = time * 0.5 + i))
-    this.beamLight.uniforms.uOpacity.value = night * 0.4
+    this.beamLight.uniforms.uOpacity.value = night * 0.18
   }
 }
 

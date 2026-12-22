@@ -1,14 +1,15 @@
 import Sprite from "@/components/atoms/sprite"
 
+/** Steel blues, so icons stay as quiet as the harbor. */
 const PALETTE = {
-  "#": "currentColor",
+  "#": "#a9c3dd",
   b: "#2496ed",
-  l: "#7cc4ff",
-  r: "#d2543f",
-  y: "#e6ab3c",
-  g: "#3f9c66",
-  w: "#fdf3d8",
-  k: "#1b2a3a",
+  l: "#8fb0d0",
+  r: "#6d8cb0",
+  y: "#a9c3dd",
+  g: "#50709a",
+  w: "#e4eef8",
+  k: "#4b6890",
 }
 
 const ICONS = {
@@ -120,7 +121,7 @@ const ICONS = {
 
 export type PixelIconName = keyof typeof ICONS
 
-/** 11 × 11 icon drawn in the harbor's colours. */
+/** 11 × 11 icon . */
 export default function PixelIcon({
   name,
   className = "h-[22px] w-[22px]",

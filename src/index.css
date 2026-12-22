@@ -7,7 +7,7 @@
 }
 html.dark {
   --ink: #eef5fc;
-  --halo: rgb(12 22 44 / 0.9);
+  --halo: rgb(10 18 32 / 0.85);
 }
 
 @theme {
@@ -16,16 +16,16 @@ html.dark {
   --font-mono: 'JetBrains Mono', monospace;
 
   /* One palette for the 2D pieces, day and night */
-  --color-hull: #0e1c36;
-  --color-rim: #27426f;
-  --color-foam: #eef5fc;
-  --color-mist: #b4c9e2;
-  --color-sheet: #f7edd2;
+  --color-hull: #0a1322;
+  --color-rim: #1a2947;
+  --color-foam: #e6edf4;
+  --color-mist: #a3b5ca;
+  --color-sheet: #0d1829;
   --color-ink: #1b2a3a;
-  --color-dock: #3aa0f2;
-  --color-rust: #d2543f;
-  --color-kelp: #3f9c66;
-  --color-brass: #e6ab3c;
+  --color-dock: #2496ed;
+  --color-rust: #9a4a3c;
+  --color-kelp: #5b9474;
+  --color-brass: #d9a549;
 }
 
 html,
@@ -43,7 +43,7 @@ html::-webkit-scrollbar {
 
 body {
   font-family: var(--font-body);
-  background-color: #1a2c50;
+  background-color: #111d35;
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
 }
@@ -87,17 +87,14 @@ body {
   .key-blue,
   .key-paper {
     --px: 3px;
-    --edge: #4c74ad;
-    --drop: #060d1d;
+    --edge: #33486a;
+    --drop: #050a14;
     box-shadow:
       0 calc(var(--px) * -1) 0 0 var(--edge),
       0 var(--px) 0 0 var(--edge),
       calc(var(--px) * -1) 0 0 0 var(--edge),
       var(--px) 0 0 0 var(--edge),
       0 calc(var(--px) * 2.4) 0 0 var(--drop);
-  }
-  .frame-paper {
-    --edge: #7b5a33;
   }
 
   .key-blue,
@@ -116,9 +113,9 @@ body {
     color: #06101f;
   }
   .key-paper {
-    --edge: #14263c;
+    --edge: #3f5a82;
     background: var(--color-sheet);
-    color: var(--color-ink);
+    color: var(--color-foam);
   }
   .key-blue:hover,
   .key-paper:hover {
@@ -133,86 +130,70 @@ body {
   .stamp {
     border: 2px solid currentColor;
     padding: 0 0.4rem;
-    color: #a63826;
+    color: #c98a5a;
     rotate: -3deg;
   }
 
-  /* Navigation: a gantry beam with a cab at each end and tags on ropes */
+  /* Navigation: a gantry beam in the dark, with glass tags on ropes */
   .nav-beam {
-    height: 20px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='20' shape-rendering='crispEdges'%3E%3Cpath fill='%23131d33' d='M0 0h32v20H0z'/%3E%3Cpath fill='%23e6ab3c' d='M0 2h32v4H0zM0 14h32v4H0z'/%3E%3Cpath fill='%23ffd587' d='M0 2h32v1H0zM0 14h32v1H0z'/%3E%3Cpath fill='%23b27f27' d='M0 12h4v2H0zM4 10h4v2H4zM8 8h4v2H8zM12 6h8v2h-8zM20 8h4v2h-4zM24 10h4v2h-4zM28 12h4v2h-4z'/%3E%3C/svg%3E") left top / 32px 20px repeat-x;
-    image-rendering: pixelated;
-    box-shadow: 0 3px 0 0 #060d1d;
+    height: 12px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' shape-rendering='crispEdges'%3E%3Cpath fill='%23081222' d='M0 0h24v12H0z'/%3E%3Cpath fill='%23344a6c' d='M0 0h24v1H0zM0 10h24v2H0z'/%3E%3Cpath fill='%231d2e4b' d='M0 8h3v2H0zM3 6h3v2H3zM6 4h3v2H6zM9 2h6v2H9zM15 4h3v2h-3zM18 6h3v2h-3zM21 8h3v2h-3z'/%3E%3C/svg%3E") left top / 24px 12px repeat-x;
   }
   .nav-trolley {
     position: absolute;
-    top: 7px;
-    left: -26px;
+    top: 6px;
+    left: -17px;
     z-index: 1;
-    width: 52px;
-    height: 17px;
+    width: 34px;
+    height: 10px;
     background:
-      linear-gradient(#ffd97a, #ffd97a) 20px 5px / 12px 6px no-repeat,
-      var(--color-rust);
-    box-shadow:
-      0 0 0 3px #131d33;
+      linear-gradient(#e3b566, #e3b566) 14px 3px / 6px 4px no-repeat,
+      #24395c;
+    box-shadow: 0 0 0 2px #081222;
     transition: transform 0.7s steps(14);
   }
-  .nav-cab {
-    pointer-events: auto;
-    height: 44px;
-    align-items: center;
-    margin-top: 3px;
-    background: var(--color-hull);
-    box-shadow:
-      -3px 0 0 0 #131d33,
-      3px 0 0 0 #131d33,
-      0 3px 0 0 #131d33,
-      0 6px 0 0 var(--color-brass);
-  }
+  .nav-cab,
   .nav-tag {
     pointer-events: auto;
+    height: 40px;
+    margin-top: 12px;
+    align-items: center;
+    background: rgb(8 18 34 / 0.86);
+    border: 1px solid #263a5a;
+  }
+  .nav-tag {
     position: relative;
     display: flex;
-    align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    height: 38px;
-    margin-top: 14px;
     padding: 0 0.75rem;
-    background: var(--color-sheet);
-    color: var(--color-ink);
+    color: #c3d6e8;
     font-family: var(--font-mono);
     font-size: 0.8rem;
-    font-weight: 700;
-    box-shadow:
-      0 -3px 0 0 #131d33,
-      0 3px 0 0 #131d33,
-      -3px 0 0 0 #131d33,
-      3px 0 0 0 #131d33;
     transition: transform 0.35s steps(5);
   }
   .nav-tag::before {
     content: '';
     position: absolute;
-    inset: -32px 18% 100%;
-    border: solid #131d33;
-    border-width: 0 2px;
+    inset: -20px 18% 100%;
+    border: solid #263a5a;
+    border-width: 0 1px;
   }
   .nav-tag:hover {
-    transform: translateY(4px);
-    background: #fff8e4;
+    background: #14294a;
+    color: #fff;
   }
   .nav-tag[aria-current] {
-    transform: translateY(8px);
-    background: var(--color-dock);
-    color: #06101f;
+    transform: translateY(6px);
+    background: #11294b;
+    color: #fff;
+    box-shadow: inset 0 -2px 0 0 var(--color-dock);
   }
   @media (max-width: 639px) {
     .nav-tag {
       flex-direction: column;
       gap: 2px;
-      height: 42px;
+      height: 44px;
       padding: 0;
       font-size: 0.62rem;
       letter-spacing: -0.03em;
@@ -224,14 +205,13 @@ body {
     left: 0;
     top: 0;
     padding: 0.15rem 0.45rem;
-    background: var(--color-sheet);
-    color: var(--color-ink);
+    background: rgb(8 18 34 / 0.88);
+    color: var(--color-foam);
     font-family: var(--font-mono);
     font-size: 0.7rem;
-    font-weight: 700;
     white-space: nowrap;
     opacity: 0;
-    box-shadow: 0 2px 0 0 #131d33;
+    border: 1px solid #263a5a;
     transition: opacity 0.2s;
   }
   /* labels would run into each other */
@@ -244,7 +224,7 @@ body {
 
 /* Same harbor, shown while the 3D one loads or when it can't run */
 .harbor-still {
-  background: #1a2c50 url('/harbor-day.png') center / cover;
+  background: #111d35 url('/harbor-day.png') center / cover;
   image-rendering: pixelated;
 }
 html.dark .harbor-still {
@@ -301,7 +281,7 @@ html.dark .harbor-still {
 .build-step {
   --on: clamp(0, (var(--u) - var(--from)) * 40, 1);
   opacity: calc(0.6 + 0.4 * var(--on));
-  background: rgb(58 160 242 / calc(0.2 * var(--on)));
+  background: rgb(36 150 237 / calc(0.11 * var(--on)));
 }
 .cli-caret {
   color: var(--color-dock);

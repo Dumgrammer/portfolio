@@ -12,7 +12,7 @@ export default function ThemeToggle() {
       title={label}
       aria-label={label}
       onClick={() => setMode(next)}
-      className="flex h-9 w-9 cursor-pointer items-center justify-center bg-rim transition hover:bg-dock"
+      className="flex h-9 w-9 cursor-pointer items-center justify-center transition hover:bg-dock/20"
     >
       <PixelIcon name={resolved === "dark" ? "moon" : "sun"} />
     </button>

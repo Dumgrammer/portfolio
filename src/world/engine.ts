@@ -25,8 +25,8 @@ import {
   WATER,
 } from "@/world/shaders"
 
-const SEA = [new THREE.Color("#2f7f9f"), new THREE.Color("#12305a")]
-const HAZE = [new THREE.Color("#dcd6bd"), new THREE.Color("#304672")]
+const SEA = [new THREE.Color("#3f6c80"), new THREE.Color("#101c31")]
+const HAZE = [new THREE.Color("#b9c6c8"), new THREE.Color("#26344f")]
 
 export type HarborEvents = {
   /** Where each poster is on screen, or null when it can't be seen. */
