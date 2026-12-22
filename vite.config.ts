@@ -78,10 +78,17 @@ export default defineConfig(({ mode }) => {
     build: {
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
+      rollupOptions: {
+        input: [
+          path.resolve(rootDir, 'index.html'),
+          path.resolve(rootDir, 'classic/index.html'),
+        ],
+      },
     },
     plugins: [
       react(),
       tailwindcss(),
+      classicPages(),
       figmaSiteConfiguration(siteConfiguration),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
@@ -90,6 +97,7 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         '@': path.resolve(rootDir, './src'),
+        '~': path.resolve(rootDir, './classic/src'),
       },
     },
     server: {
@@ -105,6 +113,19 @@ export default defineConfig(({ mode }) => {
   }
 })
 
+
+/** Lets the dev server open any classic page directly, such as /classic/about. */
+function classicPages(): Plugin {
+  return {
+    name: 'classic-pages',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        req.url = req.url?.replace(/\/classic(\/[a-z]*)?(?=$|\?)/, '/classic/index.html')
+        next()
+      })
+    },
+  }
+}
 
 /** Applies /.figma/make/site.json to the generated document shell. */
 function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {

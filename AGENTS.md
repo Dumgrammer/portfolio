@@ -21,6 +21,7 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `src/world/` - The voxel harbor behind the site (Three.js, no React); `engine.ts` is loaded on demand
 - `src/theme.tsx` - Day and night
 - `src/components/` - Atomic design layers (see below)
+- `classic/` - The 2D version of the site, served at `/classic` (see The Classic)
 - `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
 - `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
 - `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
@@ -46,9 +47,16 @@ The whole site is one scrolling journey; there are no page changes. Links move t
 - Keep it dark and calm. Surroundings fade towards the color of the air (`keep` in `voxelMaterial`), and only cubes colored `LAMP` shine at night. `#2496ed` is the one strong accent.
 - `public/harbor-day.png` and `public/harbor-night.png` are stills of the first view, shown while the scene loads and when WebGL is missing. Retake them if that view changes.
 
-## The Earlier Version
+## The Classic
 
-`/classic` serves the site as it was at commit `3d9f4b7`, with separate pages and a 2D ocean. `scripts/build-classic.sh` builds it from git history into `dist/classic` at the end of `npm run build`, so none of its code lives in `src/`. The dev server does not serve it; run `npm run build && npm run preview`.
+`/classic` is the same portfolio as separate pages on a flat, pixel-drawn ocean. It lives in `classic/` and is built together with the main site (two entries in `vite.config.ts`). In code, `@/` is `src/` and `~/` is `classic/src/`.
+
+- **Never full 3D.** The ocean is a low-resolution 2D canvas (`classic/src/world/engine.ts`), and nothing here may import Three.js or `src/world/`. The page flythrough between ports is CSS.
+- Keep the look: night palette by default, muted paints, `px-box`, `px-chip` and `px-btn` frames, Jersey 10 headings straight on the sky.
+- Content comes from `src/data.ts`, shared with the main site. `classic/src/ports.ts` holds what only the pages need: address, title, terminal command, dock status, and coastline.
+- Back and Next (`dock-pager.tsx`) go to every element with a `data-stop="Name"` attribute, then to the next port. Give new sections one.
+- A new page needs an entry in `PORTS`, a route in `classic/src/App.tsx`, and its name in `scripts/pages.mjs`, which writes the file GitHub Pages serves for that address.
+- Components follow the same layers as `src/components/`. Of the main site's components, only sprites (`ProjectArt`) are shared.
 
 ## Dependencies
 

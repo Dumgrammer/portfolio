@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node --input-type=module -e \"import { copyFileSync } from 'node:fs'; copyFileSync('dist/index.html', 'dist/404.html')\" && bash scripts/build-classic.sh",
+    "build": "vite build && node scripts/pages.mjs",
     "preview": "vite preview",
     "format": "oxfmt"
   },
