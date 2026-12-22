@@ -46,9 +46,9 @@ The whole site is one scrolling journey; there are no page changes. Links move t
 - Keep it dark and calm. Surroundings fade towards the color of the air (`keep` in `voxelMaterial`), and only cubes colored `LAMP` shine at night. `#2496ed` is the one strong accent.
 - `public/harbor-day.png` and `public/harbor-night.png` are stills of the first view, shown while the scene loads and when WebGL is missing. Retake them if that view changes.
 
-## The First Version
+## The Earlier Version
 
-`/classic` serves the site as it was at commit `c7490fc`. `scripts/build-classic.sh` builds it from git history into `dist/classic` at the end of `npm run build`, so none of its code lives in `src/`. The dev server does not serve it; run `npm run build && npm run preview`.
+`/classic` serves the site as it was at commit `3d9f4b7`, with separate pages and a 2D ocean. `scripts/build-classic.sh` builds it from git history into `dist/classic` at the end of `npm run build`, so none of its code lives in `src/`. The dev server does not serve it; run `npm run build && npm run preview`.
 
 ## Dependencies
 

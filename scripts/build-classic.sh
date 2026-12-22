@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds the first ocean version of the portfolio, exactly as it was at the
+# Builds the earlier ocean version of the portfolio, exactly as it was at the
 # commit below, into dist/classic. The last step of `npm run build`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-commit=c7490fc649a064e6ee6bcd718794386feef715e3
+commit=3d9f4b79854bb138c58d69a0febc791ba3b7968d
 site=$(echo "${BASE_PATH:-}" | sed 's#^/*##; s#/*$##')
 out="$PWD/dist/classic"
 
@@ -31,9 +31,9 @@ node - "$out/index.html" "/${site:+$site/}" <<'JS'
 const fs = require("node:fs")
 const [file, home] = process.argv.slice(2)
 const style =
-  "position:fixed;right:12px;bottom:12px;z-index:60;padding:8px 12px;" +
+  "position:fixed;right:8px;bottom:6px;z-index:60;padding:5px 10px;" +
   "background:#0a1322;color:#e6edf4;border:1px solid #33486a;" +
-  "font:13px 'JetBrains Mono',monospace;text-decoration:none"
+  "font:12px 'JetBrains Mono',monospace;text-decoration:none"
 const html = fs.readFileSync(file, "utf8")
 const link = `<a href="${home}" style="${style}">Current version →</a>`
 if (!html.includes("</body>")) throw new Error("No </body> to add the link to")
