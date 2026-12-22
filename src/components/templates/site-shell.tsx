@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react"
 import OceanWorld from "@/components/organisms/ocean-world"
 import SideNav from "@/components/organisms/side-nav"
 import TopNav from "@/components/organisms/top-nav"
@@ -32,8 +32,16 @@ export default function SiteShell({ children }: { children: ReactNode }) {
     }
   }, [shown])
 
+  // Aim the 3D vanishing point at the middle of the visible screen.
+  useLayoutEffect(() => {
+    if (phase !== "sailing") {
+      const eye = window.scrollY + window.innerHeight * 0.45
+      main.current?.style.setProperty("--eye", `${eye}px`)
+    }
+  }, [phase, shown])
+
   return (
-    <div className="relative min-h-full font-body text-ink">
+    <div className="relative min-h-full overflow-x-clip font-body text-ink">
       <OceanWorld />
       {isSide ? <SideNav /> : <TopNav />}
       <main
@@ -48,7 +56,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
             : "pt-24 sm:pt-28"
         }`}
       >
-        {children}
+        <div className="voyage-plane">{children}</div>
       </main>
     </div>
   )

@@ -8,6 +8,6 @@ export default function CardGrid({
   children: ReactNode
 }) {
   return (
-    <div className={`grid gap-8 sm:grid-cols-2 ${className}`}>{children}</div>
+    <div className={`depth-in grid gap-8 sm:grid-cols-2 ${className}`}>{children}</div>
   )
 }

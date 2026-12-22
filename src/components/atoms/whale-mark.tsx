@@ -1,17 +1,17 @@
 import Sprite from "@/components/atoms/sprite"
 
 const MINI_WHALE = [
-  ".....rryy.......",
-  ".....rryy.......",
-  "..bbbggrr.......",
-  "..bbbggrr..#..#.",
-  "..bbbggrr...##..",
-  ".llllllllll.#...",
-  "###########.##..",
-  "##############..",
-  "#############...",
-  ".ddddddddd......",
-  "...ddddd........",
+  "................",
+  "......ss........",
+  ".#....ss........",
+  ".#.#..ssttss....",
+  "######ssttss....",
+  ".##.rrggyybbrr..",
+  ".llllllllllllll.",
+  "..#############.",
+  "...############.",
+  "....dddddddddd..",
+  "......dddddd....",
 ]
 
 /** Small whale used as the site mark. */
@@ -26,13 +26,15 @@ export default function WhaleMark({ className = "" }: { className?: string }) {
       <Sprite
         rows={MINI_WHALE}
         palette={{
-          "#": "#41607a",
-          l: "#7f9cad",
-          d: "#2c4559",
-          r: "#9a4a3c",
-          y: "#bd8d3e",
-          g: "#4d7660",
-          b: "#3f658c",
+          "#": "#1f74b4",
+          l: "#5fb0e6",
+          d: "#15558a",
+          r: "#a34c3d",
+          y: "#c4923f",
+          g: "#4d7d62",
+          b: "#4f73a8",
+          s: "#a9c3d2",
+          t: "#8aa9bb",
         }}
       />
     </svg>

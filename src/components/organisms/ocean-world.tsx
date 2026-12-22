@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { PORTS, projectId, PROJECTS } from "@/data"
+import { PORTS } from "@/data"
 import { useTheme } from "@/theme"
 import { prefersReducedMotion, useVoyage } from "@/voyage"
+import { CARGO } from "@/world/cargo"
 import { OceanEngine, type Hit } from "@/world/engine"
 
 /** Anything here handles its own pointer events. */
@@ -63,8 +64,7 @@ export default function OceanWorld() {
       }
       const hit = locate(e)
       if (hit?.kind === "crate") {
-        const id = projectId(PROJECTS[hit.index].name)
-        live.current.navigate(`/projects#${id}`)
+        live.current.navigate(CARGO[hit.index].to)
       } else if (hit?.kind === "whale") {
         world.spout()
       } else if (hit) {
@@ -130,7 +130,7 @@ export default function OceanWorld() {
           style={{ left: cargo.x, top: cargo.y }}
         >
           <div className="px-chip bg-surface px-3 py-1.5 font-mono text-xs text-ink">
-            {PROJECTS[cargo.index].name}
+            {CARGO[cargo.index].label}
           </div>
         </div>
       ) : null}

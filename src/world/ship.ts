@@ -1,7 +1,6 @@
-import type { Accent } from "@/data"
+import { ACCENT_PAINT, CARGO } from "@/world/cargo"
 import {
   css,
-  curve,
   dither,
   fbm,
   insidePolygon,
@@ -12,130 +11,121 @@ import {
   type RGB,
 } from "@/world/pixels"
 
-export const SHIP_W = 186
-export const SHIP_H = 82
+export const SHIP_W = 170
+export const SHIP_H = 112
 /** Sprite row that sits on the water. */
-export const SHIP_WATERLINE = 54
+export const SHIP_WATERLINE = 91
+/** Everything left of this column is tail, and flexes with the swell. */
+export const TAIL_END = 46
 /** Where the blowhole is, relative to the sprite. */
-export const BLOWHOLE = { x: 167, y: 44 }
+export const BLOWHOLE = { x: 157, y: 49 }
 
-const LEFT = 22
-const LENGTH = 160
+const DECK = 50
+const UNIT = 6.4
+const LEFT = 8
 
-/** Weathered paint, matching the site's accents. */
-const PAINT: Record<Accent, RGB> = {
-  blue: rgb("#3f658c"),
-  red: rgb("#9a4a3c"),
-  green: rgb("#4d7660"),
-  yellow: rgb("#bd8d3e"),
+/**
+ * Docker's whale in profile, turned to sail right: flat deck, blunt bow,
+ * deep round hull, and a curled two-lobed tail. Units match a 24-wide icon.
+ */
+const OUTLINE: [number, number][] = [
+  [6.6, 11.8], [6.6, 11.8], [23.3, 11.8], [23.9, 12], [24, 12.7],
+  [23.9, 14.6], [23.3, 16.7], [22.3, 18.6], [20.9, 19.8], [18.6, 20.6],
+  [15.6, 20.9], [12.7, 20.6], [10.6, 20], [8.8, 19.1], [7.3, 18],
+  [6.1, 16.8], [5.1, 15.1], [4.3, 13], [3.6, 12.1], [2, 11.9],
+  [0.7, 11.2], [-0.4, 9.8], [-0.7, 9], [0.4, 9.1], [1.8, 9.2],
+  [3, 9.9], [3.5, 10.3], [3.7, 8.9], [4.4, 7.3], [5.4, 6],
+  [5.9, 6.3], [6.1, 7.8], [5.9, 9.4], [5.5, 10.6], [5.8, 11.4],
+]
+
+/** Rounds off corners by repeatedly cutting them. */
+function soften(points: [number, number][], times: number): [number, number][] {
+  let out = points
+  for (let n = 0; n < times; n++) {
+    out = out.flatMap(([x0, y0], i): [number, number][] => {
+      const [x1, y1] = out[(i + 1) % out.length]
+      return [
+        [x0 * 0.75 + x1 * 0.25, y0 * 0.75 + y1 * 0.25],
+        [x0 * 0.25 + x1 * 0.75, y0 * 0.25 + y1 * 0.75],
+      ]
+    })
+  }
+  return out
 }
-
-const BOX_W = 27
-const BOX_H = 12
 
 export type Crate = { x: number; y: number; w: number; h: number }
 
-/** Three below, two on top, in the same order as the projects. */
+/** The 5-3-1 stack. Bottom row first, so projects fill it left to right. */
 export const CRATES: Crate[] = [
   [0, 0],
   [1, 0],
   [2, 0],
-  [0.5, 1],
-  [1.5, 1],
+  [3, 0],
+  [4, 0],
+  [1, 1],
+  [2, 1],
+  [3, 1],
+  [1, 2],
 ].map(([col, row]) => ({
-  x: 74 + col * (BOX_W + 1),
-  y: SHIP_WATERLINE - 27 - row * BOX_H,
-  w: BOX_W,
-  h: BOX_H,
+  x: 58 + col * 19,
+  y: DECK - 15 - row * 15,
+  w: 18,
+  h: 14,
 }))
 
-const BACK: [number, number][] = [
-  [0, -15], [0.04, -12], [0.1, -7], [0.17, -5], [0.26, -7], [0.38, -11],
-  [0.6, -13], [0.78, -13], [0.89, -10], [0.96, -5], [1, 2],
-]
-const BELLY: [number, number][] = [
-  [0, -12], [0.04, -8], [0.1, 0], [0.18, 6], [0.32, 14], [0.55, 21],
-  [0.75, 21], [0.88, 16], [0.96, 9], [1, 3],
-]
-const FLUKES: [number, number][][] = [
-  [[6, -11], [-3, -17], [-12, -26], [-20, -28], [-17, -20], [-9, -12], [2, -8]],
-  [[1, -13], [6, -21], [16, -28], [25, -29], [19, -21], [11, -13], [6, -9]],
-]
-const DORSAL: [number, number][] = [[33, -5], [38, -13], [40, -12], [44, -7]]
-const FIN: [number, number][] = [[112, 9], [98, 26], [90, 27], [100, 10]]
-
-export function buildShip(accents: Accent[], light: RGB): HTMLCanvasElement {
+export function buildShip(light: RGB): HTMLCanvasElement {
   const lit = (c: RGB): RGB => [
     c[0] * light[0],
     c[1] * light[1],
     c[2] * light[2],
   ]
-  const skin = ["#1c2f42", "#2c4559", "#41607a", "#5f7f97", "#8ba6b6"].map((c) =>
+  const skin = ["#0d3a60", "#15558a", "#1f74b4", "#3a95d6", "#8cc6ec"].map((c) =>
     lit(rgb(c)),
   )
+  const outline = soften(OUTLINE, 2)
 
   const body = paint(SHIP_W, SHIP_H, (px, py) => {
-    const x = px - LEFT
-    const y = py - SHIP_WATERLINE
-    const t = x / LENGTH
-    const speckle = fbm(px * 0.22, py * 0.3)
-    const pick = (v: number) =>
-      skin[Math.max(0, Math.min(4, Math.round(v + dither(px, py) * 0.9)))]
-
-    if (insidePolygon(FIN, x, y)) return pick(0.6)
-    if (t >= 0 && t <= 1) {
-      const top = curve(BACK, t)
-      const bottom = curve(BELLY, t)
-      if (y >= top && y <= bottom) {
-        const v = (y - top) / (bottom - top)
-        // long, straight jawline: anatomy, not a smile
-        if (t > 0.78 && Math.abs(y - (1 + (1 - t) * 9)) < 0.6) return skin[0]
-        if (t > 0.5 && v > 0.62 && (py + ((t * 9) | 0)) % 3 === 0) return skin[1]
-        const shade =
-          v < 0.1 ? 3.7 : v < 0.45 ? 3 - v * 3.2 : v < 0.7 ? 1.3 : 1.9
-        return pick(shade + (speckle - 0.5) * 2)
-      }
-    }
-    if (insidePolygon(DORSAL, x, y)) return pick(1.6)
-    if (insidePolygon(FLUKES[0], x, y)) return pick(1.2 + speckle)
-    if (insidePolygon(FLUKES[1], x, y)) return pick(1.9 + speckle)
-    return null
+    const x = (px + 0.5 - LEFT) / UNIT
+    const y = (py + 0.5 - DECK) / UNIT + 11.8
+    if (!insidePolygon(outline, x, y)) return null
+    // lit from above, turning into shadow under the hull and at the bow
+    const lip = !insidePolygon(outline, x, y - 0.3)
+    const depth = (y - 11.8) / 9
+    const round = Math.max(0, (x - 20) / 4) * 0.9
+    const speckle = (fbm(px * 0.16, py * 0.24) - 0.5) * 0.9
+    const v = lip ? 4 : (x < 3.4 && y < 12.4 ? 1.7 : x < 6 ? 2.6 - depth : 3 - depth * 2.6) - round + speckle
+    return skin[
+      Math.max(0, Math.min(4, Math.round(v + dither(px, py) * 0.8)))
+    ]
   })
 
   const [canvas, ctx] = makeCanvas(SHIP_W, SHIP_H)
   ctx.drawImage(body, 0, 0)
   const rect = (x: number, y: number, w: number, h: number, c: RGB) => {
-    ctx.fillStyle = css(c)
+    ctx.fillStyle = css(lit(c))
     ctx.fillRect(x, y, w, h)
   }
 
-  // steel cradle strapped across the back
-  const deckY = CRATES[0].y + BOX_H
-  const steel = lit(rgb("#2a333c"))
-  rect(71, deckY, 90, 2, steel)
-  rect(71, deckY, 90, 1, lit(rgb("#6a7681")))
-  for (const x of [76, 97, 118, 139, 154]) rect(x, deckY + 2, 2, 3, steel)
-
-  CRATES.forEach((c, i) => {
-    const base = PAINT[accents[i % accents.length]]
-    const dark = lit(mix(base, [10, 16, 24], 0.5))
-    rect(c.x, c.y, c.w, c.h, lit(mix(base, [10, 16, 24], 0.65)))
-    rect(c.x + 1, c.y + 1, c.w - 2, c.h - 2, lit(base))
-    rect(c.x + 1, c.y + 1, c.w - 2, 1, lit(mix(base, [255, 244, 220], 0.4)))
-    for (let x = 3; x < c.w - 8; x += 2) {
-      rect(c.x + x, c.y + 3, 1, c.h - 5, lit(mix(base, [10, 16, 24], 0.25)))
+  const shadow: RGB = [8, 18, 30]
+  const sun: RGB = [255, 246, 226]
+  CARGO.forEach((cargo, i) => {
+    const c = CRATES[i]
+    const base = ACCENT_PAINT[cargo.paint]
+    rect(c.x, c.y, c.w, c.h, mix(base, shadow, 0.6))
+    rect(c.x + 1, c.y + 1, c.w - 2, c.h - 2, base)
+    rect(c.x + 1, c.y + 1, c.w - 2, 1, mix(base, sun, 0.45))
+    rect(c.x + 1, c.y + c.h - 2, c.w - 2, 1, mix(base, shadow, 0.3))
+    for (let x = 3; x < c.w - 2; x += 3) {
+      rect(c.x + x, c.y + 3, 1, c.h - 6, mix(base, shadow, 0.3))
+      rect(c.x + x + 1, c.y + 3, 1, c.h - 6, mix(base, sun, 0.12))
     }
-    // door end with locking bars
-    rect(c.x + c.w - 7, c.y + 2, 1, c.h - 3, dark)
-    rect(c.x + c.w - 5, c.y + 3, 1, c.h - 5, lit(mix(base, [255, 244, 220], 0.35)))
-    rect(c.x + c.w - 3, c.y + 3, 1, c.h - 5, lit(mix(base, [255, 244, 220], 0.35)))
-    // rust and grime
-    for (let k = 0; k < 9; k++) {
-      const gx = 2 + ((k * 7 + i * 5) % (c.w - 4))
-      if (fbm(gx + i * 9, k) > 0.5) {
-        rect(c.x + gx, c.y + c.h - 3, 1, 2, lit(mix(base, rgb("#5a3a28"), 0.6)))
+    for (let k = 0; k < 6; k++) {
+      if (fbm(k * 3 + i * 9, k) > 0.52) {
+        rect(c.x + 2 + ((k * 5 + i * 3) % (c.w - 4)), c.y + c.h - 4, 1, 2, mix(base, rgb("#5a3a28"), 0.5))
       }
     }
   })
+  // contact shadow where the stack meets the deck
+  rect(57, DECK - 1, 97, 1, rgb("#0b2c48"))
   return canvas
 }

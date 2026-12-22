@@ -10,10 +10,10 @@ import {
 import { useLocation, type Location } from "react-router-dom"
 import { portIndex } from "@/data"
 
-const FADE_MS = 220
+const FADE_MS = 420
 const SAIL_MS = 2300
-/** The page starts to appear just before the ship has fully stopped. */
-const REVEAL_MS = SAIL_MS - 350
+/** The next page is already flying in while the ship slows down. */
+const REVEAL_MS = SAIL_MS - FADE_MS - 600
 
 export type Phase = "docked" | "leaving" | "sailing"
 

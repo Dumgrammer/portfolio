@@ -37,7 +37,7 @@ export default function Home() {
         </div>
       </div>
       <p className="text-center font-mono text-xs text-[#e6eef5]">
-        Each container is a project. Click one to go there.
+        Every container leads somewhere. Pick one.
       </p>
     </div>
   )

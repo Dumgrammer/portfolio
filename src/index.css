@@ -204,6 +204,7 @@ html {
 /* The ocean is drawn at low resolution and scaled up */
 .ocean {
   image-rendering: pixelated;
+  transform-origin: 50vw 50vh;
 }
 
 /* Keeps text readable where it crosses clouds or a coastline */
@@ -217,19 +218,62 @@ html.dark .sky-text {
   --halo: rgb(10 18 32 / 0.85);
 }
 
-/* Pages clear while the ship is under way, then surface on arrival */
+/* Page flythrough: the old page rushes past, the new one flies in */
 .voyage-page {
-  animation: page-surface 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  perspective: 1100px;
+  perspective-origin: 50% var(--eye, 45vh);
 }
-.voyage-page[data-phase='leaving'] {
-  animation: none;
-  opacity: 0;
-  transition: opacity 0.2s ease-out;
+.voyage-plane {
+  transform-origin: 50% var(--eye, 45vh);
+  animation: page-approach 1.15s cubic-bezier(0.12, 0.8, 0.24, 1) backwards;
+}
+.voyage-page[data-phase='leaving'] .voyage-plane {
+  animation: page-pass 0.42s cubic-bezier(0.6, 0, 0.9, 0.5) both;
 }
 .voyage-page[data-phase='sailing'] {
-  animation: none;
   visibility: hidden;
 }
+
+@keyframes page-approach {
+  from {
+    opacity: 0;
+    transform: translateZ(-6000px) rotateX(24deg);
+  }
+  45% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes page-pass {
+  60% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    transform: translateZ(780px) rotateX(-5deg);
+  }
+}
+
+/* Cards swing up out of the depth as they scroll into view */
+@supports (animation-timeline: view()) {
+  .depth-in {
+    perspective: 1200px;
+  }
+  .depth-in > * {
+    animation: card-surface linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 45%;
+  }
+}
+@keyframes card-surface {
+  from {
+    rotate: x -32deg;
+    translate: 0 40px -260px;
+  }
+}
+
 .voyage-status {
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
   transition: opacity 0.3s;
@@ -305,7 +349,9 @@ html.dark .sky-text {
   html {
     scroll-behavior: auto;
   }
-  .voyage-page {
+  .voyage-plane,
+  .voyage-page[data-phase='leaving'] .voyage-plane,
+  .depth-in > * {
     animation: none;
   }
 }

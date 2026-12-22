@@ -1,4 +1,5 @@
-import { PORTS, PROJECTS } from "@/data"
+import { PORTS } from "@/data"
+import { CARGO } from "@/world/cargo"
 import {
   buildLandmark,
   LM_H,
@@ -16,7 +17,9 @@ import {
   mix,
   paint,
   ramp,
+  rgb,
   type Ctx,
+  type RGB,
 } from "@/world/pixels"
 import {
   BLOWHOLE,
@@ -25,6 +28,7 @@ import {
   SHIP_H,
   SHIP_W,
   SHIP_WATERLINE,
+  TAIL_END,
 } from "@/world/ship"
 
 const FRAME_MS = 1000 / 30
@@ -52,9 +56,10 @@ export type Hit =
 /**
  * Draws the ocean behind the site at low resolution and scales it up.
  *
- * The camera moves along a line of slots. Every voyage goes exactly one slot
- * ahead, whichever port it is bound for, so all trips take the same time and
- * the ship never has to turn around.
+ * The camera flies forward along a line of slots: the coast it leaves swells
+ * and slips past, and the next one grows out of the horizon. Every voyage goes
+ * exactly one slot ahead, whichever port it is bound for, so all trips take
+ * the same time and the ship never has to turn around.
  */
 export class OceanEngine {
   private ctx: Ctx
@@ -70,6 +75,8 @@ export class OceanEngine {
   private sea!: HTMLCanvasElement
   private deep!: HTMLCanvasElement
   private ship!: HTMLCanvasElement
+  private puff!: HTMLCanvasElement
+  private buoys!: HTMLCanvasElement[]
   private landmarks = new Map<number, LandmarkSprite>()
 
   private slots = new Map<number, number>()
@@ -141,6 +148,9 @@ export class OceanEngine {
     this.canvas.style.width = `${w * this.scale}px`
     this.canvas.style.height = `${h * this.scale}px`
     ;[this.above, this.aboveCtx] = makeCanvas(w, h)
+    // resizing a canvas resets this; scenery is scaled without blurring
+    this.ctx.imageSmoothingEnabled = false
+    this.aboveCtx.imageSmoothingEnabled = false
     this.build()
     this.draw(this.last)
   }
@@ -173,7 +183,7 @@ export class OceanEngine {
     const ship = this.shipBox(this.last)
     for (let i = CRATES.length - 1; i >= 0; i--) {
       const c = CRATES[i]
-      if (i >= PROJECTS.length) continue
+      if (i >= CARGO.length) continue
       const cx = ship.x + c.x
       const cy = ship.y + c.y
       if (x >= cx && x < cx + c.w && y >= cy && y < cy + c.h) {
@@ -185,8 +195,8 @@ export class OceanEngine {
         }
       }
     }
-    const t = (x - ship.x - 24) / (SHIP_W - 28)
-    if (t > 0 && t < 1 && y > ship.y + 38 && y < ship.y + SHIP_WATERLINE + 8) {
+    const t = (x - ship.x - 8) / (SHIP_W - 16)
+    if (t > 0 && t < 1 && y > ship.y + 48 && y < ship.y + SHIP_WATERLINE + 8) {
       return { kind: "whale" }
     }
     return y > this.horizon() ? { kind: "water" } : null
@@ -272,10 +282,39 @@ export class OceanEngine {
     const deepH = Math.ceil(h * 3)
     this.deep = paint(8, deepH, (x, y) => ramp(p.deep, y / deepH, 34, x, y))
 
-    this.ship = buildShip(
-      PROJECTS.map((project) => project.accent),
-      p.shipLight,
-    )
+    this.ship = buildShip(p.shipLight)
+    this.puff = paint(90, 34, (x, y) => {
+      const dx = (x - 45) / 45
+      const dy = (y - 17) / 17
+      const v = 1 - Math.hypot(dx, dy) + (fbm(x * 0.09, y * 0.16) - 0.5) * 0.9
+      return v + dither(x, y) * 0.7 > 0.45 ? p.cloud : null
+    })
+    this.buoys = (["#a34c3d", "#4d7d62"] as const).map((hex) => {
+      const c = rgb(hex)
+      const tone = (k: number): RGB => [
+        c[0] * p.shipLight[0] * k,
+        c[1] * p.shipLight[1] * k,
+        c[2] * p.shipLight[2] * k,
+      ]
+      const [canvas, ctx] = makeCanvas(17, 32)
+      const rect = (x: number, y: number, w: number, h: number, k: number) => {
+        ctx.fillStyle = css(tone(k))
+        ctx.fillRect(x, y, w, h)
+      }
+      rect(7, 0, 3, 3, 1.7)
+      for (let y = 3; y < 22; y++) {
+        const half = 1 + Math.floor(y / 5)
+        rect(8 - half, y, 1, 1, 0.8)
+        rect(8 + half, y, 1, 1, 0.55)
+        if (y % 6 === 3) rect(8 - half, y, half * 2, 1, 0.7)
+      }
+      rect(6, 7, 5, 6, 1.1)
+      rect(1, 22, 15, 7, 1)
+      rect(1, 22, 15, 1, 1.45)
+      rect(11, 23, 5, 6, 0.65)
+      rect(3, 29, 11, 3, 0.5)
+      return canvas
+    })
     this.landmarks.clear()
   }
 
@@ -300,7 +339,7 @@ export class OceanEngine {
 
   private waterline() {
     return Math.round(
-      this.h * (this.narrow() ? 0.63 : 0.635) - this.scrolled() * 0.6,
+      this.h * (this.narrow() ? 0.66 : 0.655) - this.scrolled() * 0.6,
     )
   }
 
@@ -319,13 +358,20 @@ export class OceanEngine {
     const centre = this.w * (this.narrow() ? 0.5 : 0.68)
     return {
       x: Math.round(
-        centre - SHIP_W / 2 + this.speed * this.w * 0.05 + this.lean * 8,
+        centre - SHIP_W / 2 + this.speed * this.w * 0.02 + this.lean * 8,
       ),
       y: Math.round(this.waterline() - SHIP_WATERLINE + bob),
     }
   }
 
   // ----------------------------------------------------------------- tick
+
+  /** Pushes in and banks the whole view while the ship is at speed. */
+  private moveCamera() {
+    const v = this.speed
+    this.canvas.style.transform =
+      v < 0.01 ? "" : `scale(${1 + v * 0.13}) rotate(${-v * 0.9}deg)`
+  }
 
   private step(now: number, dt: number) {
     const before = this.position
@@ -337,6 +383,7 @@ export class OceanEngine {
     }
     const target = clamp((this.position - before) / Math.max(dt, 0.001), 0, 1.4)
     this.speed += (target - this.speed) * 0.25
+    this.moveCamera()
     this.scroll += (window.scrollY - this.scroll) * 0.35
     if (Math.abs(window.scrollY - this.scroll) < 0.5) this.scroll = window.scrollY
     this.lean += (this.pointer.x - this.lean) * 0.06
@@ -404,23 +451,38 @@ export class OceanEngine {
       disc(ctx, ox + 2, oy - 5, 1)
     }
 
-    this.tile(this.clouds, this.position * 60 + t * 1.6, hz - this.clouds.height - 14, ctx)
-    this.tile(this.ridge, this.position * 130 + this.lean * 4, hz - 40, ctx)
+    this.tile(this.clouds, this.position * 40 + t * 1.6, hz - this.clouds.height - 14, ctx)
+    this.tile(this.ridge, this.position * 60 + this.lean * 4, hz - 40, ctx)
 
-    const span = w + LM_W
     // further right on small laptops, clear of the heading
     const centre = w * (this.narrow() ? 0.55 : w < 430 ? 0.92 : 0.75)
-    for (const slot of [Math.floor(this.position), Math.floor(this.position) + 1]) {
+    const here = Math.floor(this.position)
+    // furthest first, so the coast being left passes in front
+    for (const slot of [here + 1, here]) {
       const port = this.slots.get(slot)
       if (port === undefined) continue
+      const ahead = slot - this.position
+      const zoom = ahead > 0 ? 1 / (1 + ahead * 9) : 1 / (1 + ahead * 0.72)
+      const alpha = ahead > 0 ? clamp((1 - ahead) * 3) : clamp(1 + (ahead + 0.3) * 2.6)
+      if (alpha <= 0) continue
+      const eye = w / 2
       const x = Math.round(
-        centre - LM_W / 2 + (slot - this.position) * span - this.lean * 7,
+        eye +
+          (centre - eye) * zoom -
+          (LM_W / 2) * zoom +
+          (ahead < 0 ? ahead * ahead * w * 2.2 : 0) -
+          this.lean * 7,
       )
-      if (x > w || x < -LM_W) continue
+      const top = hz - LM_H * zoom
       const { image, beacons } = this.landmark(port)
-      ctx.drawImage(image, x, hz - LM_H)
-      for (const b of beacons) this.drawBeacon(ctx, b, x, hz - LM_H, t)
+      ctx.globalAlpha = alpha
+      ctx.drawImage(image, x, Math.round(top), Math.round(LM_W * zoom), Math.ceil(LM_H * zoom))
+      if (zoom > 0.5) {
+        for (const b of beacons) this.drawBeacon(ctx, b, x, top, t, zoom)
+      }
+      ctx.globalAlpha = 1
     }
+    this.drawPuffs(ctx, hz)
     this.drawGulls(ctx, t, hz)
   }
 
@@ -430,15 +492,17 @@ export class OceanEngine {
     ox: number,
     oy: number,
     t: number,
+    zoom: number,
   ) {
     const p = this.palette
-    const x = Math.round(ox + b.x)
-    const y = Math.round(oy + b.y)
+    const x = Math.round(ox + b.x * zoom)
+    const y = Math.round(oy + b.y * zoom)
     if (b.kind === "rotor") {
-      const size = b.size ?? 20
-      ctx.fillStyle = css(size > 35 ? p.near : size > 25 ? p.mid : p.far)
+      const full = b.size ?? 20
+      const size = full * zoom
+      ctx.fillStyle = css(full > 35 ? p.near : full > 25 ? p.mid : p.far)
       for (let blade = 0; blade < 3; blade++) {
-        const a = t * (1.5 - size * 0.018) + b.x + (blade * Math.PI * 2) / 3
+        const a = t * (1.5 - full * 0.018) + b.x + (blade * Math.PI * 2) / 3
         for (let d = 0; d < size; d++) {
           const wide = d > 2 && d < size * 0.45 ? 2 : 1
           ctx.fillRect(
@@ -472,6 +536,87 @@ export class OceanEngine {
     }
     ctx.fillStyle = css(p.window, 0.25)
     disc(ctx, x, y, 7)
+  }
+
+  /** Clouds the camera flies between; only there while under way. */
+  private drawPuffs(ctx: Ctx, hz: number) {
+    if (this.speed < 0.02) return
+    for (let i = 0; i < 9; i++) {
+      const depth = this.approach(i, 9)
+      const zoom = 0.16 / depth
+      if (zoom > 7) continue
+      const side = i % 2 ? 1 : -1
+      const x = this.w / 2 + side * (70 + hash(i, 101) * 120) * zoom
+      const y = hz - (26 + hash(i, 102) * 50) * zoom
+      ctx.globalAlpha = clamp(this.speed * 1.6) * clamp((1 - depth) * 4) * 0.7
+      ctx.drawImage(this.puff, x - 45 * zoom, y - 17 * zoom, 90 * zoom, 34 * zoom)
+    }
+    ctx.globalAlpha = 1
+  }
+
+  /** Distance (0..1) to the i-th of n objects strung out along the course. */
+  private approach(i: number, n: number) {
+    const d = (i / n + hash(i, 100) * (0.4 / n) - this.position * 1.6) % 1
+    return Math.max(0.015, d < 0 ? d + 1 : d)
+  }
+
+  /** Channel markers: red to the left, green to the right. */
+  private drawBuoys(now: number, front: boolean) {
+    if (this.speed < 0.02) return
+    const { ctx } = this
+    const hz = this.horizon()
+    const wl = this.waterline()
+    for (let i = 0; i < 10; i++) {
+      const pair = Math.floor(i / 2)
+      const depth = this.approach(pair, 5)
+      const zoom = 0.13 / depth
+      const y = hz + 30 * zoom
+      if (y > wl !== front || y > this.h + 60) continue
+      const side = i % 2 ? 1 : -1
+      const x = this.w / 2 + side * 92 * zoom
+      const bob = Math.sin(now / 260 + i) * zoom
+      const width = 17 * zoom
+      const height = 32 * zoom
+      ctx.globalAlpha = clamp(this.speed * 2) * clamp((1 - depth) * 5)
+      ctx.drawImage(
+        this.buoys[i % 2],
+        Math.round(x - width / 2),
+        Math.round(y - height + bob),
+        Math.round(width),
+        Math.round(height),
+      )
+      ctx.fillStyle = css(this.palette.foam, 0.7)
+      ctx.fillRect(Math.round(x - width * 0.7), Math.round(y + bob), Math.round(width * 1.4), Math.max(1, Math.round(zoom)))
+    }
+    ctx.globalAlpha = 1
+  }
+
+  /** Water rushing out from the vanishing point. */
+  private drawRush(hz: number) {
+    if (this.speed < 0.02) return
+    const { ctx, w, h, palette: p } = this
+    for (let i = 0; i < 170; i++) {
+      const depth = Math.max(0.02, (hash(i, 111) - this.position * 2.4) % 1 + 1) % 1
+      if (depth < 0.02) continue
+      const across = (hash(i, 110) - 0.5) * w * 0.9
+      const tail = Math.min(1, depth * (1 + this.speed * 0.22))
+      const x0 = w / 2 + (across * 0.16) / depth
+      const y0 = hz + 5 / depth
+      const x1 = w / 2 + (across * 0.16) / tail
+      const y1 = hz + 5 / tail
+      if (y1 > h || x1 < 0 || x1 > w) continue
+      const steps = Math.min(40, Math.max(1, Math.ceil(Math.max(Math.abs(x0 - x1), y0 - y1))))
+      ctx.fillStyle = css(p.foam, clamp(this.speed) * (0.12 + 0.35 * (1 - depth)))
+      const wide = depth < 0.1 ? 2 : 1
+      for (let s = 0; s <= steps; s++) {
+        ctx.fillRect(
+          Math.round(x0 + ((x1 - x0) * s) / steps),
+          Math.round(y0 + ((y1 - y0) * s) / steps),
+          wide,
+          1,
+        )
+      }
+    }
   }
 
   private drawGulls(ctx: Ctx, t: number, hz: number) {
@@ -521,7 +666,7 @@ export class OceanEngine {
     const orb = w * (this.narrow() ? 0.8 : 0.9)
     for (let y = hz + 1; y < h; y += 2) {
       const near = (y - hz) / (h - hz)
-      const travel = this.position * (w + LM_W) * (0.95 + near * 1.3)
+      const travel = this.position * w * (0.25 + near * 0.35)
       const cell = 14 + near * 46
       const count = Math.ceil(w / cell) + 2
       const offset = travel + t * (3 + near * 7) * (y % 4 === 1 ? 1 : -0.6)
@@ -542,6 +687,9 @@ export class OceanEngine {
       }
     }
 
+    this.drawRush(hz)
+    this.drawBuoys(now, false)
+
     for (const r of this.ripples) {
       const size = 2 + r.age * 26
       ctx.fillStyle = css(p.foam, 0.65 * (1 - r.age / 1.6))
@@ -557,14 +705,14 @@ export class OceanEngine {
     const wl = this.waterline()
 
     // reflection, then the hull showing through the surface
-    for (let d = 0; d < 46; d++) {
+    for (let d = 0; d < SHIP_WATERLINE; d++) {
       const src = SHIP_WATERLINE - 1 - d
-      ctx.globalAlpha = 0.42 * (1 - d / 50)
+      ctx.globalAlpha = 0.42 * (1 - d / 82)
       const shift = Math.sin(d * 0.6 + t * 2.2) * (0.8 + d * 0.05)
       ctx.drawImage(this.ship, 0, src, SHIP_W, 1, Math.round(box.x + shift), wl + d, SHIP_W, 1)
     }
     for (let d = 0; d < SHIP_H - SHIP_WATERLINE; d++) {
-      ctx.globalAlpha = 0.5 * (1 - d / 30)
+      ctx.globalAlpha = 0.62 * (1 - d / 42)
       const shift = Math.sin(d * 0.7 + t * 2) * 1.2
       ctx.drawImage(
         this.ship, 0, SHIP_WATERLINE + d, SHIP_W, 1,
@@ -576,9 +724,8 @@ export class OceanEngine {
     // above water, drawn in slices so it pitches with the swell
     const pitch = this.still ? 0 : Math.sin(t * 0.9) * 0.9 - this.speed * 1.6
     for (let x = 0; x < SHIP_W; x += 6) {
-      // the cradle keeps the back rigid; only the tail and head flex
-      const flex = x < 66 ? x - 66 : x > 162 ? x - 162 : 0
-      const lift = Math.round((flex / 30) * pitch)
+      // the stack stays rigid; only the tail flexes
+      const lift = Math.round((Math.min(0, x - TAIL_END) / 22) * pitch)
       const y = box.y + lift
       const rows = Math.min(SHIP_H, wl - y)
       ctx.drawImage(this.ship, x, 0, 6, rows, box.x + x, y, 6, rows)
@@ -591,7 +738,7 @@ export class OceanEngine {
     }
 
     // foam along the hull and the wake behind it
-    for (let x = 14; x < SHIP_W - 2; x += 2) {
+    for (let x = 40; x < SHIP_W - 6; x += 2) {
       const n = hash(x, Math.floor(t * 5))
       if (n > 0.45 - this.speed * 0.3) {
         ctx.fillStyle = css(p.foam, 0.25 + n * 0.45)
@@ -604,7 +751,7 @@ export class OceanEngine {
         const spread = back * 0.075
         ctx.fillStyle = css(p.foam, clamp(this.speed) * 0.6 * (1 - back / 260))
         ctx.fillRect(
-          Math.round(box.x + 26 - back),
+          Math.round(box.x + 44 - back),
           Math.round(wl + 1 + (hash(i, 91) - 0.25) * (spread + 3)),
           2 + Math.round(hash(i, 92) * 5),
           1,
@@ -616,6 +763,7 @@ export class OceanEngine {
       ctx.fillStyle = css(p.foam, clamp(s.life * 1.3) * 0.75)
       ctx.fillRect(Math.round(s.x), Math.round(s.y), 1, 1)
     }
+    this.drawBuoys(now, true)
   }
 
   private drawDeep(now: number, surface: number) {
