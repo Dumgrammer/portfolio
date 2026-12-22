@@ -2,66 +2,45 @@
 @import 'tailwindcss';
 
 :root {
-  --ink: #10203a;
-  --line: #10203a;
-  --paper: #e4f0f8;
-  --surface: #ffffff;
-  --muted: #47566e;
-  --faint: #596880;
-  --g-blue-soft: #d2e3fc;
-  --g-red-soft: #fad2cf;
-  --g-yellow-soft: #feefc3;
-  --g-green-soft: #ceead6;
-  --blue-text: #1f62d0;
-  --red-text: #c5281c;
-  --green-text: #1c7a38;
-  --yellow-text: #8a6100;
-  --chunk-shadow: #10203a;
-  --sidebar: #ffffff;
-  --sidebar-border: #10203a;
-  --nav-hover: #e4f0f8;
-
-  /* Harbor scene */
-  --sky: #a9dcf7;
-  --sky-low: #cdebfa;
-  --cloud: #ffffff;
-  --cloud-shade: #c3dcec;
-  --orb: #ffdc70;
-  --foam: #ffffff;
-  --sea-back: #5db4e6;
-  --sea: #3a94d0;
-  --sea-front: #2977b3;
+  --ink: #14222f;
+  --line: #22384a;
+  --paper: #e6ebec;
+  --surface: #f8f9f7;
+  --muted: #46545f;
+  --faint: #586671;
+  --g-blue-soft: #d3dfe9;
+  --g-red-soft: #ecd7d1;
+  --g-yellow-soft: #efe2c8;
+  --g-green-soft: #d6e3da;
+  --blue-text: #2f5e8c;
+  --red-text: #94402f;
+  --green-text: #35664a;
+  --yellow-text: #7a5716;
+  --chunk-shadow: #22384a;
+  --sidebar: #f8f9f7;
+  --sidebar-border: #22384a;
+  --nav-hover: #e6ebec;
 }
 
 html.dark {
-  --ink: #e6eef8;
-  --line: #48638f;
-  --paper: #0b1424;
-  --surface: #14213a;
-  --muted: #aab9cf;
-  --faint: #8c9db8;
-  --g-blue-soft: #1a3563;
-  --g-red-soft: #55272a;
-  --g-yellow-soft: #4d4015;
-  --g-green-soft: #1a4433;
-  --blue-text: #86b2ff;
-  --red-text: #ff8478;
-  --green-text: #74d08c;
-  --yellow-text: #ffd04d;
-  --chunk-shadow: #03070f;
-  --sidebar: #101b31;
-  --sidebar-border: #2b3e60;
-  --nav-hover: #1c2d4d;
-
-  --sky: #101c3d;
-  --sky-low: #1b2f5c;
-  --cloud: #33497a;
-  --cloud-shade: #263963;
-  --orb: #f3f0d8;
-  --foam: #bfe3ff;
-  --sea-back: #1f4c80;
-  --sea: #173c69;
-  --sea-front: #102c50;
+  --ink: #e3eaf0;
+  --line: #3b516a;
+  --paper: #0a121d;
+  --surface: #121d2c;
+  --muted: #a9b7c5;
+  --faint: #8a9aab;
+  --g-blue-soft: #1f3750;
+  --g-red-soft: #4b2b27;
+  --g-yellow-soft: #453820;
+  --g-green-soft: #233f33;
+  --blue-text: #92b6d9;
+  --red-text: #dd9484;
+  --green-text: #92bfa3;
+  --yellow-text: #ddb772;
+  --chunk-shadow: #04080e;
+  --sidebar: #0f1926;
+  --sidebar-border: #293b4f;
+  --nav-hover: #1b2a3c;
 }
 
 @theme {
@@ -82,10 +61,10 @@ html.dark {
   --color-sidebar: var(--sidebar);
   --color-sidebar-border: var(--sidebar-border);
   --color-nav-hover: var(--nav-hover);
-  --color-g-blue: #4285f4;
-  --color-g-red: #ea4335;
-  --color-g-yellow: #fbbc04;
-  --color-g-green: #34a853;
+  --color-g-blue: #3f658c;
+  --color-g-red: #9a4a3c;
+  --color-g-yellow: #d9a549;
+  --color-g-green: #5b9474;
   --color-g-blue-soft: var(--g-blue-soft);
   --color-g-red-soft: var(--g-red-soft);
   --color-g-yellow-soft: var(--g-yellow-soft);
@@ -159,7 +138,7 @@ html {
   .px-box,
   .px-btn,
   .px-chip {
-    --px: 3px;
+    --px: 2px;
     --frame: var(--line);
     --drop: 0 0 0 0 transparent;
     box-shadow:
@@ -171,7 +150,7 @@ html {
   }
 
   .px-box {
-    --drop: 0 9px 0 0 var(--chunk-shadow);
+    --drop: 0 5px 0 0 var(--chunk-shadow);
   }
 
   .px-lift {
@@ -179,12 +158,12 @@ html {
   }
 
   .px-lift:hover {
-    --drop: 0 13px 0 0 var(--chunk-shadow);
+    --drop: 0 9px 0 0 var(--chunk-shadow);
     transform: translateY(-4px);
   }
 
   .px-btn {
-    --drop: 0 6px 0 0 var(--frame);
+    --drop: 0 4px 0 0 var(--frame);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -198,17 +177,17 @@ html {
 
   .px-btn:active {
     --drop: 0 0 0 0 transparent;
-    transform: translateY(3px);
+    transform: translateY(2px);
   }
 
   .px-chip {
-    --px: 2px;
+    --px: 1px;
   }
 
   /* Corrugated steel strip across the top of a project card */
   .px-corrugated {
-    height: 28px;
-    border-bottom: 3px solid var(--line);
+    height: 22px;
+    border-bottom: 2px solid var(--line);
     background-image: repeating-linear-gradient(
       90deg,
       transparent 0 9px,
@@ -217,85 +196,49 @@ html {
   }
 }
 
-/* Harbor animation, stepped so sprites stay on the pixel grid */
-.px-wave {
-  animation: px-scroll 3.2s steps(16) infinite;
-}
-.px-wave-back {
-  animation: px-scroll 5.6s steps(16) infinite reverse;
-}
-.px-bob {
-  animation: px-bob 3.6s steps(1) infinite;
-}
-.px-hoist {
-  animation: px-hoist 9s steps(8) infinite alternate;
-}
-.px-cloud-slow {
-  animation: px-drift 40s steps(40) infinite alternate;
-}
-.px-cloud-fast {
-  animation: px-drift 26s steps(40) infinite alternate-reverse;
-}
-.px-spout {
-  animation: px-blink 3.6s steps(1) infinite;
-}
-.px-lamp {
-  animation: px-blink 5s steps(1) infinite;
-}
-.px-stars {
-  display: none;
-}
-html.dark .px-stars {
-  display: block;
-}
-.px-crate {
-  cursor: pointer;
-}
-.px-crate:hover,
-.px-crate:focus-visible {
-  transform: translateY(-2px);
-  filter: brightness(1.15);
-}
-.px-crate:focus-visible {
-  outline-width: 1px;
-  outline-offset: 0;
+/* Project picked by clicking its container on the ship */
+.px-chosen {
+  --frame: var(--color-g-yellow);
 }
 
-@keyframes px-scroll {
-  to {
-    transform: translateX(16px);
-  }
+/* The ocean is drawn at low resolution and scaled up */
+.ocean {
+  image-rendering: pixelated;
 }
-@keyframes px-bob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  25%,
-  75% {
-    transform: translateY(1px);
-  }
-  50% {
-    transform: translateY(2px);
-  }
+
+/* Keeps text readable where it crosses clouds or a coastline */
+.sky-text {
+  --halo: rgb(214 224 224 / 0.75);
+  text-shadow:
+    0 0 3px var(--halo),
+    0 0 12px var(--halo);
 }
-@keyframes px-hoist {
-  to {
-    transform: translateY(-8px);
-  }
+html.dark .sky-text {
+  --halo: rgb(10 18 32 / 0.85);
 }
-@keyframes px-drift {
-  to {
-    transform: translateX(-40px);
-  }
+
+/* Pages clear while the ship is under way, then surface on arrival */
+.voyage-page {
+  animation: page-surface 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-@keyframes px-blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  60% {
-    opacity: 0.25;
+.voyage-page[data-phase='leaving'] {
+  animation: none;
+  opacity: 0;
+  transition: opacity 0.2s ease-out;
+}
+.voyage-page[data-phase='sailing'] {
+  animation: none;
+  visibility: hidden;
+}
+.voyage-status {
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+  transition: opacity 0.3s;
+}
+
+@keyframes page-surface {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
   }
 }
 
@@ -358,43 +301,11 @@ html.dark .px-stars {
   object-position: center top;
 }
 
-/* Clouds and containers drifting behind the page */
-.playful-bg {
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-}
-
-.playful-bg__item {
-  position: absolute;
-  opacity: 0.6;
-  animation: playful-float var(--dur, 20s) steps(12) infinite alternate;
-  animation-delay: var(--delay, 0s);
-}
-
-html.dark .playful-bg__item {
-  opacity: 0.4;
-}
-
-@keyframes playful-float {
-  to {
-    transform: translate(24px, -24px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .playful-bg__item,
-  [class^='px-wave'],
-  [class^='px-cloud'],
-  .px-bob,
-  .px-hoist,
-  .px-spout,
-  .px-lamp {
+  .voyage-page {
     animation: none;
   }
 }

@@ -5,10 +5,10 @@ import LayoutToggle from "@/components/molecules/layout-toggle"
 import NavItem from "@/components/molecules/nav-item"
 import SiteMark from "@/components/molecules/site-mark"
 import ThemeToggle from "@/components/molecules/theme-toggle"
-import { CONTACT, NAV_PAGES, NAV_SECTIONS } from "@/data"
+import { CONTACT, PORTS } from "@/data"
 
 export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
-  const { pathname, hash } = useLocation()
+  const { pathname } = useLocation()
 
   return (
     <div className="flex h-full flex-col">
@@ -20,38 +20,20 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <SiteMark />
       </Link>
 
-      <div className="flex flex-col gap-6">
-        <div>
-          <Eyebrow className="mb-2 px-2.5">On this site</Eyebrow>
-          <ul className="space-y-0.5">
-            {NAV_SECTIONS.map((item) => (
-              <li key={item.id}>
-                <NavItem
-                  to={item.to}
-                  label={item.label}
-                  active={pathname === "/" && hash === `#${item.id}`}
-                  onNavigate={onNavigate}
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="border-t border-sidebar-border pt-5">
-          <Eyebrow className="mb-2 px-2.5">Explore</Eyebrow>
-          <ul className="space-y-0.5">
-            {NAV_PAGES.map((item) => (
-              <li key={item.id}>
-                <NavItem
-                  to={item.to}
-                  label={item.label}
-                  active={pathname === item.to}
-                  onNavigate={onNavigate}
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
+      <div>
+        <Eyebrow className="mb-2 px-2.5">Ports of call</Eyebrow>
+        <ul className="space-y-0.5">
+          {PORTS.map((port) => (
+            <li key={port.path}>
+              <NavItem
+                to={port.path}
+                label={port.label}
+                active={pathname === port.path}
+                onNavigate={onNavigate}
+              />
+            </li>
+          ))}
+        </ul>
       </div>
 
       <div className="mt-auto space-y-3 border-t border-sidebar-border pt-5">

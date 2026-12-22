@@ -16,6 +16,8 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `src/main.tsx` - React entrypoint; imports `src/index.css` and mounts `src/App.tsx` into the `#root` element
 - `src/App.tsx` - Primary application component and the usual starting point for UI work
 - `src/data.ts` - All portfolio content (projects, experience, stack, certs, contact links)
+- `src/voyage.tsx` - Turns route changes into voyages: fade out, sail, reveal the new page
+- `src/world/` - Canvas ocean engine (sky, coastlines, whale, underwater); no React
 - `src/pages/` - One file per route; pages only fill templates with data
 - `src/components/` - Atomic design layers (see below)
 - `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
@@ -29,9 +31,11 @@ This is the canonical project structure. Start with task-relevant files below. O
 Components follow atomic design. Each layer may import only from itself and the layers above it in this list:
 
 1. `atoms/` - Single-purpose elements and pixel sprites (`Chip`, `ButtonLink`, `Dot`, `ContainerSprite`)
-2. `molecules/` - Small groups of atoms (`ProjectCard`, `Section`, `ThemeToggle`)
-3. `organisms/` - Standalone page regions (`Hero`, `HarborScene`, `DockerTerminal`, `SideNav`)
-4. `templates/` - Page layouts without content (`SiteShell`, `ListingTemplate`)
+2. `molecules/` - Small groups of atoms (`ProjectCard`, `PageHeader`, `ThemeToggle`)
+3. `organisms/` - Standalone page regions (`OceanWorld`, `ContactPanel`, `DockerTerminal`, `SideNav`)
+4. `templates/` - Page layouts without content (`SiteShell`, `PortTemplate`)
+
+To add a page, add a port to `PORTS` in `src/data.ts`, a route in `src/App.tsx`, and a landmark painter in `src/world/landmarks.ts`.
 
 ## Dependencies
 

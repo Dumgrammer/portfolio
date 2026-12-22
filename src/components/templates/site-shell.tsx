@@ -1,27 +1,54 @@
-import type { ReactNode } from "react"
-import PlayfulBackground from "@/components/organisms/playful-background"
+import { useEffect, useRef, type ReactNode } from "react"
+import OceanWorld from "@/components/organisms/ocean-world"
 import SideNav from "@/components/organisms/side-nav"
 import TopNav from "@/components/organisms/top-nav"
+import { PORTS, portIndex } from "@/data"
 import { useNavLayout } from "@/nav-layout"
+import { useVoyage } from "@/voyage"
 
+/** Ocean, navigation, and the page currently docked. Stays mounted. */
 export default function SiteShell({ children }: { children: ReactNode }) {
   const { layout } = useNavLayout()
+  const { phase, shown } = useVoyage()
+  const main = useRef<HTMLElement>(null)
+  const firstPage = useRef(shown.pathname)
   const isSide = layout === "side"
+
+  useEffect(() => {
+    const port = PORTS[portIndex(shown.pathname)]
+    document.title =
+      port.path === "/"
+        ? "Karl Lacap — Portfolio"
+        : `${port.title} — Karl Lacap`
+
+    if (firstPage.current !== shown.pathname) {
+      firstPage.current = ""
+      main.current?.focus({ preventScroll: true })
+    }
+    if (shown.hash) {
+      const target = document.getElementById(shown.hash.slice(1))
+      const timer = setTimeout(() => target?.scrollIntoView(), 450)
+      return () => clearTimeout(timer)
+    }
+  }, [shown])
 
   return (
     <div className="relative min-h-full font-body text-ink">
-      <PlayfulBackground />
+      <OceanWorld />
       {isSide ? <SideNav /> : <TopNav />}
       <main
-        className={
+        ref={main}
+        key={shown.pathname}
+        tabIndex={-1}
+        data-phase={phase}
+        inert={phase !== "docked"}
+        className={`voyage-page relative z-10 mx-auto max-w-6xl px-5 outline-none ${
           isSide
-            ? "relative z-10 mx-auto max-w-5xl px-4 pb-24 pt-20 lg:ml-56 lg:mr-0 lg:w-[calc(100%-14rem)] lg:max-w-none lg:px-8 lg:pt-10"
-            : "relative z-10 mx-auto max-w-5xl px-4 pb-24 pt-28 sm:pt-32"
-        }
+            ? "pt-24 lg:ml-56 lg:w-[calc(100%-14rem)] lg:max-w-none lg:px-10 lg:pt-14"
+            : "pt-24 sm:pt-28"
+        }`}
       >
-        <div className={isSide ? "mx-auto w-full max-w-5xl" : undefined}>
-          {children}
-        </div>
+        {children}
       </main>
     </div>
   )

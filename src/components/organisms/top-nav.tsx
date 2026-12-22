@@ -4,12 +4,12 @@ import LayoutToggle from "@/components/molecules/layout-toggle"
 import MenuButton from "@/components/molecules/menu-button"
 import SiteMark from "@/components/molecules/site-mark"
 import ThemeToggle from "@/components/molecules/theme-toggle"
-import { NAV_PAGES, NAV_SECTIONS } from "@/data"
+import { PORTS } from "@/data"
 
 export default function TopNav() {
-  const { pathname, hash } = useLocation()
+  const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
-  const links = [...NAV_SECTIONS, ...NAV_PAGES]
+  const links = PORTS.slice(1, -1)
 
   useEffect(() => {
     setOpen(false)
@@ -24,13 +24,12 @@ export default function TopNav() {
           </Link>
           <ul className="hidden items-center gap-0.5 xl:flex">
             {links.map((item) => {
-              const active = item.to.startsWith("/#")
-                ? pathname === "/" && hash === `#${item.id}`
-                : pathname === item.to
+              const active = pathname === item.path
               return (
-                <li key={item.id}>
+                <li key={item.path}>
                   <Link
-                    to={item.to}
+                    to={item.path}
+                    aria-current={active ? "page" : undefined}
                     className={`px-3 py-1.5 text-sm font-medium transition ${
                       active ? "bg-ink text-paper" : "hover:bg-paper"
                     }`}
@@ -49,7 +48,7 @@ export default function TopNav() {
               <LayoutToggle />
             </div>
             <Link
-              to="/#contact"
+              to="/contact"
               className="hidden px-chip bg-g-yellow px-4 py-1.5 text-sm font-semibold text-[#0f0f0f] transition hover:-translate-y-0.5 sm:inline-flex"
             >
               Let&apos;s talk
@@ -67,9 +66,9 @@ export default function TopNav() {
         <div className="fixed inset-0 z-40 bg-paper/95 px-4 pb-8 pt-24 backdrop-blur xl:hidden">
           <ul className="mx-auto flex max-w-md flex-col gap-1">
             {links.map((item) => (
-              <li key={item.id}>
+              <li key={item.path}>
                 <Link
-                  to={item.to}
+                  to={item.path}
                   onClick={() => setOpen(false)}
                   className="block px-4 py-3 text-lg font-medium hover:bg-surface"
                 >
@@ -82,7 +81,7 @@ export default function TopNav() {
             <ThemeToggle />
             <LayoutToggle />
             <Link
-              to="/#contact"
+              to="/contact"
               onClick={() => setOpen(false)}
               className="px-chip bg-g-yellow px-4 py-2.5 text-center text-sm font-semibold text-[#0f0f0f]"
             >

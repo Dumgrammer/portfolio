@@ -5,13 +5,13 @@ const CONTAINER_SHADES: Record<
   Accent,
   { base: string; dark: string; light: string }
 > = {
-  blue: { base: "#4285f4", dark: "#2a5fc0", light: "#86b2ff" },
-  red: { base: "#ea4335", dark: "#b32a1f", light: "#ff8478" },
-  green: { base: "#34a853", dark: "#207a39", light: "#74d08c" },
-  yellow: { base: "#fbbc04", dark: "#c28a00", light: "#ffdc70" },
+  blue: { base: "#3f658c", dark: "#2c4966", light: "#7d9ab8" },
+  red: { base: "#9a4a3c", dark: "#6f3329", light: "#c98374" },
+  green: { base: "#4d7660", dark: "#365645", light: "#86a893" },
+  yellow: { base: "#bd8d3e", dark: "#8b652a", light: "#deba78" },
 }
 
-const OUTLINE = "#10203a"
+const OUTLINE = "#1a2733"
 
 /** A 20x10 corrugated shipping container. */
 export default function ContainerSprite({

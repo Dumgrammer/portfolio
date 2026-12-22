@@ -4,14 +4,14 @@ const MINI_WHALE = [
   ".....rryy.......",
   ".....rryy.......",
   "..bbbggrr.......",
-  "..bbbggrr....#.#",
-  "..bbbggrr....###",
-  ".###########..#.",
-  "#############.#.",
-  "#o#############.",
+  "..bbbggrr..#..#.",
+  "..bbbggrr...##..",
+  ".llllllllll.#...",
+  "###########.##..",
   "##############..",
-  "wwww#########...",
-  ".wwwwww#####....",
+  "#############...",
+  ".ddddddddd......",
+  "...ddddd........",
 ]
 
 /** Small whale used as the site mark. */
@@ -26,13 +26,13 @@ export default function WhaleMark({ className = "" }: { className?: string }) {
       <Sprite
         rows={MINI_WHALE}
         palette={{
-          "#": "#2f8fe0",
-          w: "#bfe3ff",
-          o: "#10203a",
-          r: "#ea4335",
-          y: "#fbbc04",
-          g: "#34a853",
-          b: "#4285f4",
+          "#": "#41607a",
+          l: "#7f9cad",
+          d: "#2c4559",
+          r: "#9a4a3c",
+          y: "#bd8d3e",
+          g: "#4d7660",
+          b: "#3f658c",
         }}
       />
     </svg>

@@ -24,17 +24,117 @@ export const CONTACT = {
   cvFile: "Karl_Bastian_C_Lacap_CV.pdf",
 }
 
-export const NAV_PAGES = [
-  { id: "projects", label: "Projects", to: "/projects" },
-  { id: "certs", label: "Certifications", to: "/certifications" },
-  { id: "wins", label: "Achievements", to: "/achievements" },
+export type Landmark =
+  | "sea"
+  | "lighthouse"
+  | "city"
+  | "terminal"
+  | "turbines"
+  | "mountain"
+  | "bridge"
+  | "mast"
+
+export type Port = {
+  path: string
+  label: string
+  title: string
+  intro: string
+  /** Terminal command that prints the same content. */
+  command: string
+  accent: Accent
+  /** Scenery drawn on the horizon while the ship is here. */
+  landmark: Landmark
+}
+
+/** Every page is a port of call, in sailing order. */
+export const PORTS: Port[] = [
+  {
+    path: "/",
+    label: "Home",
+    title: "Home",
+    intro: "",
+    command: "docker run karl/portfolio",
+    accent: "blue",
+    landmark: "sea",
+  },
+  {
+    path: "/about",
+    label: "About",
+    title: "About me",
+    intro:
+      "I build modern web apps and ship them with CI/CD, containers, and AWS. These days I'm focused on reliable cloud infrastructure — turning rough ideas into systems people can actually depend on.",
+    command: "docker inspect karl",
+    accent: "blue",
+    landmark: "lighthouse",
+  },
+  {
+    path: "/experience",
+    label: "Experience",
+    title: "Experience",
+    intro: "From QA to software engineering, cloud mentorship, and public service IT.",
+    command: "docker logs experience",
+    accent: "yellow",
+    landmark: "city",
+  },
+  {
+    path: "/projects",
+    label: "Projects",
+    title: "Projects",
+    intro:
+      "Builds across cloud SaaS, accounting platforms, attendance systems, and PWAs — with live demos and source where available.",
+    command: "docker ps",
+    accent: "red",
+    landmark: "terminal",
+  },
+  {
+    path: "/stack",
+    label: "Stack",
+    title: "Tech stack",
+    intro: "The languages, frameworks, and cloud services I build and ship with.",
+    command: "docker images",
+    accent: "green",
+    landmark: "turbines",
+  },
+  {
+    path: "/certifications",
+    label: "Certifications",
+    title: "Certifications",
+    intro:
+      "AWS, Cisco Networking Academy, and DICT Python credentials — click any card to open the full certificate.",
+    command: "docker inspect certs",
+    accent: "yellow",
+    landmark: "mountain",
+  },
+  {
+    path: "/achievements",
+    label: "Achievements",
+    title: "Achievements",
+    intro:
+      "Competition placements, academic honors, leadership, and moments from the road — click any photo to open it full size.",
+    command: "docker history wins",
+    accent: "red",
+    landmark: "bridge",
+  },
+  {
+    path: "/contact",
+    label: "Contact",
+    title: "Contact",
+    intro:
+      "Open to roles in software engineering, QA automation, and cloud. Reach out anytime.",
+    command: "docker pull cv",
+    accent: "green",
+    landmark: "mast",
+  },
 ]
 
-export const NAV_SECTIONS = [
-  { id: "about", label: "About", to: "/#about" },
-  { id: "experience", label: "Experience", to: "/#experience" },
-  { id: "stack", label: "Stack", to: "/#stack" },
-]
+/** Index of the port for a path; unknown paths land at home. */
+export function portIndex(pathname: string): number {
+  const clean = pathname.replace(/\/+$/, "") || "/"
+  return Math.max(0, PORTS.findIndex((port) => port.path === clean))
+}
+
+export const projectId = (name: string) =>
+  name.toLowerCase().replace(/[^a-z0-9]+/g, "-")
 
 export const PROJECTS = [
   {

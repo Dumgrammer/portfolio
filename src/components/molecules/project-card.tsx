@@ -1,15 +1,22 @@
+import { useLocation } from "react-router-dom"
 import Chip from "@/components/atoms/chip"
-import { ACCENT, type Project } from "@/data"
+import { ACCENT, projectId, type Project } from "@/data"
 
 export default function ProjectCard({ project }: { project: Project }) {
   const accent = ACCENT[project.accent]
+  const id = projectId(project.name)
+  // Set when the visitor clicked this project's container on the ship.
+  const chosen = useLocation().hash === `#${id}`
 
   return (
     <a
+      id={id}
       href={project.href}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex flex-col px-box bg-surface px-lift"
+      className={`group flex scroll-mt-28 flex-col px-box bg-surface px-lift ${
+        chosen ? "px-chosen" : ""
+      }`}
     >
       <div className={`px-corrugated ${accent.dot}`} />
       <div className="flex flex-1 flex-col p-6">

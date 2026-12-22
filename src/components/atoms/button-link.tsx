@@ -5,8 +5,8 @@ const VARIANTS = {
   primary: "bg-ink text-paper",
   secondary: "bg-surface hover:bg-paper",
   /** For use on the dark contact panel */
-  highlight: "bg-g-yellow text-[#10203a] [--frame:#f1f3f4]",
-  inverse: "bg-[#10203a] [--frame:#f1f3f4] hover:bg-[#1f3a66]",
+  highlight: "bg-g-yellow text-[#14222f] [--frame:#f1f3f4]",
+  inverse: "bg-[#14222f] text-[#f1f3f4] [--frame:#f1f3f4] hover:bg-[#2a4257]",
 }
 
 type Props = {

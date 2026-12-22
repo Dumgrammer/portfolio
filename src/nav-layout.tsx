@@ -19,9 +19,9 @@ const NavLayoutContext = createContext<NavLayoutContextValue | null>(null)
 
 export function NavLayoutProvider({ children }: { children: ReactNode }) {
   const [layout, setLayoutState] = useState<NavLayout>(() => {
-    if (typeof window === "undefined") return "side"
+    if (typeof window === "undefined") return "top"
     const stored = localStorage.getItem(STORAGE_KEY)
-    return stored === "top" || stored === "side" ? stored : "side"
+    return stored === "top" || stored === "side" ? stored : "top"
   })
 
   const setLayout = useCallback((next: NavLayout) => {

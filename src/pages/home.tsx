@@ -1,97 +1,44 @@
-import Brackets from "@/components/atoms/brackets"
-import CardGrid from "@/components/atoms/card-grid"
-import ExperienceCard from "@/components/molecules/experience-card"
-import ProjectCard from "@/components/molecules/project-card"
-import Section from "@/components/molecules/section"
-import StackCard from "@/components/molecules/stack-card"
-import WinCard from "@/components/molecules/win-card"
-import CertList from "@/components/organisms/cert-list"
-import ContactPanel from "@/components/organisms/contact-panel"
-import DockerTerminal from "@/components/organisms/docker-terminal"
-import Hero from "@/components/organisms/hero"
-import SiteShell from "@/components/templates/site-shell"
-import { CERTS, EXPERIENCE, PROJECTS, STACK, WINS } from "@/data"
+import ButtonLink from "@/components/atoms/button-link"
+import Chip from "@/components/atoms/chip"
+import Dot from "@/components/atoms/dot"
+import { CONTACT } from "@/data"
 
+/** Open water: the headline shares the screen with the ocean and nothing else. */
 export default function Home() {
   return (
-    <SiteShell>
-      <section id="about" className="scroll-mt-28 space-y-10">
-        <Hero />
-        <DockerTerminal />
-      </section>
-
-      <Section
-        id="experience"
-        title="Experience"
-        command="docker logs experience"
-        accent="blue"
-      >
-        <div className="flex flex-col gap-8">
-          {EXPERIENCE.map((job) => (
-            <ExperienceCard key={job.role + job.org} job={job} />
-          ))}
+    <div className="flex min-h-[calc(100svh-7rem)] flex-col justify-between pb-6">
+      <div className="max-w-xl">
+        <Chip
+          variant="tag"
+          accent="blue"
+          className="inline-flex items-center gap-2"
+        >
+          <Dot accent="green" size="sm" className="animate-pulse" />
+          Open to new roles
+        </Chip>
+        <h1 className="sky-text mt-5 font-display text-4xl leading-[1.05] sm:text-6xl">
+          Hi, I&apos;m Karl Lacap. I&apos;m an aspiring DevOps &amp; Cloud
+          engineer.
+        </h1>
+        <div className="mt-7 flex flex-wrap gap-4">
+          <ButtonLink variant="primary" to="/about">
+            Set sail
+          </ButtonLink>
+          <ButtonLink variant="secondary" to="/projects">
+            View projects
+          </ButtonLink>
+          <ButtonLink
+            variant="secondary"
+            href={CONTACT.cv}
+            download={CONTACT.cvFile}
+          >
+            Download CV
+          </ButtonLink>
         </div>
-      </Section>
-
-      <Section
-        id="projects"
-        title="Selected projects"
-        command="docker ps"
-        accent="red"
-        more={{ to: "/projects", label: "ALL PROJECTS" }}
-      >
-        <CardGrid>
-          {PROJECTS.slice(0, 4).map((project) => (
-            <ProjectCard key={project.name} project={project} />
-          ))}
-        </CardGrid>
-      </Section>
-
-      <Section
-        id="stack"
-        title="Tech stack"
-        command="docker images"
-        accent="green"
-      >
-        <CardGrid>
-          {STACK.map((group) => (
-            <StackCard key={group.group} group={group} />
-          ))}
-        </CardGrid>
-      </Section>
-
-      <Section
-        id="certs"
-        title="Certifications"
-        command="docker inspect certs"
-        accent="yellow"
-        more={{ to: "/certifications", label: "ALL CERTIFICATIONS" }}
-      >
-        <CertList items={CERTS.slice(0, 3)} />
-      </Section>
-
-      <Section
-        id="wins"
-        title="Achievements"
-        command="docker history wins"
-        accent="red"
-        more={{ to: "/achievements", label: "ALL ACHIEVEMENTS" }}
-      >
-        <CardGrid>
-          {WINS.slice(0, 2).map((win) => (
-            <WinCard key={win.label + win.stat} win={win} />
-          ))}
-        </CardGrid>
-      </Section>
-
-      <section id="contact" className="mt-24 scroll-mt-28">
-        <ContactPanel />
-        <p className="mt-8 text-center font-mono text-xs text-faint">
-          <Brackets>
-            <span>designed &amp; built by Karl Lacap — 2026</span>
-          </Brackets>
-        </p>
-      </section>
-    </SiteShell>
+      </div>
+      <p className="text-center font-mono text-xs text-[#e6eef5]">
+        Each container is a project. Click one to go there.
+      </p>
+    </div>
   )
 }

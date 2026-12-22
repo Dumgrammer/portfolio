@@ -4,7 +4,7 @@ import {
   CERTS,
   CONTACT,
   EXPERIENCE,
-  NAV_PAGES,
+  PORTS,
   PROJECTS,
   STACK,
   WINS,
@@ -18,8 +18,11 @@ const QUICK = [
   "docker images",
   "docker logs experience",
   "docker inspect karl",
+  "sail projects",
   "help",
 ]
+
+const PORT_NAMES = PORTS.map((p) => p.label.toLowerCase()).join(" | ")
 
 const HELP = `docker ps                 projects on board
 docker images             tech stack
@@ -28,7 +31,7 @@ docker inspect karl       the short version
 docker inspect certs      certifications
 docker history wins       achievements
 docker pull cv            download my CV
-open <page>               ${NAV_PAGES.map((p) => p.to.slice(1)).join(" | ")}
+sail <port>               ${PORT_NAMES}
 clear                     wipe the screen`
 
 const INTRO: Entry = {
@@ -107,13 +110,15 @@ export default function DockerTerminal() {
       link.download = CONTACT.cvFile
       link.click()
       output = `Downloading ${CONTACT.cvFile}`
-    } else if (command === "open" || command.startsWith("open ")) {
-      const page = NAV_PAGES.find((p) => p.to === `/${command.slice(5)}`)
-      if (page) {
-        navigate(page.to)
-        return
+    } else if (/^(sail|open)\b/.test(command)) {
+      const name = command.split(" ")[1]
+      const port = PORTS.find((p) => p.label.toLowerCase() === name)
+      if (port) {
+        navigate(port.path)
+        output = `Setting sail for ${port.label}`
+      } else {
+        output = `Ports: ${PORT_NAMES}`
       }
-      output = `Pages: ${NAV_PAGES.map((p) => p.to.slice(1)).join(", ")}`
     } else {
       output = run(command)
     }

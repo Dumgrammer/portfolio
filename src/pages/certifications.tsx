@@ -1,17 +1,12 @@
 import CardGrid from "@/components/atoms/card-grid"
 import Chip from "@/components/atoms/chip"
 import MediaCard from "@/components/molecules/media-card"
-import ListingTemplate from "@/components/templates/listing-template"
+import PortTemplate from "@/components/templates/port-template"
 import { CERTS } from "@/data"
 
 export default function CertificationsPage() {
   return (
-    <ListingTemplate
-      title="All certifications"
-      command="docker inspect certs"
-      accent="yellow"
-      intro="AWS, Cisco Networking Academy, and DICT Python credentials — click any card to open the full certificate."
-    >
+    <PortTemplate>
       <CardGrid>
         {CERTS.map((cert) => (
           <MediaCard
@@ -28,6 +23,6 @@ export default function CertificationsPage() {
           />
         ))}
       </CardGrid>
-    </ListingTemplate>
+    </PortTemplate>
   )
 }
