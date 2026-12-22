@@ -81,14 +81,14 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: [
           path.resolve(rootDir, 'index.html'),
-          path.resolve(rootDir, '3d/index.html'),
+          path.resolve(rootDir, '2d/index.html'),
         ],
       },
     },
     plugins: [
       react(),
       tailwindcss(),
-      harborPages(),
+      oceanPages(),
       figmaSiteConfiguration(siteConfiguration),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
@@ -114,13 +114,13 @@ export default defineConfig(({ mode }) => {
 })
 
 
-/** Lets the dev server open any page of the 3D site directly, such as /3d/build. */
-function harborPages(): Plugin {
+/** Lets the dev server open any page of the 2D site directly, such as /2d/stack. */
+function oceanPages(): Plugin {
   return {
-    name: 'harbor-pages',
+    name: 'ocean-pages',
     configureServer(server) {
       server.middlewares.use((req, _res, next) => {
-        req.url = req.url?.replace(/\/3d(\/[a-z-]*)*(?=$|\?)/, '/3d/index.html')
+        req.url = req.url?.replace(/\/2d(\/[a-z-]*)*(?=$|\?)/, '/2d/index.html')
         next()
       })
     },

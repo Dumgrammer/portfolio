@@ -45,7 +45,7 @@ export default function CloudScene() {
         </TerminalWindow>
         <p className="sky-text font-mono text-xs">
           Designed &amp; built by Karl Lacap, 2026 ·{" "}
-          <a href={asset("")} className="underline underline-offset-4">
+          <a href={asset("2d/")} className="underline underline-offset-4">
             2D version
           </a>
         </p>

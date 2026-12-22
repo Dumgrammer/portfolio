@@ -13,18 +13,20 @@ A Vite development server is **already running** on `$PORT` (default 8443). You 
 
 This is the canonical project structure. Start with task-relevant files below. Only follow imports or inspect other files when required, when a documented path is missing, or when the repository contradicts this guide.
 
-- `src/main.tsx` - React entrypoint; imports `src/index.css` and mounts `src/App.tsx` into the `#root` element
-- `src/App.tsx` - Primary application component and the usual starting point for UI work
-- `src/data.ts` - All portfolio content (projects, experience, stack, certs, contact links)
-- `src/ports.ts` - The ports, in sailing order: address, title, terminal command, dock status, landmark, and coast
-- `src/story/` - The voyage: where every stop is (`route.ts`), how the view moves (`course.ts`), and what drives it (`journey.ts`)
-- `src/pages/voyage.tsx` - The one page, made of a `*-scene` organism per port
-- `src/world/` - The pixel ocean behind everything, drawn on a 2D canvas
+The main site is the 3D harbor in `3d/`. The 2D ocean in `src/` is kept at `/2d`; it also holds what both sites share.
+
+- `index.html` - Vite HTML shell of the main site, loading `3d/src/main.tsx`
+- `2d/index.html` - Vite HTML shell of the 2D ocean, loading `src/main.tsx`
+- `3d/src/` - The 3D harbor (see The 3D Harbor)
+- `src/data.ts` - All portfolio content (projects, experience, stack, certs, photos, contact links), for both sites
+- `src/theme.tsx` - Day and night, for both sites
+- `src/ports.ts` - The ports of the 2D ocean, in sailing order: address, title, terminal command, dock status, landmark, and coast
+- `src/story/` - Its voyage: where every stop is (`route.ts`), how the view moves (`course.ts`), and what drives it (`journey.ts`)
+- `src/pages/voyage.tsx` - Its one page, made of a `*-scene` organism per port
+- `src/world/` - The pixel ocean behind it, drawn on a 2D canvas
 - `src/components/` - Atomic design layers (see below)
-- `src/theme.tsx` - Day and night
-- `3d/` - The 3D version of the site, served at `/3d` (see The 3D Version)
-- `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
-- `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
+- `scripts/pages.mjs` - Writes the file GitHub Pages serves for every address of both sites
+- `src/index.css`, `3d/src/index.css` - Global CSS entrypoint of each site and Tailwind CSS v4 import
 - `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
 - `vite.config.ts` - Vite configuration with React, Tailwind CSS v4, and Figma Make plugins plus the aliases `@/` for `src` and `~/` for `3d/src`
 - `.mise.toml` - Toolchain versions for Node.js and pnpm
@@ -38,9 +40,9 @@ Components follow atomic design. Each layer may import only from itself and the 
 3. `organisms/` - Page regions (`OceanWorld`, `TopNav`, `DockPager`, `ProjectsScene`)
 4. `templates/` - Page layouts without content (`SiteShell`)
 
-## The Ocean
+## The 2D Ocean
 
-The site is one long voyage. Scrolling, or Next and Back, sails the whale from port to port; the content floats in one piece at a time and drifts off again. Positions are measured in screens of scrolling.
+The site at `/2d` is one long voyage. Scrolling, or Next and Back, sails the whale from port to port; the content floats in one piece at a time and drifts off again. Positions are measured in screens of scrolling.
 
 - **It feels 3D but never is.** Everything is flat pixels on a 2D canvas or plain CSS. Nothing in `src/` may import Three.js or `3d/`.
 - **The world really moves.** Everything on the shore or the water has a position (`along` the route, to one `side`) and is drawn where `view.ts` says. Never move scenery on its own; place it in the world and let the ship sail past.
@@ -53,14 +55,16 @@ The site is one long voyage. Scrolling, or Next and Back, sails the whale from p
 - Panels and the scene point things out to each other through `signals.ts`.
 - With reduced motion there are only stops and cuts between them (`restingMoment`).
 - Keep the look: night palette by default, muted paints, `px-box`, `px-chip` and `px-btn` frames, Jersey 10 headings straight on the sky.
-- A new port needs an entry in `PORTS` and `PLANS`, a scene, and its name in `scripts/pages.mjs`, which writes the file GitHub Pages serves for that address.
-- Old addresses (`/classic/...` and those of the 3D site) are forwarded in `src/moved.ts`.
+- A new port needs an entry in `PORTS` and `PLANS`, a scene, and its name in `scripts/pages.mjs`.
 
-## The 3D Version
+## The 3D Harbor
 
-`/3d` is the same portfolio as a voxel harbor. It is built together with the main site (two entries in `vite.config.ts`) and shares its content, theme, and sprites through `@/`. The whole of it is one scrolling journey; there are no page changes. Links move the camera, and scrolling keeps the address in step.
+The main site: the portfolio as a voxel harbor. It is built together with the 2D ocean (two entries in `vite.config.ts`) and shares its content, theme, and sprites through `@/`. The whole of it is one scrolling journey; there are no page changes. Links move the camera, and scrolling keeps the address in step.
 
 - Add or resize a section: edit `STAGES` in `3d/src/story/stages.ts`, add a `*-scene` organism, and list it in `3d/src/pages/harbor.tsx`. Old addresses map to new ones in `MOVED`. A section with several parts needs one entry per part in `STEPS`, so Next reaches all of them.
+- The photos hang on a line over the ship (`photo-line.tsx`), pulled past by scrolling. `PHOTO_STOPS` in `stages.ts` are its stops, four photos each; add one when there are more than twelve.
+- Addresses from when this site was at `/3d` and the ocean at `/classic` are forwarded in `3d/src/moved.ts`.
+- A new address needs its name in `scripts/pages.mjs`.
 - Change the camera: edit the keys in `3d/src/world/camera.ts`. Positions are measured in stages; `sailed` is how far along the harbor the whale is.
 - Change models: everything is built from cubes with `Voxels` (`3d/src/world/voxels.ts`). The whale, containers, crates, and badges are in `fleet.ts`; cranes, lighthouses, and other surroundings are in `scenery.ts`.
 - Keep it dark and calm. Surroundings fade towards the color of the air (`keep` in `voxelMaterial`), and only cubes colored `LAMP` shine at night. `#2496ed` is the one strong accent.
@@ -78,7 +82,7 @@ The site is one long voyage. Scrolling, or Next and Back, sails the whale from p
 
 This project uses **Tailwind CSS v4** through the `@tailwindcss/vite` plugin configured in `vite.config.ts`. `src/index.css` imports Tailwind with `@import 'tailwindcss' source('.');`. Use Tailwind utility classes directly in JSX and put global CSS or Tailwind v4 theme customization in `src/index.css`. This scaffold does not need a Tailwind config file or PostCSS config.
 
-`src/main.tsx` imports `src/index.css`, so global font wiring belongs in `src/index.css`. Keep CSS `@import` statements first, then add any `@font-face` rules and font-family defaults there.
+Each site's `main.tsx` imports its own `index.css`, so global font wiring belongs there. Keep CSS `@import` statements first, then add any `@font-face` rules and font-family defaults there.
 
 ## Code quality
 

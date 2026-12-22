@@ -45,7 +45,7 @@ export default function HeroScene() {
           <p className="text-center font-mono text-xs text-[#e6eef5]">
             Every container leads somewhere. Pick one.{" "}
             <a
-              href={asset("3d/")}
+              href={asset("")}
               className="whitespace-nowrap underline underline-offset-4 hover:text-white"
             >
               3D version

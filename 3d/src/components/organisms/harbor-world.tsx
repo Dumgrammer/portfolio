@@ -4,7 +4,7 @@ import { CERTS, PROJECTS, STACK } from "@/data"
 import { prefersReducedMotion } from "@/motion"
 import { cornersToMatrix, type Point } from "~/story/poster"
 import { onSignal, showPicture } from "~/story/signals"
-import { stageAt, STAGES } from "~/story/stages"
+import { HONORS, PHOTO_STOPS, stageAt, STAGES } from "~/story/stages"
 import { goToStage, position } from "~/story/travel"
 import { useTheme } from "@/theme"
 import { CARGO } from "~/world/cargo"
@@ -170,9 +170,17 @@ export default function HarborWorld({
       const target = e.target as Element
       const section = target.closest?.<HTMLElement>("[data-stage]")
       const panel = target.closest?.<HTMLElement>("[data-panel]")
-      if (!section || !panel || Number(panel.style.opacity) >= 0.5) return
+      if (!section || !panel) return
+      const stage = Number(section.dataset.stage)
+      // something in the panel that has a place of its own to be seen from
+      const place = target.closest<HTMLElement>("[data-place]")?.dataset.place
+      if (place && target.matches(":focus-visible")) {
+        if (Math.abs(position() - stage - Number(place)) > 0.05) goToStage(stage, Number(place))
+        return
+      }
+      if (Number(panel.style.opacity) >= 0.5) return
       const [from, to] = panel.dataset.show!.split(",").map(Number)
-      goToStage(Number(section.dataset.stage), (from + FADE + to) / 2)
+      goToStage(stage, (from + FADE + to) / 2)
     }
     const onResize = () => {
       engine.current?.resize()
@@ -253,7 +261,10 @@ function restingGoal(at: number): number {
   if (!prefersReducedMotion()) return at
   const stage = stageOf(at)
   // the stack still builds up layer by layer, since that is its content
-  return STAGES[stage].id === "build" ? at : stage + STAGES[stage].rest
+  if (STAGES[stage].id === "build") return at
+  // the photos are looked at from somewhere else than the awards
+  if (stage === HONORS && at > HONORS + 0.28) return HONORS + PHOTO_STOPS[0]
+  return stage + STAGES[stage].rest
 }
 
 function placeLayer(index: number, at: Point | null) {

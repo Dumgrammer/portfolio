@@ -4,15 +4,7 @@
  */
 import { copyFileSync, mkdirSync } from "node:fs"
 
-const PAGES = [
-  "about",
-  "experience",
-  "projects",
-  "stack",
-  "certifications",
-  "achievements",
-  "contact",
-]
+/** Sections of the harbor, which is the main site. */
 const HARBOR = ["about", "build", "images", "certified", "honors", "network", "cloud"]
 const PROJECTS = [
   "curiodocs",
@@ -21,18 +13,27 @@ const PROJECTS = [
   "smile",
   "sentinelstream",
 ]
+/** Ports of the 2D ocean. The main site answers to these names as well. */
+const PORTS = [
+  "about",
+  "experience",
+  "projects",
+  "stack",
+  "certifications",
+  "achievements",
+  "contact",
+]
 
-const site = (page) => copyFileSync("dist/index.html", `dist/${page}.html`)
-const harbor = (page) => copyFileSync("dist/3d/index.html", `dist/3d/${page}.html`)
+const harbor = (page) => copyFileSync("dist/index.html", `dist/${page}.html`)
+const ocean = (page) => copyFileSync("dist/2d/index.html", `dist/2d/${page}.html`)
+const images = PROJECTS.map((project) => `images/${project}`)
 
-mkdirSync("dist/classic", { recursive: true })
-mkdirSync("dist/images", { recursive: true })
-mkdirSync("dist/3d/images", { recursive: true })
+for (const folder of ["images", "3d/images", "classic"]) {
+  mkdirSync(`dist/${folder}`, { recursive: true })
+}
 
-for (const page of ["404", ...PAGES]) site(page)
-// addresses from before, which src/moved.ts forwards
-for (const page of ["index", ...PAGES]) site(`classic/${page}`)
-for (const page of HARBOR.slice(1)) site(page)
-for (const project of PROJECTS) site(`images/${project}`)
-for (const page of HARBOR) harbor(page)
-for (const project of PROJECTS) harbor(`images/${project}`)
+for (const page of new Set(["404", ...HARBOR, ...PORTS, ...images])) harbor(page)
+for (const page of PORTS) ocean(page)
+// addresses from before, which 3d/src/moved.ts forwards
+for (const page of ["index", ...HARBOR, ...images]) harbor(`3d/${page}`)
+for (const page of ["index", ...PORTS]) harbor(`classic/${page}`)

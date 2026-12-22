@@ -8,7 +8,7 @@ export default function App() {
     <ThemeProvider>
       <NavLayoutProvider>
         <BrowserRouter
-          basename={import.meta.env.BASE_URL.replace(/\/$/, "") || undefined}
+          basename={`${import.meta.env.BASE_URL}2d`}
         >
           <Voyage />
         </BrowserRouter>

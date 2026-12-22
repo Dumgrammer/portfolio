@@ -56,6 +56,11 @@ function buildPath(aspect: number, poster: PosterLayout): [number, Pose][] {
     rise: tall ? Math.abs(shift) * 1.05 : 0,
   })
 
+  const under = (sailed: number, azimuth: number): Pose => {
+    const view = pose(sailed, azimuth, 5, 56, [1, 1, 0], 0.13)
+    return { ...view, rise: tall ? 0.2 : -0.2 }
+  }
+
   const keys: [number, Pose][] = [
     // alongside the whale, drawing level with it
     [0, pose(0, -26, 3, 58, [tall ? -1 : -11, 0.5, 0], tall ? 0 : 0.04)],
@@ -92,8 +97,11 @@ function buildPath(aspect: number, poster: PosterLayout): [number, Pose][] {
   keys.push(
     [CERTIFIED + 0.24, pose(292, 9, -7, 50, [1, 8.6, 0], side)],
     [CERTIFIED + 0.8, pose(306, -8, -6, 48, [1, 8.6, 0], side)],
-    [HONORS + 0.2, pose(330, -26, 12, 50, [1, 1, 0], -side)],
-    [HONORS + 0.7, pose(342, -14, 15, 48, [1, 1, 0], -side)],
+    [HONORS + 0.1, pose(322, -26, 12, 50, [1, 1, 0], -side)],
+    [HONORS + 0.24, pose(327, -18, 13, 49, [1, 1, 0], -side)],
+    // low in the frame, sailing along under the line of photos
+    [HONORS + 0.4, under(334, -7)],
+    [HONORS + 0.88, under(356, 7)],
     [NETWORK + 0.12, pose(372, 30, 24, 44, [1, 2, 0], side)],
     [NETWORK + 0.85, pose(404, 46, 19, 43, [1, 2, 0], side)],
     [CLOUD, pose(462, 14, 7, 52, [0, 0.5, 2], side)],

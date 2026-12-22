@@ -8,7 +8,7 @@ export default function App() {
   return (
     <ThemeProvider>
       <BrowserRouter
-        basename={`${import.meta.env.BASE_URL}3d`}
+        basename={import.meta.env.BASE_URL.replace(/\/$/, "") || undefined}
       >
         <SiteShell>
           <Harbor />

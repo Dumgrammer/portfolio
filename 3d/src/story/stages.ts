@@ -100,8 +100,8 @@ export const STAGES: Stage[] = [
     path: "/honors",
     command: "docker history wins",
     status: "VERIFIED",
-    screens: 1.9,
-    rest: 0.26,
+    screens: 4.6,
+    rest: 0.15,
   },
   {
     id: "network",
@@ -142,6 +142,9 @@ export const LIFT = { start: 0.12, each: 0.1 }
 /** When each job is shown, as parts of the network stage. */
 export const JOBS = { start: 0.07, each: 0.24 }
 
+/** Where the line of photos stops, as parts of the honors stage. */
+export const PHOTO_STOPS = [0.42, 0.63, 0.84]
+
 export type Step = {
   name: string
   /** Position in stages. */
@@ -168,6 +171,17 @@ export const STEPS: Step[] = STAGES.flatMap(({ name, rest }, i): Step[] => {
         at: i + JOBS.start + EXPERIENCE.length * JOBS.each + 0.09,
         seconds: 1,
       },
+    ]
+  }
+  if (i === HONORS) {
+    return [
+      { name, at: i + rest, seconds: 2 },
+      ...PHOTO_STOPS.map((stop, n) => ({
+        name: `Photos ${n + 1}/${PHOTO_STOPS.length}`,
+        at: i + stop,
+        // the line is towed past slowly enough to look at
+        seconds: n ? 2.6 : 3,
+      })),
     ]
   }
   return [{ name, at: i + rest, seconds: 2 }]
