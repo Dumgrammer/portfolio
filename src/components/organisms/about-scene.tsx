@@ -7,7 +7,7 @@ import { ABOUT as STAGE } from "@/story/stages"
 /** Who I am, read while the camera looks down on the cargo. */
 export default function AboutScene() {
   return (
-    <Scene stage={STAGE} label="About me">
+    <Scene stage={STAGE}>
       <Panel show={[0.1, 0.74]}>
         <TerminalWindow title="docker inspect karl">
           <div className="p-5">

@@ -85,7 +85,7 @@ body {
   /* Pixel frame: four hard shadows leave a notch at every corner */
   .frame,
   .key-blue,
-  .key-paper {
+  .key-dark {
     --px: 3px;
     --edge: #33486a;
     --drop: #050a14;
@@ -98,7 +98,7 @@ body {
   }
 
   .key-blue,
-  .key-paper {
+  .key-dark {
     display: inline-block;
     padding: 0.5rem 1rem;
     font-family: var(--font-mono);
@@ -112,18 +112,23 @@ body {
     background: var(--color-dock);
     color: #06101f;
   }
-  .key-paper {
+  .key-dark {
     --edge: #3f5a82;
     background: var(--color-sheet);
     color: var(--color-foam);
   }
+  .key-dark:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
   .key-blue:hover,
-  .key-paper:hover {
+  .key-dark:enabled:hover,
+  a.key-dark:hover {
     filter: brightness(1.12);
     transform: translateY(-2px);
   }
   .key-blue:active,
-  .key-paper:active {
+  .key-dark:active {
     transform: translateY(2px);
   }
 

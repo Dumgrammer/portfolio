@@ -4,7 +4,8 @@ import { CERTS, PROJECTS, STACK } from "@/data"
 import { prefersReducedMotion } from "@/motion"
 import { cornersToMatrix, type Point } from "@/story/poster"
 import { onSignal, showPicture } from "@/story/signals"
-import { goToStage, pageTop, stageAt, STAGES } from "@/story/stages"
+import { stageAt, STAGES } from "@/story/stages"
+import { goToStage, position } from "@/story/travel"
 import { useTheme } from "@/theme"
 import { CARGO } from "@/world/cargo"
 import type { HarborEngine } from "@/world/engine"
@@ -253,16 +254,6 @@ function restingGoal(at: number): number {
   const stage = stageOf(at)
   // the stack still builds up layer by layer, since that is its content
   return STAGES[stage].id === "build" ? at : stage + STAGES[stage].rest
-}
-
-/** Scroll position measured in stages. */
-function position(): number {
-  let at = 0
-  for (const el of sections()) {
-    const u = (window.scrollY - pageTop(el)) / el.offsetHeight
-    if (u >= 0) at = Number(el.dataset.stage) + Math.min(1, u)
-  }
-  return at
 }
 
 function placeLayer(index: number, at: Point | null) {

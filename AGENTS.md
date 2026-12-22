@@ -17,7 +17,7 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `src/App.tsx` - Primary application component and the usual starting point for UI work
 - `src/data.ts` - All portfolio content (projects, experience, stack, certs, contact links)
 - `src/pages/harbor.tsx` - The only page: every section of the journey, in order
-- `src/story/` - The journey: stops and stages with their addresses and scroll lengths, shared-technology links, poster sizing, panel-to-scene signals
+- `src/story/` - The journey: stops and stages with their addresses and scroll lengths, the steps Back and Next move through, shared-technology links, poster sizing, panel-to-scene signals
 - `src/world/` - The voxel harbor behind the site (Three.js, no React); `engine.ts` is loaded on demand
 - `src/theme.tsx` - Day and night
 - `src/components/` - Atomic design layers (see below)
@@ -40,7 +40,7 @@ Components follow atomic design. Each layer may import only from itself and the 
 
 The whole site is one scrolling journey; there are no page changes. Links move the camera, and scrolling keeps the address in step.
 
-- Add or resize a section: edit `STAGES` in `src/story/stages.ts`, add a `*-scene` organism, and list it in `src/pages/harbor.tsx`. Old addresses map to new ones in `MOVED`.
+- Add or resize a section: edit `STAGES` in `src/story/stages.ts`, add a `*-scene` organism, and list it in `src/pages/harbor.tsx`. Old addresses map to new ones in `MOVED`. A section with several parts needs one entry per part in `STEPS`, so Next reaches all of them.
 - Change the camera: edit the keys in `src/world/camera.ts`. Positions are measured in stages; `sailed` is how far along the harbor the whale is.
 - Change models: everything is built from cubes with `Voxels` (`src/world/voxels.ts`). The whale, containers, crates, and badges are in `fleet.ts`; cranes, lighthouses, and other surroundings are in `scenery.ts`.
 - Keep it dark and calm. Surroundings fade towards the color of the air (`keep` in `voxelMaterial`), and only cubes colored `LAMP` shine at night. `#2496ed` is the one strong accent.

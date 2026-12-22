@@ -6,15 +6,12 @@ import Scene from "@/components/molecules/scene"
 import { EXPERIENCE } from "@/data"
 import { SHARED_TECH } from "@/story/network"
 import { highlightTech } from "@/story/signals"
-import { NETWORK } from "@/story/stages"
-
-/** Progress over which the jobs are shown, one after another. */
-const JOBS = { start: 0.07, each: 0.24 }
+import { JOBS, NETWORK } from "@/story/stages"
 
 /** Experience as a run of manifests, then the technology projects share. */
 export default function NetworkScene() {
   return (
-    <Scene stage={NETWORK} label="Experience">
+    <Scene stage={NETWORK}>
       {EXPERIENCE.map((job, i) => {
         const from = JOBS.start + i * JOBS.each
         return (

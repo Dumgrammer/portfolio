@@ -9,7 +9,7 @@ import { BUILD, LIFT } from "@/story/stages"
 /** The Dockerfile whose RUN lines the crane is carrying out. */
 export default function BuildScene() {
   return (
-    <Scene stage={BUILD} label="Tech stack">
+    <Scene stage={BUILD}>
       <Panel show={[0.04, 0.88]}>
         <TerminalWindow title="Dockerfile">
           <h2 className="px-4 pt-4 font-display text-4xl leading-none">Tech stack</h2>

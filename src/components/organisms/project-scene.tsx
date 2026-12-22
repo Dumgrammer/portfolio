@@ -20,11 +20,11 @@ export default function ProjectScene({
   const details = <ProjectDetails project={project} />
   const box =
     place === "beside"
-      ? { top: 88, left: "54%", bottom: 12 }
+      ? { top: 88, left: "54%", bottom: 68 }
       : { top: y + height / 2 + 28, bottom: 76 }
 
   return (
-    <Scene stage={FIRST_PROJECT + index} label={project.name}>
+    <Scene stage={FIRST_PROJECT + index}>
       <div data-panel data-show="0.06,0.92" className="absolute inset-0">
         <div
           data-poster={index}

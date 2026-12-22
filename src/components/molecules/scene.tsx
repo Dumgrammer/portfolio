@@ -11,20 +11,18 @@ import { STAGES } from "@/story/stages"
  */
 export default function Scene({
   stage,
-  label,
   children,
 }: {
   stage: number
-  label: string
   children: ReactNode
 }) {
-  const { id, screens } = STAGES[stage]
+  const { id, name, screens } = STAGES[stage]
   const last = stage === STAGES.length - 1
   return (
     <section
       id={id}
       data-stage={stage}
-      aria-label={label}
+      aria-label={name}
       tabIndex={-1}
       className="pointer-events-none relative outline-none"
       style={{ height: `${screens * 100}svh`, "--u": 0 } as CSSProperties}

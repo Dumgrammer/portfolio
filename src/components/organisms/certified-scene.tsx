@@ -9,7 +9,7 @@ import { CERTIFIED } from "@/story/stages"
 /** The register behind the badges floating over the ship. */
 export default function CertifiedScene() {
   return (
-    <Scene stage={CERTIFIED} label="Certifications">
+    <Scene stage={CERTIFIED}>
       <Panel show={[0.12, 0.86]}>
         <TerminalWindow title="docker trust inspect karl">
           <h2 className="px-4 pt-4 font-display text-4xl leading-none">Certifications</h2>

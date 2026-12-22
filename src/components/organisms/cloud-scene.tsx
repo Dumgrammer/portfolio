@@ -9,7 +9,7 @@ import { CLOUD } from "@/story/stages"
 /** The resume as a mounted volume, and contact as an exposed port. */
 export default function CloudScene() {
   return (
-    <Scene stage={CLOUD} label="Resume and contact">
+    <Scene stage={CLOUD}>
       <Panel show={[-0.1, 2]} className="max-w-md space-y-4">
         <Manifest title="VOLUME /data" stamp="MOUNTED">
           <a

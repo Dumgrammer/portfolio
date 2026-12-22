@@ -37,7 +37,7 @@ export default function PictureViewer() {
                 href={picture.image}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="key-paper"
+                className="key-dark"
               >
                 Full size
               </a>

@@ -1,5 +1,4 @@
-import { PROJECTS, projectId } from "@/data"
-import { announceJump } from "@/story/signals"
+import { EXPERIENCE, PROJECTS, projectId } from "@/data"
 
 /** Places along the harbor, in sailing order. These are the navigation. */
 export const STOPS = [
@@ -20,6 +19,7 @@ export type StopId = (typeof STOPS)[number]["id"]
  */
 export type Stage = {
   id: string
+  name: string
   stop: StopId
   /** Address that opens the harbor here. */
   path: string
@@ -35,6 +35,7 @@ export type Stage = {
 export const STAGES: Stage[] = [
   {
     id: "harbor",
+    name: "Harbor",
     stop: "harbor",
     path: "/",
     command: "docker pull portfolio:latest",
@@ -44,6 +45,7 @@ export const STAGES: Stage[] = [
   },
   {
     id: "about",
+    name: "About me",
     stop: "build",
     path: "/about",
     command: "docker inspect karl",
@@ -53,6 +55,7 @@ export const STAGES: Stage[] = [
   },
   {
     id: "build",
+    name: "Tech stack",
     stop: "build",
     path: "/build",
     command: "docker build -t karl/stack .",
@@ -62,6 +65,7 @@ export const STAGES: Stage[] = [
   },
   {
     id: "images",
+    name: "Projects",
     stop: "images",
     path: "/images",
     command: "docker images",
@@ -71,6 +75,7 @@ export const STAGES: Stage[] = [
   },
   ...PROJECTS.map((project) => ({
     id: `run-${projectId(project.name)}`,
+    name: project.name,
     stop: "images" as const,
     path: `/images/${projectId(project.name)}`,
     command: `docker run -d ${projectId(project.name)}`,
@@ -80,6 +85,7 @@ export const STAGES: Stage[] = [
   })),
   {
     id: "certified",
+    name: "Certifications",
     stop: "certified",
     path: "/certified",
     command: "docker trust inspect karl",
@@ -89,6 +95,7 @@ export const STAGES: Stage[] = [
   },
   {
     id: "honors",
+    name: "Achievements",
     stop: "certified",
     path: "/honors",
     command: "docker history wins",
@@ -98,6 +105,7 @@ export const STAGES: Stage[] = [
   },
   {
     id: "network",
+    name: "Experience",
     stop: "network",
     path: "/network",
     command: "docker logs experience",
@@ -107,6 +115,7 @@ export const STAGES: Stage[] = [
   },
   {
     id: "cloud",
+    name: "Resume and contact",
     stop: "cloud",
     path: "/cloud",
     command: "docker run -p 3000:3000 contact",
@@ -130,6 +139,40 @@ export const CLOUD = indexOf("cloud")
 /** When each layer of the stack is lowered, as parts of the build stage. */
 export const LIFT = { start: 0.12, each: 0.1 }
 
+/** When each job is shown, as parts of the network stage. */
+export const JOBS = { start: 0.07, each: 0.24 }
+
+export type Step = {
+  name: string
+  /** Position in stages. */
+  at: number
+  /** How long the trip there takes when moving forward. */
+  seconds: number
+}
+
+/** Where the Next button stops: once per stage, more where there is more to see. */
+export const STEPS: Step[] = STAGES.flatMap(({ name, rest }, i): Step[] => {
+  if (i === BUILD) {
+    // slow enough to watch the crane work; stops when the last layer is down
+    return [{ name, at: i + 0.76, seconds: 6 }]
+  }
+  if (i === NETWORK) {
+    return [
+      ...EXPERIENCE.map((_, n) => ({
+        name: `${name} ${n + 1}/${EXPERIENCE.length}`,
+        at: i + JOBS.start + n * JOBS.each + 0.09,
+        seconds: n ? 1 : 2,
+      })),
+      {
+        name: "Shared tech",
+        at: i + JOBS.start + EXPERIENCE.length * JOBS.each + 0.09,
+        seconds: 1,
+      },
+    ]
+  }
+  return [{ name, at: i + rest, seconds: 2 }]
+})
+
 /** Addresses from before the site was a single harbor. */
 const MOVED: Record<string, string> = {
   "/stack": "/build",
@@ -148,24 +191,4 @@ export function stageAt(pathname: string, hash = ""): number {
       ? `/images/${hash.slice(1)}`
       : (MOVED[clean] ?? clean)
   return Math.max(0, STAGES.findIndex((stage) => stage.path === path))
-}
-
-/** Distance from the top of the page. */
-export function pageTop(el: HTMLElement): number {
-  let top = 0
-  for (let e: Element | null = el; e instanceof HTMLElement; e = e.offsetParent) {
-    top += e.offsetTop
-  }
-  return top
-}
-
-/** Scrolls straight to a stage; the camera glides there on its own. */
-export function goToStage(stage: number, rest = STAGES[stage].rest) {
-  const el = document.getElementById(STAGES[stage].id)
-  if (!el) return
-  announceJump(stage + rest)
-  window.scrollTo({
-    top: pageTop(el) + el.offsetHeight * rest,
-    behavior: "instant",
-  })
 }

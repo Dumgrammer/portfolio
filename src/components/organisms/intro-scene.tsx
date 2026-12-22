@@ -17,7 +17,7 @@ function Drift({ depth, children }: { depth: number; children: ReactNode }) {
 /** Name, role, and tagline drifting past beside the whale. */
 export default function IntroScene() {
   return (
-    <Scene stage={0} label="Harbor">
+    <Scene stage={0}>
       <Panel show={[-1, 0.3]} className="max-w-xl lg:-mt-20">
         <Drift depth={260}>
           <p className="tall-only inline-flex items-center gap-2 bg-hull px-3 py-1.5 font-mono text-xs text-foam">
@@ -36,7 +36,8 @@ export default function IntroScene() {
         <Drift depth={360}>
           <p className="tall-only sky-text mt-3 max-w-md leading-relaxed">
             I build web apps, pack them into containers, and ship them to the
-            cloud. Scroll to sail through the harbor.
+            cloud. Scroll, or press Next, to sail
+            through the harbor.
           </p>
         </Drift>
         <Drift depth={300}>
@@ -44,7 +45,7 @@ export default function IntroScene() {
             <Link to="/images" className="key-blue">
               View projects
             </Link>
-            <a href={CONTACT.cv} download={CONTACT.cvFile} className="key-paper">
+            <a href={CONTACT.cv} download={CONTACT.cvFile} className="key-dark">
               Download CV
             </a>
           </div>

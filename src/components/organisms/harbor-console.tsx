@@ -55,11 +55,14 @@ export default function HarborConsole({
         aria-expanded={open}
         aria-label={open ? "Close the terminal" : "Open the terminal"}
         onClick={() => setOpen((v) => !v)}
-        className="frame max-w-full cursor-pointer bg-hull/95 px-3 py-1.5 text-left font-mono text-xs text-foam transition hover:bg-rim"
+        className="frame max-w-[calc(100vw-14.5rem)] cursor-pointer bg-hull/95 px-3 py-1.5 text-left font-mono text-xs text-foam transition hover:bg-rim"
       >
         <span className="flex items-center gap-2 text-[0.65rem] text-mist">
-          <span className="h-2 w-2 animate-pulse bg-[#5fd38a]" />
-          DOCK_STATUS: {status}
+          <span className="h-2 w-2 shrink-0 animate-pulse bg-[#5fd38a]" />
+          <span className="truncate">
+            <span className="hidden sm:inline">DOCK_STATUS: </span>
+            {status}
+          </span>
         </span>
         <span className="block truncate">
           <span className="text-[#7cc4ff]">$</span> {typed}

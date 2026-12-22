@@ -9,7 +9,7 @@ import { HONORS } from "@/story/stages"
 /** Awards and photos, on shipping paper. */
 export default function HonorsScene() {
   return (
-    <Scene stage={HONORS} label="Achievements">
+    <Scene stage={HONORS}>
       <Panel show={[0.1, 0.78]} side="right" className="max-w-lg">
         <Manifest title="docker history wins" stamp="HONORS">
           <h2 className="px-4 pt-4 font-display text-4xl leading-none">Achievements</h2>

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import HarborConsole from "@/components/organisms/harbor-console"
 import HarborNav from "@/components/organisms/harbor-nav"
+import HarborPager from "@/components/organisms/harbor-pager"
 import HarborWorld from "@/components/organisms/harbor-world"
 import PictureViewer from "@/components/organisms/picture-viewer"
 import { STAGES, STOPS } from "@/story/stages"
@@ -22,6 +23,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <HarborConsole status={status} command={command} />
+      <HarborPager />
       <PictureViewer />
     </div>
   )

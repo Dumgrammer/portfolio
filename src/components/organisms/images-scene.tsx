@@ -10,7 +10,7 @@ import { CARGO } from "@/world/cargo"
 /** Every project container on deck, listed the way Docker would. */
 export default function ImagesScene() {
   return (
-    <Scene stage={IMAGES} label="Projects">
+    <Scene stage={IMAGES}>
       <Panel show={[0.08, 0.74]}>
         <TerminalWindow title="docker images">
           <h2 className="px-4 pt-4 font-display text-4xl leading-none">Projects</h2>
