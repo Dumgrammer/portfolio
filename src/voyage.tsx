@@ -12,7 +12,7 @@ import { prefersReducedMotion } from "@/motion"
 import { portIndex } from "@/ports"
 
 const FADE_MS = 420
-const SAIL_MS = 2300
+const SAIL_MS = 3000
 /** The next page is already flying in while the ship slows down. */
 const REVEAL_MS = SAIL_MS - FADE_MS - 600
 

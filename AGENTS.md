@@ -42,7 +42,8 @@ Components follow atomic design. Each layer may import only from itself and the 
 Every page is a port. Following a link sails the whale there: the old page flies past, the coast changes, and the new page flies in.
 
 - **It feels 3D but never is.** Everything is flat pixels on a 2D canvas or plain CSS. Nothing in `src/` may import Three.js or `3d/`.
-- Depth on the canvas comes from `lean` and `tip`, where the viewer stands. In `engine.ts`, each layer shifts by its own amount: the moon least, the waves in front most. `Ship` in `ship.ts` gives the whale and its containers thickness by drawing their far side.
+- Depth on the canvas comes from `lean` and `tip`, where the viewer stands. In `engine.ts`, each layer shifts by its own amount: the moon least, the ship most.
+- In port the whale is the flat side view in `ship.ts`. Leave its look alone. Under way the bow swings ahead and the view rises above it, so it always faces the way it travels; `turn.ts` draws that turn once, as a strip of sprites traced from the same outline.
 - Depth on the page comes from `px-tilt` (cards lean towards the pointer and show their edge; add `px-tilt-wide` to full-width ones), `px-float` (art standing off its card), and `sky-title` (thick letters).
 - Keep the look: night palette by default, muted paints, `px-box`, `px-chip` and `px-btn` frames, Jersey 10 headings straight on the sky.
 - Back and Next (`dock-pager.tsx`) go to every element with a `data-stop="Name"` attribute, then to the next port. Give new sections one.
