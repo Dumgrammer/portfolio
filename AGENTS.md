@@ -16,11 +16,10 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `src/main.tsx` - React entrypoint; imports `src/index.css` and mounts `src/App.tsx` into the `#root` element
 - `src/App.tsx` - Primary application component and the usual starting point for UI work
 - `src/data.ts` - All portfolio content (projects, experience, stack, certs, contact links)
-- `src/voyage.tsx` - Turns route changes into voyages: fade out, sail, reveal the new page
-- `src/story/` - Home page story: stage order and scroll lengths, shared-technology links, poster sizing, panel-to-scene signals
-- `src/world/deck/` - Three.js scene behind the home page (camera path, models, shaders); loaded only when home opens
-- `src/world/` - Canvas ocean engine (sky, coastlines, whale, underwater); no React
-- `src/pages/` - One file per route; pages only fill templates with data
+- `src/pages/harbor.tsx` - The only page: every section of the journey, in order
+- `src/story/` - The journey: stops and stages with their addresses and scroll lengths, shared-technology links, poster sizing, panel-to-scene signals
+- `src/world/` - The voxel harbor behind the site (Three.js, no React); `engine.ts` is loaded on demand
+- `src/theme.tsx` - Day and night
 - `src/components/` - Atomic design layers (see below)
 - `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
 - `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
@@ -32,14 +31,19 @@ This is the canonical project structure. Start with task-relevant files below. O
 
 Components follow atomic design. Each layer may import only from itself and the layers above it in this list:
 
-1. `atoms/` - Single-purpose elements and pixel sprites (`Chip`, `ButtonLink`, `Dot`, `ContainerSprite`)
-2. `molecules/` - Small groups of atoms (`ProjectCard`, `PageHeader`, `ThemeToggle`)
-3. `organisms/` - Standalone page regions (`OceanWorld`, `ContactPanel`, `DockerTerminal`, `SideNav`)
-4. `templates/` - Page layouts without content (`SiteShell`, `PortTemplate`)
+1. `atoms/` - Single-purpose elements and pixel sprites (`Dot`, `PixelIcon`, `TerminalWindow`, `Manifest`)
+2. `molecules/` - Small groups of atoms (`NavTag`, `Panel`, `Scene`, `ProjectPoster`)
+3. `organisms/` - Page regions (`HarborWorld`, `HarborNav`, `HarborConsole`, and one `*-scene` per stage)
+4. `templates/` - Page layouts without content (`SiteShell`)
 
-To add a page, add a port to `PORTS` in `src/data.ts`, a route in `src/App.tsx`, and a landmark painter in `src/world/landmarks.ts`.
+## The Harbor
 
-To change the home page camera, edit the keys in `src/world/deck/camera.ts`; positions are measured in stages from `src/story/stages.ts`.
+The whole site is one scrolling journey; there are no page changes. Links move the camera, and scrolling keeps the address in step.
+
+- Add or resize a section: edit `STAGES` in `src/story/stages.ts`, add a `*-scene` organism, and list it in `src/pages/harbor.tsx`. Old addresses map to new ones in `MOVED`.
+- Change the camera: edit the keys in `src/world/camera.ts`. Positions are measured in stages; `sailed` is how far along the harbor the whale is.
+- Change models: everything is built from cubes with `Voxels` (`src/world/voxels.ts`). The whale, containers, crates, and badges are in `fleet.ts`; cranes, lighthouses, and other surroundings are in `scenery.ts`.
+- `public/harbor-day.png` and `public/harbor-night.png` are stills of the first view, shown while the scene loads and when WebGL is missing. Retake them if that view changes.
 
 ## Dependencies
 

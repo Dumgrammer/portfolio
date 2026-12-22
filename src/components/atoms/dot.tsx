@@ -1,20 +1,17 @@
-import { ACCENT, type Accent } from "@/data"
-
-const SIZES = { sm: "h-2 w-2", md: "h-3 w-3" }
+import { DOT, type Accent } from "@/data"
 
 /** Square accent marker. */
 export default function Dot({
   accent,
-  size = "md",
   className = "",
 }: {
   accent: Accent
-  size?: keyof typeof SIZES
   className?: string
 }) {
   return (
     <span
-      className={`shrink-0 ${SIZES[size]} ${ACCENT[accent].dot} ${className}`}
+      aria-hidden="true"
+      className={`inline-block h-2 w-2 shrink-0 ${DOT[accent]} ${className}`}
     />
   )
 }

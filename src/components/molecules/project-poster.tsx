@@ -4,10 +4,10 @@ import type { Accent, Project } from "@/data"
 
 /** Printing inks: the sheet, the art block, and the bright spot colour. */
 const INKS: Record<Accent, { sheet: string; block: string; spot: string }> = {
-  blue: { sheet: "#0f3358", block: "#2496ed", spot: "#7cc4ff" },
-  green: { sheet: "#123d33", block: "#2f8f6b", spot: "#7fdcb4" },
-  yellow: { sheet: "#4a3310", block: "#d9962f", spot: "#ffd07a" },
-  red: { sheet: "#4b1f1f", block: "#c2523f", spot: "#ffa893" },
+  blue: { sheet: "#143f70", block: "#3b86d8", spot: "#7cc4ff" },
+  green: { sheet: "#17503f", block: "#3f9c66", spot: "#7fdcb4" },
+  yellow: { sheet: "#5a3d12", block: "#e6ab3c", spot: "#ffd07a" },
+  red: { sheet: "#5e2620", block: "#d2543f", spot: "#ffa893" },
 }
 
 /** The sheet pasted on a container's side. Fills whatever box it is given. */

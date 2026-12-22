@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react"
+import { prefersReducedMotion } from "@/motion"
 
 export type ThemeMode = "light" | "dark" | "system"
 
@@ -31,10 +32,6 @@ function applyTheme(resolved: "light" | "dark") {
 
 function resolveMode(mode: ThemeMode): "light" | "dark" {
   return mode === "system" ? getSystemTheme() : mode
-}
-
-function prefersReducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
 }
 
 /** Light expands from top-right; dark expands from bottom-left. */

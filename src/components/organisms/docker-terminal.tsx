@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react"
 import { useNavigate } from "react-router-dom"
+import TerminalWindow from "@/components/atoms/terminal-window"
 import {
+  ABOUT,
   CERTS,
   CONTACT,
   EXPERIENCE,
-  PORTS,
   PROJECTS,
   STACK,
   WINS,
 } from "@/data"
+import { stageAt, STAGES, STOPS } from "@/story/stages"
 
 type Entry = { id: number; command: string; output: string }
 
@@ -18,11 +20,11 @@ const QUICK = [
   "docker images",
   "docker logs experience",
   "docker inspect karl",
-  "sail projects",
+  "sail images",
   "help",
 ]
 
-const PORT_NAMES = PORTS.map((p) => p.label.toLowerCase()).join(" | ")
+const STOP_NAMES = STOPS.map((stop) => stop.id).join(" | ")
 
 const HELP = `docker ps                 projects on board
 docker images             tech stack
@@ -31,14 +33,14 @@ docker inspect karl       the short version
 docker inspect certs      certifications
 docker history wins       achievements
 docker pull cv            download my CV
-sail <port>               ${PORT_NAMES}
+sail <stop>               ${STOP_NAMES}
 clear                     wipe the screen`
 
 const INTRO: Entry = {
   id: 0,
   command: "docker run karl/portfolio",
   output:
-    "Karl Lacap: aspiring DevOps & Cloud engineer.\nThis terminal works. Try a command, or type help.",
+    "This terminal works. Try a command, or type help.",
 }
 
 function run(command: string): string {
@@ -57,7 +59,7 @@ function run(command: string): string {
       return JSON.stringify(
         {
           Name: "Karl Lacap",
-          Role: "Aspiring DevOps & Cloud engineer",
+          Role: ABOUT.role,
           Education: "BS Information Technology, Cum Laude",
           Certified: CERTS[0].name,
           OpenToWork: true,
@@ -112,12 +114,13 @@ export default function DockerTerminal() {
       output = `Downloading ${CONTACT.cvFile}`
     } else if (/^(sail|open)\b/.test(command)) {
       const name = command.split(" ")[1]
-      const port = PORTS.find((p) => p.label.toLowerCase() === name)
-      if (port) {
-        navigate(port.path)
-        output = `Setting sail for ${port.label}`
+      const path = name === "harbor" ? "/" : `/${name}`
+      const stage = STAGES[stageAt(path)]
+      if (path === "/" || stage.path !== "/") {
+        navigate(path)
+        output = `Setting sail for ${name}`
       } else {
-        output = `Ports: ${PORT_NAMES}`
+        output = `Stops: ${STOP_NAMES}`
       }
     } else {
       output = run(command)
@@ -139,27 +142,20 @@ export default function DockerTerminal() {
   }
 
   return (
-    <div className="px-box bg-[#0b1424] font-mono text-sm text-[#d7e6f7]">
-      <div className="flex items-center gap-2 bg-[#1b2c4a] px-4 py-2 text-xs">
-        <span className="h-2.5 w-2.5 bg-g-red" />
-        <span className="h-2.5 w-2.5 bg-g-yellow" />
-        <span className="h-2.5 w-2.5 bg-g-green" />
-        <span className="ml-2">terminal</span>
-      </div>
-
+    <TerminalWindow title="karl@harbor" className="font-mono text-sm">
       <div
         ref={screen}
         role="log"
         aria-label="Terminal output"
         tabIndex={0}
-        className="h-52 overflow-y-auto px-4 pt-4"
+        className="h-[min(13rem,34svh)] overflow-y-auto px-4 pt-4"
       >
         {entries.map((e) => (
           <div key={e.id} className="mb-3">
             <div className="break-words">
               <span className="text-[#74d08c]">{PROMPT}</span> {e.command}
             </div>
-            <pre className="mt-1 whitespace-pre-wrap font-mono text-[#a9bfd9] [overflow-wrap:anywhere]">
+            <pre className="mt-1 whitespace-pre-wrap font-mono text-mist [overflow-wrap:anywhere]">
               {e.output}
             </pre>
           </div>
@@ -186,22 +182,22 @@ export default function DockerTerminal() {
           autoCapitalize="none"
           spellCheck={false}
           placeholder="help"
-          className="min-w-0 flex-1 bg-transparent text-base caret-g-yellow outline-none placeholder:text-[#7f95b3] sm:text-sm"
+          className="min-w-0 flex-1 bg-transparent text-base caret-brass outline-none placeholder:text-mist sm:text-sm"
         />
       </form>
 
-      <div className="flex flex-wrap gap-2 border-t-2 border-[#1b2c4a] px-4 py-3">
+      <div className="flex flex-wrap gap-2 border-t-2 border-rim px-4 py-3">
         {QUICK.map((q) => (
           <button
             key={q}
             type="button"
             onClick={() => submit(q)}
-            className="cursor-pointer bg-[#1b2c4a] px-2.5 py-1.5 text-xs transition hover:bg-[#2a4370]"
+            className="cursor-pointer bg-rim px-2.5 py-1.5 text-xs transition hover:bg-dock hover:text-hull"
           >
             {q}
           </button>
         ))}
       </div>
-    </div>
+    </TerminalWindow>
   )
 }

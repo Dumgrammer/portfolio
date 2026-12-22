@@ -2,38 +2,38 @@ import type { CSSProperties, ReactNode } from "react"
 import { STAGES } from "@/story/stages"
 
 /**
- * One stage of the story: a tall section whose panel stays pinned while the
- * camera moves. DockerWorld reads the data attributes and writes `--u`, the
+ * One stage of the journey: a tall section with a layer that stays pinned to
+ * the screen while the camera moves behind it. HarborWorld writes `--u`, the
  * progress through the stage.
+ *
+ * The pinned layer runs one screen past its section, so it holds still for the
+ * whole stage. The last stage ends the page instead.
  */
 export default function Scene({
   stage,
-  show,
-  align = "left",
+  label,
   children,
 }: {
   stage: number
-  /** Progress at which the panel appears and disappears. */
-  show: [number, number]
-  align?: "left" | "center"
+  label: string
   children: ReactNode
 }) {
   const { id, screens } = STAGES[stage]
+  const last = stage === STAGES.length - 1
   return (
     <section
       id={id}
       data-stage={stage}
-      className="relative"
+      aria-label={label}
+      tabIndex={-1}
+      className="pointer-events-none relative outline-none"
       style={{ height: `${screens * 100}svh`, "--u": 0 } as CSSProperties}
     >
       <div
-        className={`sticky top-0 flex h-svh flex-col justify-end pb-20 pt-20 sm:justify-center sm:pb-14 sm:pt-24 ${
-          align === "center" ? "items-center" : "items-start"
-        }`}
+        className="absolute inset-x-0 top-0"
+        style={{ height: `${(last ? screens : screens + 1) * 100}svh` }}
       >
-        <div data-panel data-show={show.join(",")} className="story-panel w-full">
-          {children}
-        </div>
+        <div className="sticky top-0 h-svh">{children}</div>
       </div>
     </section>
   )

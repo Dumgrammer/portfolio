@@ -1,16 +1,15 @@
 import { useEffect, useState } from "react"
-import { useNavLayout } from "@/nav-layout"
 
 /** Printed area on a container's long side, in scene units. */
 export const PRINT = { w: 5.12, h: 1.84 }
-const SIDE = { w: 6, h: 2.25 }
+const SIDE = { w: 6, h: 2.2 }
 
 /** Vertical field of view of the story camera, in degrees. */
 export const FOV = 35
 const VIEW = 2 * Math.tan((FOV * Math.PI) / 360)
 
-/** Room taken by the side navigation on wide screens. */
-const SIDE_NAV = 240
+/** Height of the navigation, which posters stay clear of. */
+const NAV = 96
 
 export type PosterLayout = {
   /** Poster size in CSS pixels when the camera is at rest in front of it. */
@@ -18,48 +17,48 @@ export type PosterLayout = {
   height: number
   /** Camera distance from the container's side at rest, in scene units. */
   distance: number
-  /** Too small for body text: details move below the container. */
-  compact: boolean
-  /** Screen width covered by navigation on the left. */
-  inset: number
+  /** Where the details go: on the poster, or next to it if it is too small. */
+  details: "inside" | "below" | "beside"
   /** Resting centre on screen. */
   x: number
   y: number
 }
 
-export function posterLayout(sideNav: boolean): PosterLayout {
+export function posterLayout(): PosterLayout {
   const w = window.innerWidth
   const h = window.innerHeight
-  const inset = sideNav && w >= 1024 ? SIDE_NAV : 0
-  const free = w - inset
+  // a phone on its side has no height to spare
+  const beside = w > h && h < 560
+  const share = beside ? 0.5 : w < 700 ? 0.95 : 0.84
   const distance = Math.max(
-    SIDE.w / (VIEW * (Math.min(free * (free < 700 ? 0.95 : 0.84), 1240) / h)),
-    SIDE.h / (VIEW * 0.7),
+    SIDE.w / (VIEW * (Math.min(w * share, 1240) / h)),
+    SIDE.h / (VIEW * 0.66),
   )
   const unit = h / (VIEW * distance)
   const width = PRINT.w * unit
-  const compact = width < 880
+  const details = beside ? "beside" : width < 880 ? "below" : "inside"
   return {
     width,
     height: PRINT.h * unit,
     distance,
-    compact,
-    inset,
-    x: inset + free / 2,
+    details,
+    x: beside ? w * 0.27 : w / 2,
     // clear of the navigation bar when details need the space below
-    y: compact ? Math.max(h * 0.3, 92 + (SIDE.h * unit) / 2) : h * 0.5,
+    y:
+      details === "below"
+        ? Math.max(h * 0.3, NAV + 12 + (SIDE.h * unit) / 2)
+        : (h + NAV * 0.6) / 2,
   }
 }
 
 export function usePosterLayout(): PosterLayout {
-  const side = useNavLayout().layout === "side"
-  const [layout, setLayout] = useState(() => posterLayout(side))
+  const [layout, setLayout] = useState(() => posterLayout())
   useEffect(() => {
-    const update = () => setLayout(posterLayout(side))
+    const update = () => setLayout(posterLayout())
     update()
     window.addEventListener("resize", update)
     return () => window.removeEventListener("resize", update)
-  }, [side])
+  }, [])
   return layout
 }
 

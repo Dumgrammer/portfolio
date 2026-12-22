@@ -13,7 +13,7 @@ export default function ProjectDetails({ project }: { project: Project }) {
           href={project.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="shrink-0 bg-[#2496ed] px-4 py-2 font-mono text-sm font-bold text-[#04101f] transition hover:bg-[#7cc4ff]"
+          className="key-blue shrink-0"
         >
           {isSource ? "View on GitHub" : "Open live site"}
         </a>

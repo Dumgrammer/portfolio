@@ -1,61 +1,82 @@
-import { Link } from "react-router-dom"
-import GlassPanel from "@/components/atoms/glass-panel"
+import Dot from "@/components/atoms/dot"
+import Manifest from "@/components/atoms/manifest"
+import TerminalWindow from "@/components/atoms/terminal-window"
+import Panel from "@/components/molecules/panel"
 import Scene from "@/components/molecules/scene"
 import { EXPERIENCE } from "@/data"
 import { SHARED_TECH } from "@/story/network"
 import { highlightTech } from "@/story/signals"
-import { NETWORK_STAGE } from "@/story/stages"
+import { NETWORK } from "@/story/stages"
 
-/** Experience, plus the technologies that link the projects together. */
+/** Progress over which the jobs are shown, one after another. */
+const JOBS = { start: 0.07, each: 0.24 }
+
+/** Experience as a run of manifests, then the technology projects share. */
 export default function NetworkScene() {
   return (
-    <Scene stage={NETWORK_STAGE} show={[0.1, 0.56]}>
-      <GlassPanel title="docker network inspect experience" className="max-w-md">
-        <div className="p-4">
-          <h2 className="font-display text-3xl text-white">Everything connects</h2>
-          <p className="mt-1 text-sm text-[#b9cee2]">
-            Each glowing line is technology two projects share. Pick one to
-            trace it.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {SHARED_TECH.map(({ tech, projects }) => (
-              <button
-                key={tech}
-                type="button"
-                onPointerEnter={() => highlightTech(tech)}
-                onPointerLeave={() => highlightTech(null)}
-                onFocus={() => highlightTech(tech)}
-                onBlur={() => highlightTech(null)}
-                className="cursor-pointer border border-[#2496ed]/60 bg-[#2496ed]/15 px-2.5 py-1 font-mono text-xs text-[#e4f0fb] transition hover:bg-[#2496ed]/45"
-              >
-                {tech} <span className="text-[#8ccbfb]">×{projects.length}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-        <ul className="border-t border-[#2496ed]/30">
-          {EXPERIENCE.map((job) => (
-            <li
-              key={job.role + job.org}
-              className="border-b border-[#2496ed]/15 px-4 py-2.5 last:border-0"
+    <Scene stage={NETWORK} label="Experience">
+      {EXPERIENCE.map((job, i) => {
+        const from = JOBS.start + i * JOBS.each
+        return (
+          <Panel
+            key={job.role + job.org}
+            show={[from, from + JOBS.each - 0.08]}
+            className="max-w-lg"
+          >
+            <Manifest
+              title="docker logs experience"
+              stamp={`${i + 1} OF ${EXPERIENCE.length}`}
             >
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <h3 className="text-sm font-semibold text-white">{job.role}</h3>
-                <span className="font-mono text-[0.7rem] text-[#8fa9c4]">
+              <div className="p-5">
+                {i === 0 ? <h2 className="sr-only">Experience</h2> : null}
+                <p className="font-mono text-xs">
                   {job.when}
-                </span>
+                  {job.where ? ` · ${job.where}` : ""}
+                </p>
+                <h3 className="mt-1.5 font-display text-3xl leading-none sm:text-4xl">
+                  {job.role}
+                </h3>
+                <p className="mt-2 font-semibold">{job.org}</p>
+                <ul className="mt-4 space-y-2.5 text-sm leading-relaxed">
+                  {job.points.map((point) => (
+                    <li key={point} className="flex gap-2.5">
+                      <Dot accent={job.accent} className="mt-2" />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <p className="text-sm text-[#b9cee2]">{job.org}</p>
-            </li>
-          ))}
-        </ul>
-        <Link
-          to="/experience"
-          className="block border-t border-[#2496ed]/30 px-4 py-2.5 font-mono text-xs text-[#8ccbfb] hover:text-white"
-        >
-          Full experience →
-        </Link>
-      </GlassPanel>
+            </Manifest>
+          </Panel>
+        )
+      })}
+      <Panel show={[JOBS.start + EXPERIENCE.length * JOBS.each, 0.93]}>
+        <TerminalWindow title="docker network inspect projects">
+          <div className="p-5">
+            <h2 className="font-display text-4xl leading-none">Everything connects</h2>
+            <p className="mt-2 text-sm leading-relaxed text-mist">
+              Each glowing line on the whale is technology two projects share.
+              Pick one to trace it.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {SHARED_TECH.map(({ tech, projects }) => (
+                <button
+                  key={tech}
+                  type="button"
+                  onPointerEnter={() => highlightTech(tech)}
+                  onPointerLeave={() => highlightTech(null)}
+                  onFocus={() => highlightTech(tech)}
+                  onBlur={() => highlightTech(null)}
+                  onClick={() => highlightTech(tech)}
+                  className="cursor-pointer bg-rim px-3 py-1.5 font-mono text-sm transition hover:bg-dock hover:text-hull"
+                >
+                  {tech} ×{projects.length}
+                </button>
+              ))}
+            </div>
+          </div>
+        </TerminalWindow>
+      </Panel>
     </Scene>
   )
 }
