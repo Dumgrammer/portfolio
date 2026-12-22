@@ -1,58 +1,83 @@
-import type { ReactNode } from "react"
+import { useLocation } from "react-router-dom"
 import ProjectArt from "@/components/atoms/project-art"
-import type { Accent, Project } from "@/data"
+import { projectId, type Project } from "@/data"
+import ButtonLink from "@/components/atoms/button-link"
+import Chip from "@/components/atoms/chip"
+import Eyebrow from "@/components/atoms/eyebrow"
+import ArchitectureDiagram from "@/components/molecules/architecture-diagram"
+import { ACCENT } from "@/ports"
+import { SHADES } from "@/shades"
 
-/** Printing inks: the sheet, the art block, and the bright spot colour. */
-const INKS: Record<Accent, { sheet: string; block: string; spot: string }> = {
-  blue: { sheet: "#0f2540", block: "#264a75", spot: "#7cc4ff" },
-  green: { sheet: "#122c25", block: "#2c5642", spot: "#7fdcb4" },
-  yellow: { sheet: "#322611", block: "#86642a", spot: "#ffd07a" },
-  red: { sheet: "#351a18", block: "#70372d", spot: "#ffa893" },
-}
-
-/** The sheet pasted on a container's side. Fills whatever box it is given. */
+/** A project as a poster on the side of its container. */
 export default function ProjectPoster({
   project,
-  children,
+  number,
+  total,
 }: {
   project: Project
-  /** Details, when the poster is large enough to hold them. */
-  children?: ReactNode
+  number: number
+  total: number
 }) {
-  const ink = INKS[project.accent]
+  const id = projectId(project.name)
+  const shade = SHADES[project.accent]
+  // Set when the visitor clicked this project's container on the ship.
+  const chosen = useLocation().hash === `#${id}`
+
   return (
-    <div
-      className="@container flex h-full w-full overflow-hidden text-[#f3ecd9]"
-      style={{ background: ink.sheet }}
+    <article
+      id={id}
+      data-stop={project.name}
+      className={`px-box px-tilt px-tilt-wide bg-surface ${chosen ? "px-chosen" : ""}`}
     >
-      <div
-        className="flex w-[38%] shrink-0 items-center justify-center overflow-hidden"
-        style={{ background: ink.block }}
-      >
-        {project.preview ? (
-          <img
-            src={project.preview}
-            alt={`${project.name} home page`}
-            width={800}
-            height={450}
-            className="h-full w-full object-cover object-left-top"
-          />
-        ) : (
-          <ProjectArt name={project.name} color={ink.spot} className="h-[72%] w-[80%]" />
-        )}
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-center px-[3.2cqw]">
-        <h2 className="font-display text-[8cqw] leading-[0.9] @min-[860px]:text-[4.6cqw]">
-          {project.name}
-        </h2>
-        <p
-          className="mt-[1cqw] font-mono text-xs @min-[860px]:text-sm"
-          style={{ color: ink.spot }}
+      <div className={`px-corrugated ${ACCENT[project.accent].dot}`} />
+      <div className="grid md:grid-cols-[2fr_3fr]">
+        <div
+          className="flex h-44 items-center justify-center overflow-hidden border-line max-md:border-b-2 md:h-auto md:border-r-2 lg:min-h-96"
+          style={{ background: `color-mix(in srgb, ${shade.dark} 45%, #0b1424)` }}
         >
-          {project.tag}
-        </p>
-        {children}
+          {project.preview ? (
+            <img
+              src={project.preview}
+              alt={`${project.name} home page`}
+              width={800}
+              height={450}
+              className="poster-shot h-full w-full scale-105 object-cover object-left-top"
+            />
+          ) : (
+            <ProjectArt
+              name={project.name}
+              color={shade.light}
+              className="px-float h-3/5 w-3/5 opacity-85"
+            />
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col items-start p-6 sm:p-8">
+          <div className="flex w-full items-baseline justify-between gap-3 font-mono text-xs text-faint">
+            <span className="min-w-0 truncate">{id}:latest</span>
+            <span className="shrink-0">
+              {number} of {total}
+            </span>
+          </div>
+          <h2 className="mt-2 font-display text-4xl leading-none sm:text-5xl">
+            {project.name}
+          </h2>
+          <Chip variant="tag" accent={project.accent} className="mt-3">
+            {project.tag}
+          </Chip>
+          <p className="mt-4 text-sm leading-relaxed text-muted">{project.blurb}</p>
+          <Eyebrow className="mb-2.5 mt-5">Architecture</Eyebrow>
+          <ArchitectureDiagram paths={project.architecture} />
+          <Eyebrow className="mb-1.5 mt-5">Layers</Eyebrow>
+          <p className="font-mono text-xs leading-relaxed text-muted">
+            {project.stack.join(" · ")}
+          </p>
+          <div className="mt-6">
+            <ButtonLink variant="primary" href={project.href} external>
+              {project.href.includes("github.com") ? "View on GitHub" : "Open live site"}
+            </ButtonLink>
+          </div>
+        </div>
       </div>
-    </div>
+    </article>
   )
 }

@@ -1,20 +1,22 @@
-import PixelIcon from "@/components/atoms/pixel-icon"
-import { useTheme } from "@/theme"
+import SegmentedToggle, {
+  type ToggleOption,
+} from "@/components/molecules/segmented-toggle"
+import { useTheme, type ThemeMode } from "@/theme"
 
-/** Turns the harbor from night to day and back. */
+const OPTIONS: ToggleOption<ThemeMode>[] = [
+  { id: "system", label: "System", icon: "system" },
+  { id: "light", label: "Light", icon: "light" },
+  { id: "dark", label: "Dark", icon: "dark" },
+]
+
 export default function ThemeToggle() {
-  const { resolved, setMode } = useTheme()
-  const next = resolved === "dark" ? "light" : "dark"
-  const label = next === "light" ? "Switch to day" : "Switch to night"
+  const { mode, setMode } = useTheme()
   return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      onClick={() => setMode(next)}
-      className="flex h-9 w-9 cursor-pointer items-center justify-center transition hover:bg-dock/20"
-    >
-      <PixelIcon name={resolved === "dark" ? "moon" : "sun"} />
-    </button>
+    <SegmentedToggle
+      label="Color theme"
+      options={OPTIONS}
+      value={mode}
+      onChange={setMode}
+    />
   )
 }

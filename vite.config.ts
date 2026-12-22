@@ -81,14 +81,14 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: [
           path.resolve(rootDir, 'index.html'),
-          path.resolve(rootDir, 'classic/index.html'),
+          path.resolve(rootDir, '3d/index.html'),
         ],
       },
     },
     plugins: [
       react(),
       tailwindcss(),
-      classicPages(),
+      harborPages(),
       figmaSiteConfiguration(siteConfiguration),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
@@ -97,7 +97,7 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         '@': path.resolve(rootDir, './src'),
-        '~': path.resolve(rootDir, './classic/src'),
+        '~': path.resolve(rootDir, './3d/src'),
       },
     },
     server: {
@@ -114,13 +114,13 @@ export default defineConfig(({ mode }) => {
 })
 
 
-/** Lets the dev server open any classic page directly, such as /classic/about. */
-function classicPages(): Plugin {
+/** Lets the dev server open any page of the 3D site directly, such as /3d/build. */
+function harborPages(): Plugin {
   return {
-    name: 'classic-pages',
+    name: 'harbor-pages',
     configureServer(server) {
       server.middlewares.use((req, _res, next) => {
-        req.url = req.url?.replace(/\/classic(\/[a-z]*)?(?=$|\?)/, '/classic/index.html')
+        req.url = req.url?.replace(/\/3d(\/[a-z-]*)*(?=$|\?)/, '/3d/index.html')
         next()
       })
     },

@@ -2,14 +2,6 @@ import { asset } from "@/asset"
 
 export type Accent = "blue" | "red" | "green" | "yellow"
 
-/** Square marker colour per accent. */
-export const DOT: Record<Accent, string> = {
-  blue: "bg-dock",
-  red: "bg-rust",
-  green: "bg-kelp",
-  yellow: "bg-brass",
-}
-
 export const CONTACT = {
   email: "bastianlacap55@gmail.com",
   github: "https://github.com/Dumgrammer",

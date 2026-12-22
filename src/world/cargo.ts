@@ -1,33 +1,71 @@
-import { projectId, PROJECTS, type Accent } from "@/data"
+import {
+  ACHIEVEMENT_PHOTOS,
+  CERTS,
+  EXPERIENCE,
+  projectId,
+  PROJECTS,
+  STACK,
+  WINS,
+  type Accent,
+} from "@/data"
 import { rgb, type RGB } from "@/world/pixels"
 
-/** Weathered container and crate paint, shared by the 3D harbor and its labels. */
-export const PAINT: Record<Accent | "steel", RGB> = {
-  blue: rgb("#4a72ad"),
+type Paint = Accent | "steel"
+
+/** Weathered container paint, matching the site's accents. */
+export const ACCENT_PAINT: Record<Paint, RGB> = {
+  blue: rgb("#4f73a8"),
   red: rgb("#a34c3d"),
-  green: rgb("#4d8264"),
+  green: rgb("#4d7d62"),
   yellow: rgb("#c4923f"),
-  steel: rgb("#a3bccd"),
+  steel: rgb("#a9c3d2"),
 }
 
 export type Cargo = {
+  /** Image name painted on the container. */
   tag: string
-  /** Where it takes you. */
   to: string
-  note: string
-  paint: keyof typeof PAINT
+  paint: Paint
+  /** What is inside, as image metadata. */
+  meta: [key: string, value: string][]
 }
 
-/** What the whale carries: one container per project, then the other stops. */
+/** Every container leads somewhere: projects first, then pages. */
 export const CARGO: Cargo[] = [
-  ...PROJECTS.map((project) => ({
+  ...PROJECTS.map((project): Cargo => ({
     tag: `${projectId(project.name)}:latest`,
-    to: `/images/${projectId(project.name)}`,
-    note: project.stack[0],
+    to: `/projects#${projectId(project.name)}`,
     paint: project.accent,
+    meta: [
+      ["base", project.stack[0]],
+      ["layers", String(project.stack.length)],
+    ],
   })),
-  { tag: "karl/tech-stack:latest", to: "/build", note: "Build", paint: "steel" },
-  { tag: "karl/certifications:latest", to: "/certified", note: "Certified", paint: "steel" },
-  { tag: "karl/experience:latest", to: "/network", note: "Network", paint: "steel" },
-  { tag: "karl/resume:latest", to: "/cloud", note: "Cloud", paint: "steel" },
+  {
+    tag: "karl/experience:latest",
+    to: "/experience",
+    paint: "steel",
+    meta: [["roles", String(EXPERIENCE.length)]],
+  },
+  {
+    tag: "karl/stack:latest",
+    to: "/stack",
+    paint: "steel",
+    meta: [["crates", String(STACK.length)]],
+  },
+  {
+    tag: "karl/certifications:latest",
+    to: "/certifications",
+    paint: "steel",
+    meta: [["seals", String(CERTS.length)]],
+  },
+  {
+    tag: "karl/achievements:latest",
+    to: "/achievements",
+    paint: "steel",
+    meta: [
+      ["awards", String(WINS.length)],
+      ["photos", String(ACHIEVEMENT_PHOTOS.length)],
+    ],
+  },
 ]
