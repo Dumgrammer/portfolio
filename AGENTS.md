@@ -17,6 +17,8 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `src/App.tsx` - Primary application component and the usual starting point for UI work
 - `src/data.ts` - All portfolio content (projects, experience, stack, certs, contact links)
 - `src/voyage.tsx` - Turns route changes into voyages: fade out, sail, reveal the new page
+- `src/story/` - Home page story: stage order and scroll lengths, shared-technology links, panel-to-scene signals
+- `src/world/deck/` - Three.js scene behind the home page (camera path, models, shaders); loaded only when home opens
 - `src/world/` - Canvas ocean engine (sky, coastlines, whale, underwater); no React
 - `src/pages/` - One file per route; pages only fill templates with data
 - `src/components/` - Atomic design layers (see below)
@@ -37,9 +39,12 @@ Components follow atomic design. Each layer may import only from itself and the 
 
 To add a page, add a port to `PORTS` in `src/data.ts`, a route in `src/App.tsx`, and a landmark painter in `src/world/landmarks.ts`.
 
+To change the home page camera, edit the keys in `src/world/deck/camera.ts`; positions are measured in stages from `src/story/stages.ts`.
+
 ## Dependencies
 
 - Runtime: React 19 and React DOM 19
+- 3D: Three.js
 - Styling: Tailwind CSS v4 with the `@tailwindcss/vite` plugin
 - Build tooling: Vite 8, TypeScript 5.7, and `@vitejs/plugin-react`
 - Formatting: oxfmt

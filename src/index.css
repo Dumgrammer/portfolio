@@ -12,7 +12,7 @@
   --g-red-soft: #ecd7d1;
   --g-yellow-soft: #efe2c8;
   --g-green-soft: #d6e3da;
-  --blue-text: #2f5e8c;
+  --blue-text: #1465a8;
   --red-text: #94402f;
   --green-text: #35664a;
   --yellow-text: #7a5716;
@@ -33,7 +33,7 @@ html.dark {
   --g-red-soft: #4b2b27;
   --g-yellow-soft: #453820;
   --g-green-soft: #233f33;
-  --blue-text: #92b6d9;
+  --blue-text: #6cbdf8;
   --red-text: #dd9484;
   --green-text: #92bfa3;
   --yellow-text: #ddb772;
@@ -61,7 +61,7 @@ html.dark {
   --color-sidebar: var(--sidebar);
   --color-sidebar-border: var(--sidebar-border);
   --color-nav-hover: var(--nav-hover);
-  --color-g-blue: #3f658c;
+  --color-g-blue: #2496ed;
   --color-g-red: #9a4a3c;
   --color-g-yellow: #d9a549;
   --color-g-green: #5b9474;
@@ -256,6 +256,45 @@ html.dark .sky-text {
   }
 }
 
+/* Home page story: panels over the 3D scene */
+.glass {
+  background: rgb(8 18 34 / 0.74);
+  border: 1px solid rgb(36 150 237 / 0.4);
+  backdrop-filter: blur(10px);
+}
+.story-panel {
+  transition: opacity 0.25s ease-out;
+}
+/* Panels taller than a small phone scroll inside themselves */
+@media (max-width: 639px) {
+  .story-panel:has(.glass) {
+    max-height: calc(100svh - 10rem);
+    overflow-y: auto;
+  }
+}
+/* Closer layers slide away faster as the camera draws level */
+.drift {
+  transform: translate3d(calc(var(--u) * -1 * var(--depth)), 0, 0);
+}
+.build-step {
+  --on: clamp(0, (var(--u) - var(--from)) * 40, 1);
+  opacity: calc(0.35 + 0.65 * var(--on));
+  background: rgb(36 150 237 / calc(0.14 * var(--on)));
+}
+.build-bar {
+  transform-origin: left;
+  transform: scaleX(clamp(0, (var(--u) - var(--from)) / var(--length), 1));
+}
+.cli-caret {
+  color: #2496ed;
+  animation: cli-blink 1.1s steps(1) infinite;
+}
+@keyframes cli-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
 /* Cards swing up out of the depth as they scroll into view */
 @supports (animation-timeline: view()) {
   .depth-in {
@@ -351,7 +390,11 @@ html.dark .sky-text {
   }
   .voyage-plane,
   .voyage-page[data-phase='leaving'] .voyage-plane,
-  .depth-in > * {
+  .depth-in > *,
+  .cli-caret {
     animation: none;
+  }
+  .drift {
+    transform: none;
   }
 }

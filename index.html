@@ -14,8 +14,9 @@
         try {
           var stored = localStorage.getItem("karl-theme");
           var dark =
+            !stored ||
             stored === "dark" ||
-            ((stored === "system" || !stored) &&
+            (stored === "system" &&
               window.matchMedia("(prefers-color-scheme: dark)").matches);
           if (dark) document.documentElement.classList.add("dark");
         } catch (e) {}

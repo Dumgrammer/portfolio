@@ -108,6 +108,7 @@ export class OceanEngine {
   }
 
   start() {
+    cancelAnimationFrame(this.raf)
     if (this.still) return
     const loop = (now: number) => {
       this.raf = requestAnimationFrame(loop)

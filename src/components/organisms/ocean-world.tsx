@@ -9,8 +9,8 @@ import { OceanEngine, type Hit } from "@/world/engine"
 /** Anything here handles its own pointer events. */
 const CONTROLS = "a, button, input, label, header, aside, .px-box"
 
-/** The living ocean behind every page. */
-export default function OceanWorld() {
+/** The living ocean behind every page. Rests while the 3D scene covers it. */
+export default function OceanWorld({ covered }: { covered: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const engine = useRef<OceanEngine | null>(null)
   const { resolved } = useTheme()
@@ -21,8 +21,8 @@ export default function OceanWorld() {
   )
   const initial = useRef({ destination, night: resolved === "dark" })
   const port = useRef(destination)
-  const live = useRef({ phase, skip, navigate })
-  live.current = { phase, skip, navigate }
+  const live = useRef({ phase, skip, navigate, covered })
+  live.current = { phase, skip, navigate, covered }
 
   useEffect(() => {
     const world = new OceanEngine(
@@ -33,7 +33,6 @@ export default function OceanWorld() {
     )
     engine.current = world
     port.current = initial.current.destination
-    world.start()
 
     let lastRipple = 0
     const locate = (e: PointerEvent | MouseEvent): Hit =>
@@ -42,7 +41,7 @@ export default function OceanWorld() {
         : world.hit(e.clientX, e.clientY)
 
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType === "touch") return
+      if (e.pointerType === "touch" || live.current.covered) return
       world.point(e.clientX, e.clientY)
       const hit = live.current.phase === "docked" ? locate(e) : null
       const crate = hit?.kind === "crate" ? hit : null
@@ -56,6 +55,7 @@ export default function OceanWorld() {
       }
     }
     const onClick = (e: MouseEvent) => {
+      if (live.current.covered) return
       if ((e.target as Element).closest?.(CONTROLS)) return
       if (live.current.phase !== "docked") {
         live.current.skip()
@@ -108,6 +108,11 @@ export default function OceanWorld() {
     engine.current?.hover(-1)
     engine.current?.sailTo(destination, prefersReducedMotion() ? 0 : sailMs)
   }, [destination, sailMs])
+
+  useEffect(() => {
+    if (covered) engine.current?.stop()
+    else engine.current?.start()
+  }, [covered])
 
   const night = useRef(resolved === "dark")
   useEffect(() => {

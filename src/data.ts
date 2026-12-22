@@ -136,7 +136,20 @@ export function portIndex(pathname: string): number {
 export const projectId = (name: string) =>
   name.toLowerCase().replace(/[^a-z0-9]+/g, "-")
 
-export const PROJECTS = [
+export type Project = {
+  name: string
+  tag: string
+  accent: Accent
+  href: string
+  blurb: string
+  stack: string[]
+  /** Screenshot of the running project, when there is one. */
+  preview?: string
+  /** Data paths through the system, each listed from start to end. */
+  architecture: string[][]
+}
+
+export const PROJECTS: Project[] = [
   {
     name: "CurioDocs",
     tag: "Cloud SaaS",
@@ -153,6 +166,11 @@ export const PROJECTS = [
       "Docker",
       "Jenkins",
     ],
+    preview: asset("previews/curiodocs.jpg"),
+    architecture: [
+      ["Browser", "Nginx + HTTPS", "Node.js API", "AWS S3"],
+      ["Jenkins / GitHub Actions", "Docker", "CloudFormation"],
+    ],
   },
   {
     name: "Provident Loan System",
@@ -162,6 +180,7 @@ export const PROJECTS = [
     blurb:
       "DepEd SDO accounting platform for transaction-based lending. REST APIs, SQL Server, JWT auth, Argon2 hashing, and role-based access — containerized with Docker.",
     stack: ["Next.js", "Node.js", "SQL Server", "JWT", "Docker"],
+    architecture: [["Next.js", "JWT + roles", "Node.js REST API", "SQL Server"]],
   },
   {
     name: "LASC RFID",
@@ -171,6 +190,10 @@ export const PROJECTS = [
     blurb:
       "Little Angel Study Center Inc. Attendance and Monitoring System — React frontend, Prisma REST APIs, MySQL, auth, validation, and sms notifications.",
     stack: ["React", "Prisma", "MySQL", "REST"],
+    architecture: [
+      ["React", "REST API", "Prisma", "MySQL"],
+      ["Attendance", "SMS notification"],
+    ],
   },
   {
     name: "Smile",
@@ -180,6 +203,10 @@ export const PROJECTS = [
     blurb:
       "Appointment and patient-record PWA. REST APIs with validation, GitHub Actions CI/CD, Nginx reverse proxy, and deployment monitoring on AWS.",
     stack: ["Next.js", "Express", "MongoDB", "AWS", "GitHub Actions"],
+    architecture: [
+      ["Next.js PWA", "Nginx", "Express API", "MongoDB"],
+      ["GitHub Actions", "AWS", "Monitoring"],
+    ],
   },
   {
     name: "SentinelStream",
@@ -194,6 +221,9 @@ export const PROJECTS = [
       "Flink",
       "AWS Kinesis",
       "Docker",
+    ],
+    architecture: [
+      ["Producer", "Kinesis", "Flink detection", "Async enrichment", "Live alerts"],
     ],
   },
 ]
@@ -460,7 +490,6 @@ export const STATS = [
   { k: String(PROJECTS.length), v: "Selected projects" },
 ]
 
-export type Project = (typeof PROJECTS)[number]
 export type Job = (typeof EXPERIENCE)[number]
 export type StackGroup = (typeof STACK)[number]
 export type Cert = (typeof CERTS)[number]

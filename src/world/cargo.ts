@@ -12,7 +12,7 @@ export const ACCENT_PAINT: Record<Paint, RGB> = {
   steel: rgb("#a9c3d2"),
 }
 
-export type Cargo = { label: string; to: string; paint: Paint }
+export type Cargo = { label: string; tag: string; to: string; paint: Paint }
 
 /** Pages carried above the projects. */
 const PAGES = ["/experience", "/stack", "/certifications", "/achievements"]
@@ -21,11 +21,13 @@ const PAGES = ["/experience", "/stack", "/certifications", "/achievements"]
 export const CARGO: Cargo[] = [
   ...PROJECTS.map((project) => ({
     label: project.name,
+    tag: `${projectId(project.name)}:latest`,
     to: `/projects#${projectId(project.name)}`,
     paint: project.accent,
   })),
   ...PORTS.filter((port) => PAGES.includes(port.path)).map((port) => ({
     label: port.label,
+    tag: `karl/${port.label.toLowerCase()}:latest`,
     to: port.path,
     paint: "steel" as const,
   })),

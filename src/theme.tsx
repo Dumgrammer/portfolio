@@ -88,13 +88,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const stored = localStorage.getItem(STORAGE_KEY) as ThemeMode | null
     return stored === "light" || stored === "dark" || stored === "system"
       ? stored
-      : "system"
+      : "dark"
   })
   const [resolved, setResolved] = useState<"light" | "dark">(() => {
     if (typeof window === "undefined") return "light"
     const stored = localStorage.getItem(STORAGE_KEY) as ThemeMode | null
-    if (stored === "light" || stored === "dark") return stored
-    return getSystemTheme()
+    if (stored === "system") return getSystemTheme()
+    return stored === "light" ? "light" : "dark"
   })
 
   useEffect(() => {
