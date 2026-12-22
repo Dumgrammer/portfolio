@@ -5,10 +5,11 @@ import {
   NETWORK_STAGE,
 } from "@/story/stages"
 import { PROJECTS } from "@/data"
+import type { PosterLayout } from "@/story/poster"
 import { BOX, SLOTS } from "@/world/deck/models"
 
-/** How far a container rises off the stack before it opens. */
-export const LIFT = 14
+/** Where a container is held while its poster is read, relative to its slot. */
+export const HELD = { y: 14, z: 7 }
 
 /** Camera on a sphere around a target. Angles are in degrees. */
 export type Pose = {
@@ -20,12 +21,15 @@ export type Pose = {
   z: number
   /** Pushes the subject aside to make room for a panel, in screen widths. */
   shift: number
+  /** Lifts the subject up the screen, in screen heights. */
+  rise: number
 }
 type Key = Pose & { at: number }
 
-const FIELDS = ["azimuth", "elevation", "radius", "x", "y", "z", "shift"] as const
+const FIELDS = ["azimuth", "elevation", "radius", "x", "y", "z", "shift", "rise"] as const
 
-function buildPath(aspect: number): Key[] {
+function buildPath(aspect: number, poster: PosterLayout): Key[] {
+  const tall = aspect < 1
   // step back on tall screens so the whole whale still fits
   const fit = aspect < 1.4 ? Math.min(2, 1.4 / aspect) : 1
   const key = (
@@ -33,7 +37,9 @@ function buildPath(aspect: number): Key[] {
     target: [number, number, number], shift: number,
   ): Key => ({
     at, azimuth, elevation, radius: radius * fit,
-    x: target[0], y: target[1], z: target[2], shift,
+    x: target[0], y: target[1], z: target[2],
+    shift: tall ? 0 : shift,
+    rise: tall ? shift * 0.9 : 0,
   })
 
   const keys = [
@@ -49,19 +55,18 @@ function buildPath(aspect: number): Key[] {
     key(IMAGES_STAGE + 0.75, -14, 26, 36, [1, 3, 0], 0.18),
   ]
   PROJECTS.forEach((_, i) => {
-    const slot = SLOTS[i]
     const at = FIRST_PROJECT + i
-    const centre: [number, number, number] = [slot.x, slot.y + LIFT, 0]
-    const close = (offset: number, elevation: number, radius: number): Key => ({
-      ...key(at + offset, 0, elevation, radius, centre, 0),
-      radius,
-    })
-    keys.push(
-      close(0.1, 7, 17),
-      close(0.27, 0, BOX.d / 2 + 0.55),
-      close(0.66, 0, BOX.d / 2 - 0.1),
-      close(0.86, 6, 15),
-    )
+    const { x, y } = SLOTS[i]
+    // watch the container leave the stack, then square up to its poster
+    keys.push(key(at, -16, 15, 33, [x, 6, 3], 0))
+    for (const [offset, azimuth] of [[0.27, -3.5], [0.74, 3.5]]) {
+      keys.push({
+        ...key(at + offset, azimuth, 0, 0, [x, y + HELD.y, HELD.z], 0),
+        radius: poster.distance + BOX.w / 2,
+        shift: poster.inset / 2 / window.innerWidth,
+        rise: 0.5 - poster.y / window.innerHeight,
+      })
+    }
   })
   keys.push(
     key(NETWORK_STAGE + 0.18, 32, 34, 42, [1, 2, 0], 0.2),
@@ -77,8 +82,8 @@ export class CameraPath {
   private keys: Key[]
   private slopes: Pose[]
 
-  constructor(aspect: number) {
-    this.keys = buildPath(aspect)
+  constructor(aspect: number, poster: PosterLayout) {
+    this.keys = buildPath(aspect, poster)
     this.slopes = this.keys.map((k, i) => {
       const before = this.keys[i - 1]
       const after = this.keys[i + 1]

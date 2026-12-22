@@ -17,7 +17,7 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `src/App.tsx` - Primary application component and the usual starting point for UI work
 - `src/data.ts` - All portfolio content (projects, experience, stack, certs, contact links)
 - `src/voyage.tsx` - Turns route changes into voyages: fade out, sail, reveal the new page
-- `src/story/` - Home page story: stage order and scroll lengths, shared-technology links, panel-to-scene signals
+- `src/story/` - Home page story: stage order and scroll lengths, shared-technology links, poster sizing, panel-to-scene signals
 - `src/world/deck/` - Three.js scene behind the home page (camera path, models, shaders); loaded only when home opens
 - `src/world/` - Canvas ocean engine (sky, coastlines, whale, underwater); no React
 - `src/pages/` - One file per route; pages only fill templates with data

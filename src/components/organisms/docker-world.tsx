@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import CliIndicator from "@/components/molecules/cli-indicator"
 import { PROJECTS } from "@/data"
+import { useNavLayout } from "@/nav-layout"
+import { cornersToMatrix, type Point } from "@/story/poster"
 import { onSignal } from "@/story/signals"
 import {
   EXPOSE_STAGE,
@@ -48,12 +50,19 @@ export default function DockerWorld({
   const [tag, setTag] = useState<Tag | null>(null)
   const { resolved } = useTheme()
   const night = useRef(resolved === "dark")
+  const isSide = useNavLayout().layout === "side"
+  const side = useRef(isSide)
   const navigate = useNavigate()
 
   useEffect(() => {
     night.current = resolved === "dark"
     engine.current?.setNight(night.current)
   }, [resolved])
+
+  useEffect(() => {
+    side.current = isSide
+    engine.current?.setSideNav(isSide)
+  }, [isSide])
 
   // Load Three.js only when the story is first opened.
   useEffect(() => {
@@ -73,6 +82,8 @@ export default function DockerWorld({
           canvas.current!,
           night.current,
           prefersReducedMotion(),
+          side.current,
+          placePoster,
         )
       }
       engine.current.setGoal(position(), true)
@@ -102,6 +113,7 @@ export default function DockerWorld({
     let current = -1
 
     const update = () => {
+      if (!engine.current) hangPosters()
       const at = position()
       const shown = Math.min(STAGES.length - 1, Math.floor(at + 0.04))
       engine.current?.setGoal(
@@ -111,15 +123,15 @@ export default function DockerWorld({
         const index = Number(el.dataset.stage)
         const u = at - index
         el.style.setProperty("--u", u.toFixed(4))
-        const panel = el.querySelector<HTMLElement>("[data-panel]")
-        if (!panel) continue
-        const [from, to] = el.dataset.show!.split(",").map(Number)
-        const opacity = Math.min(
-          1,
-          Math.max(0, Math.min((u - from) / FADE, (to + FADE - u) / FADE)),
-        )
-        panel.style.opacity = String(opacity)
-        panel.style.pointerEvents = opacity > 0.5 ? "" : "none"
+        for (const panel of el.querySelectorAll<HTMLElement>("[data-panel]")) {
+          const [from, to] = panel.dataset.show!.split(",").map(Number)
+          const opacity = Math.min(
+            1,
+            Math.max(0, Math.min((u - from) / FADE, (to + FADE - u) / FADE)),
+          )
+          panel.style.opacity = String(opacity)
+          panel.toggleAttribute("data-off", opacity < 0.5)
+        }
       }
       if (shown !== current) {
         current = shown
@@ -206,7 +218,7 @@ export default function DockerWorld({
         <>
           <CliIndicator
             command={STAGES[stage].command}
-            className="fixed bottom-4 left-4 z-30 max-w-[calc(100vw-2rem)]"
+            className={`fixed bottom-4 left-4 z-30 max-w-[calc(100vw-2rem)] ${isSide ? "lg:left-60" : ""}`}
           />
           <nav
             aria-label="Story"
@@ -264,6 +276,38 @@ export default function DockerWorld({
 }
 
 const sections = () => document.querySelectorAll<HTMLElement>("[data-stage]")
+
+/** Glues a project's poster to its container, or hides it while it faces away. */
+function placePoster(index: number, corners: Point[] | null) {
+  const el = document.querySelector<HTMLElement>(`[data-poster="${index}"]`)
+  if (!el) return
+  // stays focusable while hidden, so tabbing can bring it into view
+  el.style.opacity = corners ? "" : "0"
+  if (!corners) return
+  let left = 0
+  for (let e = el.offsetParent; e instanceof HTMLElement; e = e.offsetParent) {
+    left += e.offsetLeft
+  }
+  el.style.transform = cornersToMatrix(
+    corners.map(({ x, y }) => ({ x: x - left, y })),
+    el.offsetWidth,
+    el.offsetHeight,
+  )
+}
+
+/** Without the 3D scene, posters simply hang at their resting place. */
+function hangPosters() {
+  document.querySelectorAll<HTMLElement>("[data-poster]").forEach((el, i) => {
+    const [x, y] = el.dataset.rest!.split(",").map(Number)
+    const { offsetWidth: w, offsetHeight: h } = el
+    placePoster(i, [
+      { x, y },
+      { x: x + w, y },
+      { x: x + w, y: y + h },
+      { x, y: y + h },
+    ])
+  })
+}
 
 /** Scroll position measured in stages. */
 function position(): number {

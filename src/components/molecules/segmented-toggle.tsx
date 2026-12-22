@@ -19,7 +19,7 @@ export default function SegmentedToggle<T extends string>({
 }) {
   return (
     <div
-      className="flex h-9 w-full items-center gap-0.5 border border-sidebar-border bg-paper p-0.5"
+      className="flex h-9 w-full items-center border border-[#2496ed]/40"
       role="group"
       aria-label={label}
     >
@@ -31,8 +31,9 @@ export default function SegmentedToggle<T extends string>({
           aria-label={opt.label}
           aria-pressed={value === opt.id}
           onClick={() => onChange(opt.id)}
-          className={`flex h-8 flex-1 items-center justify-center transition ${
-            value === opt.id ? "bg-ink text-paper" : "text-faint hover:text-ink"
+          className={`flex h-full flex-1 cursor-pointer items-center justify-center transition ${
+            value === opt.id ? "bg-[#2496ed] text-[#04101f]"
+              : "text-[#9fc4e6] hover:bg-[#2496ed]/20 hover:text-white"
           }`}
         >
           <Icon name={opt.icon} />

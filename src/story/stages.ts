@@ -36,7 +36,7 @@ export const STAGES: Stage[] = [
   ...PROJECTS.map((project) => ({
     id: `run-${projectId(project.name)}`,
     label: project.name,
-    command: `docker exec -it ${projectId(project.name)} sh`,
+    command: `docker run -d ${projectId(project.name)}`,
     screens: 2.1,
   })),
   {
@@ -61,7 +61,7 @@ export const EXPOSE_STAGE = NETWORK_STAGE + 1
 /** Part of each stage, 0..1, where its panel is fully open. */
 export function restPoint(stage: number): number {
   if (stage === 0 || stage === EXPOSE_STAGE) return 0
-  if (stage >= FIRST_PROJECT && stage < NETWORK_STAGE) return 0.34
+  if (stage >= FIRST_PROJECT && stage < NETWORK_STAGE) return 0.48
   return 0.22
 }
 

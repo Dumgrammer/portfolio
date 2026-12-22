@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import { PRINT } from "@/story/poster"
 import { ACCENT_PAINT, CARGO } from "@/world/cargo"
 import { css, mix, type RGB } from "@/world/pixels"
 import { glowMaterial, solidMaterial } from "@/world/deck/shaders"
@@ -240,123 +241,52 @@ function steelTexture(paint: RGB, door: boolean) {
   })
 }
 
-const interior = () =>
-  canvasTexture(64, 64, (rect) => {
-    rect(0, 0, 64, 64, "#0a1829")
-    for (let i = 0; i <= 64; i += 16) {
-      rect(i - 0.25, 0, 0.5, 64, "#1c568a")
-      rect(0, i - 0.25, 64, 0.5, "#1c568a")
-    }
-    for (let i = 0; i <= 64; i += 16) {
-      for (let k = 0; k <= 64; k += 16) rect(i - 0.75, k - 0.75, 1.5, 1.5, "#4aa3ea")
-    }
-  })
-
-type Wall = { hinge: THREE.Group; axis: "x" | "z" | "y"; open: number; door: boolean }
-
-/** A container whose doors swing and whose walls fold flat. */
+/** A shut container that can be drawn as an outline or built from the floor up. */
 export class Container {
   group = new THREE.Group()
-  /** Rises off the stack when the container is on show. */
-  lift = 0
-  doors = 0
-  unpack = 0
+  /** 0 on the stack, 1 held up in front of the camera. */
+  out = 0
+  /** 0 end-on, 1 with its long side to the camera. */
+  turn = 0
   closed: THREE.Mesh
   edges: THREE.LineSegments
-  private rig = new THREE.Group()
-  private walls: Wall[] = []
-  private skin: THREE.ShaderMaterial[] = []
+  private skin: THREE.ShaderMaterial[]
   private glow = glowMaterial()
 
-  constructor(
-    public index: number,
-    insideMap: THREE.Texture,
-  ) {
+  constructor(public index: number) {
     const paint = ACCENT_PAINT[CARGO[index].paint]
     const side = solidMaterial({ map: steelTexture(paint, false) })
     const door = solidMaterial({ map: steelTexture(paint, true) })
-    const inside = solidMaterial({ map: insideMap })
     this.skin = [side, door]
     for (const m of this.skin) m.uniforms.uBounds.value.set(-BOX.h / 2, BOX.h / 2)
-    inside.uniforms.uGlow.value = 0.45
 
-    const { w, h, d } = BOX
-    const box = new THREE.BoxGeometry(w, h, d)
+    const box = new THREE.BoxGeometry(BOX.w, BOX.h, BOX.d)
     this.closed = new THREE.Mesh(box, [side, side, side, side, door, side])
     this.closed.userData.container = index
     this.edges = new THREE.LineSegments(new THREE.EdgesGeometry(box), this.glow)
-    this.group.add(this.closed, this.edges, this.rig)
-    this.rig.visible = false
-
-    const t = 0.07
-    const panel = (
-      size: [number, number, number],
-      hinge: [number, number, number],
-      offset: [number, number, number],
-      faces: THREE.Material[],
-      axis: Wall["axis"],
-      open: number,
-      isDoor = false,
-    ) => {
-      const pivot = new THREE.Group()
-      pivot.position.set(...hinge)
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), faces)
-      mesh.position.set(...offset)
-      pivot.add(mesh)
-      this.rig.add(pivot)
-      this.walls.push({ hinge: pivot, axis, open, door: isDoor })
-    }
-    // faces are ordered +x -x +y -y +z -z
-    const s = side
-    const i = inside
-    panel([w, t, d], [0, -h / 2, 0], [0, 0, 0], [s, s, i, s, s, s], "x", 0)
-    panel([t, h, d], [-w / 2, -h / 2, 0], [0, h / 2, 0], [i, s, s, s, s, s], "z", 1.35)
-    panel([t, h, d], [w / 2, -h / 2, 0], [0, h / 2, 0], [s, i, s, s, s, s], "z", -1.35)
-    panel([w, h, t], [0, -h / 2, -d / 2], [0, h / 2, 0], [s, s, s, s, i, s], "x", -1.35)
-    panel([w, t, d], [0, h / 2, -d / 2], [0, 0, d / 2], [s, s, s, i, s, s], "x", -2.1)
-    const leaf = (sign: number) =>
-      panel(
-        [w / 2, h, t],
-        [(sign * w) / 2, 0, d / 2],
-        [(-sign * w) / 4, 0, 0],
-        [door, door, door, door, side, i],
-        "y",
-        sign * 2.25,
-        true,
-      )
-    leaf(-1)
-    leaf(1)
-    // image layers stacked at the far end
-    for (let k = 0; k < 4; k++) {
-      const layer = new THREE.Mesh(
-        new THREE.BoxGeometry(w * 0.5, 0.09, 1),
-        solidMaterial({ color: ["#2496ed", "#1b6fb4", "#5bb4f5", "#cfe8fb"][k] }),
-      )
-      ;(layer.material as THREE.ShaderMaterial).uniforms.uGlow.value = 0.2
-      layer.position.set(0, -h / 2 + 0.16 + k * 0.15, -d / 2 + 0.95)
-      this.rig.add(layer)
-    }
+    this.group.add(this.closed, this.edges)
   }
 
   /** `build` rises 0..1 as the container is assembled. */
   update(build: number, hover: number, outline: number) {
-    const open = this.doors > 0.004 || this.unpack > 0.004
-    this.closed.visible = !open && build > 0.001
-    this.rig.visible = open
+    this.closed.visible = build > 0.001
     for (const m of this.skin) {
       m.uniforms.uBuild.value = build
       m.uniforms.uGlow.value = hover
     }
     this.glow.uniforms.uOpacity.value = Math.max(outline, hover * 0.9)
-    this.edges.visible = !open && this.glow.uniforms.uOpacity.value > 0.01
-    if (!open) return
-    for (const wall of this.walls) {
-      wall.hinge.rotation[wall.axis] = wall.open * (wall.door ? this.doors : this.unpack)
-    }
+    this.edges.visible = this.glow.uniforms.uOpacity.value > 0.01
+  }
+
+  /** Corners of the printed area, clockwise from top left as the viewer sees it. */
+  printCorners(): THREE.Vector3[] {
+    this.group.updateMatrixWorld()
+    const y = PRINT.h / 2
+    const z = PRINT.w / 2
+    return [[y, z], [y, -z], [-y, -z], [-y, z]].map(([cy, cz]) =>
+      this.group.localToWorld(new THREE.Vector3(BOX.w / 2 + 0.02, cy, cz)),
+    )
   }
 }
 
-export function buildContainers(): Container[] {
-  const inside = interior()
-  return CARGO.map((_, i) => new Container(i, inside))
-}
+export const buildContainers = () => CARGO.map((_, i) => new Container(i))

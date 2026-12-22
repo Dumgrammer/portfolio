@@ -23,7 +23,6 @@ export default function Scene({
     <section
       id={id}
       data-stage={stage}
-      data-show={show.join(",")}
       className="relative"
       style={{ height: `${screens * 100}svh`, "--u": 0 } as CSSProperties}
     >
@@ -32,7 +31,7 @@ export default function Scene({
           align === "center" ? "items-center" : "items-start"
         }`}
       >
-        <div data-panel className="story-panel w-full">
+        <div data-panel data-show={show.join(",")} className="story-panel w-full">
           {children}
         </div>
       </div>

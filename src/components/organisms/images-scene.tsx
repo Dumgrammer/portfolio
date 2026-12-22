@@ -15,7 +15,7 @@ export default function ImagesScene() {
       <GlassPanel title="docker images" className="max-w-md">
         <h2 className="px-4 pt-3 font-display text-3xl text-white">On deck</h2>
         <p className="px-4 pb-2 text-sm text-[#b9cee2]">
-          Pick a container here or on the whale to step inside.
+          Pick a container here or on the whale to bring it over.
         </p>
         <ul className="pb-2 font-mono text-xs">
           {CARGO.map((cargo, i) => {

@@ -15,7 +15,7 @@ export default function MenuButton({
       aria-expanded={open}
       aria-label={open ? "Close menu" : "Open menu"}
       onClick={onToggle}
-      className={`flex h-9 w-9 items-center justify-center ${className}`}
+      className={`flex h-9 w-9 cursor-pointer items-center justify-center border border-[#2496ed]/40 text-[#e4f0fb] transition hover:bg-[#2496ed]/20 ${className}`}
     >
       <Icon name={open ? "close" : "menu"} />
     </button>

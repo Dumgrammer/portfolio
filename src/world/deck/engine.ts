@@ -1,13 +1,14 @@
 import * as THREE from "three"
 import { PROJECTS } from "@/data"
 import { LINKS } from "@/story/network"
+import { FOV, posterLayout, type Point } from "@/story/poster"
 import {
   EXPOSE_STAGE,
   FIRST_PROJECT,
   IMAGES_STAGE,
   NETWORK_STAGE,
 } from "@/story/stages"
-import { blendPose, CameraPath, LIFT, type Pose } from "@/world/deck/camera"
+import { blendPose, CameraPath, HELD, type Pose } from "@/world/deck/camera"
 import {
   BOX,
   buildContainers,
@@ -41,7 +42,7 @@ const window4 = (a: number, b: number, c: number, d: number, v: number) =>
 export class DeckEngine {
   private renderer: THREE.WebGLRenderer
   private scene = new THREE.Scene()
-  private camera = new THREE.PerspectiveCamera(35, 1, 0.2, 900)
+  private camera = new THREE.PerspectiveCamera(FOV, 1, 0.2, 900)
   private target = new THREE.WebGLRenderTarget(1, 1, {
     minFilter: THREE.NearestFilter,
     magFilter: THREE.NearestFilter,
@@ -50,7 +51,7 @@ export class DeckEngine {
   private screenCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   private backdrop = backdropMaterial()
   private post = screenMaterial()
-  private path = new CameraPath(1.6)
+  private path: CameraPath
 
   private whale = new THREE.Group()
   private containers: Container[] = buildContainers()
@@ -81,7 +82,11 @@ export class DeckEngine {
     private canvas: HTMLCanvasElement,
     night: boolean,
     private still: boolean,
+    private sideNav: boolean,
+    /** Where each poster is on screen, or null when it can't be seen. */
+    private onPoster: (index: number, corners: Point[] | null) => void,
   ) {
+    this.path = this.makePath()
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false })
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace
     this.renderer.autoClear = false
@@ -180,6 +185,18 @@ export class DeckEngine {
     return hit ? (hit.object.userData.container as number) : -1
   }
 
+  setSideNav(sideNav: boolean) {
+    this.sideNav = sideNav
+    this.resize()
+  }
+
+  private makePath() {
+    return new CameraPath(
+      window.innerWidth / window.innerHeight,
+      posterLayout(this.sideNav),
+    )
+  }
+
   resize() {
     const { innerWidth: w, innerHeight: h } = window
     const scale = w < 640 ? 2 : Math.max(2, Math.round(h / 430))
@@ -192,7 +209,7 @@ export class DeckEngine {
     this.target.setSize(rw, rh)
     this.post.uniforms.uSize.value.set(rw, rh)
     this.camera.aspect = w / h
-    this.path = new CameraPath(w / h)
+    this.path = this.makePath()
     if (this.still) this.frame(0)
   }
 
@@ -356,6 +373,7 @@ export class DeckEngine {
     })
 
     this.moveCamera(at, dt)
+    this.placePosters()
     this.render()
   }
 
@@ -369,26 +387,26 @@ export class DeckEngine {
       const build = at < 1.1 ? 1 - gone : at < 1.9 ? built : 1
 
       const u = i < PROJECTS.length ? at - FIRST_PROJECT - i : -9
-      const lift = window4(-0.16, 0.12, 0.84, 1.06, u)
-      const doors = window4(0.1, 0.26, 0.8, 0.9, u)
-      const unpack = window4(0.36, 0.58, 0.68, 0.8, u)
-      c.lift += (lift - c.lift) * ease
-      c.doors += (doors - c.doors) * ease
-      c.unpack += (unpack - c.unpack) * ease
+      const out = window4(-0.12, 0.2, 0.77, 0.98, u)
+      const turn = window4(0.04, 0.26, 0.74, 0.9, u)
+      c.out += (out - c.out) * ease
+      c.turn += (turn - c.turn) * ease
       this.hover[i] += ((i === this.hovered ? 1 : 0) - this.hover[i]) * ease
 
       const slot = SLOTS[i]
       const nudge = this.hover[i] * 0.45
       c.group.position.set(
         slot.x,
-        slot.y + bob * (1 - c.lift) + nudge + c.lift * LIFT,
-        slot.z,
+        slot.y + bob * (1 - c.out) + nudge + smooth(0.25, 1, c.out) * HELD.y,
+        // slides out like a drawer before it rises past its neighbours
+        slot.z + smooth(0, 0.35, c.out) * HELD.z,
       )
+      c.group.rotation.y = (-Math.PI / 2) * c.turn
       const network = window4(NETWORK_STAGE, NETWORK_STAGE + 0.15, EXPOSE_STAGE - 0.1, EXPOSE_STAGE, at)
       c.update(build, this.hover[i], Math.max(blueprint * 0.85, i < PROJECTS.length ? network * 0.7 : 0))
 
       const twin = this.reflections[i]
-      twin.visible = build > 0.5 && c.lift < 0.05
+      twin.visible = build > 0.5 && c.out < 0.02
       twin.position.y = c.group.position.y
     })
   }
@@ -414,15 +432,33 @@ export class DeckEngine {
     camera.lookAt(pose.x, pose.y, pose.z)
 
     const { width, height } = this.target
-    const tall = camera.aspect < 1
-    const dx = tall ? 0 : -pose.shift * width
-    const dy = tall ? pose.shift * height * 0.9 : 0
-    camera.setViewOffset(width, height, dx, dy, width, height)
+    camera.setViewOffset(
+      width, height, -pose.shift * width, pose.rise * height, width, height,
+    )
     camera.updateMatrixWorld()
     this.backdrop.uniforms.uEye.value.copy(camera.position)
     this.backdrop.uniforms.uInverse.value
       .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       .invert()
+  }
+
+  private placePosters() {
+    for (let i = 0; i < PROJECTS.length; i++) {
+      const c = this.containers[i]
+      if (c.turn < 0.02) {
+        this.onPoster(i, null)
+        continue
+      }
+      const points = c.printCorners().map((v) => v.project(this.camera))
+      const corners = points.map((v) => ({
+        x: ((v.x + 1) / 2) * window.innerWidth,
+        y: ((1 - v.y) / 2) * window.innerHeight,
+      }))
+      const [a, b, , d] = corners
+      const facing = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x)
+      const inFront = points.every((v) => v.z < 1)
+      this.onPoster(i, inFront && facing > 50 ? corners : null)
+    }
   }
 
   private render() {

@@ -17,9 +17,6 @@
   --green-text: #35664a;
   --yellow-text: #7a5716;
   --chunk-shadow: #22384a;
-  --sidebar: #f8f9f7;
-  --sidebar-border: #22384a;
-  --nav-hover: #e6ebec;
 }
 
 html.dark {
@@ -38,9 +35,6 @@ html.dark {
   --green-text: #92bfa3;
   --yellow-text: #ddb772;
   --chunk-shadow: #04080e;
-  --sidebar: #0f1926;
-  --sidebar-border: #293b4f;
-  --nav-hover: #1b2a3c;
 }
 
 @theme {
@@ -58,9 +52,6 @@ html.dark {
   --color-surface: var(--surface);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-nav-hover: var(--nav-hover);
   --color-g-blue: #2496ed;
   --color-g-red: #9a4a3c;
   --color-g-yellow: #d9a549;
@@ -262,6 +253,10 @@ html.dark .sky-text {
   border: 1px solid rgb(36 150 237 / 0.4);
   backdrop-filter: blur(10px);
 }
+[data-off],
+[data-off] * {
+  pointer-events: none;
+}
 .story-panel {
   transition: opacity 0.25s ease-out;
 }
@@ -269,7 +264,30 @@ html.dark .sky-text {
 @media (max-width: 639px) {
   .story-panel:has(.glass) {
     max-height: calc(100svh - 10rem);
-    overflow-y: auto;
+  }
+}
+.story-panel:has(.glass) {
+  overflow-y: auto;
+}
+/* How far down the page we are, drawn along the bottom of the navigation */
+.nav-progress {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  .nav-progress {
+    position: absolute;
+    display: block;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: #2496ed;
+    transform-origin: left;
+    animation: nav-progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes nav-progress {
+  from {
+    transform: scaleX(0);
   }
 }
 /* Closer layers slide away faster as the camera draws level */

@@ -1,15 +1,18 @@
+import type { CSSProperties } from "react"
 import GlassPanel from "@/components/atoms/glass-panel"
-import ArchitectureDiagram from "@/components/molecules/architecture-diagram"
-import Scene from "@/components/molecules/scene"
+import ProjectDetails from "@/components/molecules/project-details"
+import ProjectPoster from "@/components/molecules/project-poster"
 import type { Project } from "@/data"
-import { FIRST_PROJECT } from "@/story/stages"
-import { CARGO } from "@/world/cargo"
+import { usePosterLayout } from "@/story/poster"
+import { FIRST_PROJECT, STAGES } from "@/story/stages"
 
-const Label = ({ children }: { children: string }) => (
-  <h3 className="mb-1.5 font-mono text-xs text-[#8fbfe6]">{children}</h3>
-)
-
-/** Inside a running container: preview, architecture, stack, and links. */
+/**
+ * A project printed on the side of its container. DockerWorld keeps the poster
+ * glued to the moving steel; until the 3D scene is up it hangs in place.
+ *
+ * The pinned layer runs one screen past the section so that the poster stays
+ * put for the whole stage.
+ */
 export default function ProjectScene({
   project,
   index,
@@ -17,60 +20,50 @@ export default function ProjectScene({
   project: Project
   index: number
 }) {
-  const isSource = project.href.includes("github.com")
+  const { width, height, compact, x, y } = usePosterLayout()
+  const stage = FIRST_PROJECT + index
+  const { id, screens } = STAGES[stage]
+  const details = <ProjectDetails project={project} />
 
   return (
-    <Scene stage={FIRST_PROJECT + index} show={[0.24, 0.52]} align="center">
-      <GlassPanel
-        title={`${CARGO[index].tag} — running`}
-        className="mx-auto max-w-3xl"
+    <section
+      id={id}
+      data-stage={stage}
+      className="pointer-events-none relative"
+      style={{ height: `${screens * 100}svh`, "--u": 0 } as CSSProperties}
+    >
+      <div
+        className="absolute inset-x-0 top-0"
+        style={{ height: `${(screens + 1) * 100}svh` }}
       >
-        <div
-          className={`grid gap-4 p-4 sm:gap-6 sm:p-6 ${
-            project.preview ? "sm:grid-cols-[1fr_1.1fr]" : ""
-          }`}
-        >
-          {project.preview ? (
-            <img
-              src={project.preview}
-              alt={`${project.name} home page`}
-              width={800}
-              height={450}
-              loading="lazy"
-              className="h-32 w-full border border-[#2496ed]/40 object-cover object-top sm:h-full"
-            />
-          ) : null}
-          <div>
-            <h2 className="font-display text-4xl leading-none text-white">
-              {project.name}
-            </h2>
-            <p className="mt-1 font-mono text-xs text-[#8ccbfb]">{project.tag}</p>
-            <p className="mt-3 text-sm leading-relaxed text-[#cfe0f0]">
-              {project.blurb}
-            </p>
-            <a
-              href={project.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 inline-block bg-[#2496ed] px-4 py-2 font-mono text-sm font-bold text-[#04101f] transition hover:bg-[#58b1f5]"
+        <div className="sticky top-0 h-svh">
+          <div data-panel data-show="0.06,0.92" className="absolute inset-0">
+            <div
+              data-poster={index}
+              className="pointer-events-auto absolute left-0 top-0 origin-top-left"
+              style={{ width, height }}
+              data-rest={`${x - width / 2},${y - height / 2}`}
             >
-              {isSource ? "View on GitHub" : "Open live site"}
-            </a>
+              <ProjectPoster project={project}>
+                {compact ? null : <div className="mt-[1.4cqw]">{details}</div>}
+              </ProjectPoster>
+            </div>
           </div>
+          {compact ? (
+            <div
+              data-panel
+              data-show="0.22,0.7"
+              className="story-panel absolute inset-x-0 mx-auto max-w-2xl"
+              style={{
+                top: y + height / 2 + 28,
+                maxHeight: `calc(100svh - ${y + height / 2 + 28 + 72}px)`,
+              }}
+            >
+              <GlassPanel className="pointer-events-auto p-4">{details}</GlassPanel>
+            </div>
+          ) : null}
         </div>
-        <div className="grid gap-4 border-t border-[#2496ed]/30 p-4 sm:grid-cols-[1.4fr_1fr] sm:gap-6 sm:p-6">
-          <div>
-            <Label>Architecture</Label>
-            <ArchitectureDiagram paths={project.architecture} />
-          </div>
-          <div>
-            <Label>Layers</Label>
-            <p className="font-mono text-xs leading-relaxed text-[#e4f0fb]">
-              {project.stack.join(" · ")}
-            </p>
-          </div>
-        </div>
-      </GlassPanel>
-    </Scene>
+      </div>
+    </section>
   )
 }

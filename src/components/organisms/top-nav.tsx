@@ -2,94 +2,92 @@ import { useEffect, useState } from "react"
 import { Link, useLocation } from "react-router-dom"
 import LayoutToggle from "@/components/molecules/layout-toggle"
 import MenuButton from "@/components/molecules/menu-button"
+import NavItem from "@/components/molecules/nav-item"
 import SiteMark from "@/components/molecules/site-mark"
+import TalkLink from "@/components/molecules/talk-link"
 import ThemeToggle from "@/components/molecules/theme-toggle"
 import { PORTS } from "@/data"
 
-export default function TopNav() {
+/** Glass bar across the top, with a drop-down menu on smaller screens. */
+export default function TopNav({ className = "" }: { className?: string }) {
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
-  const links = PORTS.slice(1, -1)
+  const close = () => setOpen(false)
+
+  useEffect(close, [pathname])
 
   useEffect(() => {
-    setOpen(false)
-  }, [pathname])
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close()
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [open])
 
   return (
-    <>
-      <header className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
-        <nav className="relative z-50 flex w-full max-w-5xl items-center justify-between gap-2 px-box bg-surface p-1.5 pl-4">
-          <Link to="/" className="shrink-0 font-display text-lg font-extrabold">
-            <SiteMark />
-          </Link>
-          <ul className="hidden items-center gap-0.5 xl:flex">
-            {links.map((item) => {
-              const active = pathname === item.path
-              return (
-                <li key={item.path}>
-                  <Link
-                    to={item.path}
-                    aria-current={active ? "page" : undefined}
-                    className={`px-3 py-1.5 text-sm font-medium transition ${
-                      active ? "bg-ink text-paper" : "hover:bg-paper"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-          <div className="flex items-center gap-1.5">
-            <div className="hidden w-[7rem] sm:block">
-              <ThemeToggle />
-            </div>
-            <div className="hidden w-[5rem] sm:block">
-              <LayoutToggle />
-            </div>
-            <Link
-              to="/contact"
-              className="hidden px-chip bg-g-yellow px-4 py-1.5 text-sm font-semibold text-[#0f0f0f] transition hover:-translate-y-0.5 sm:inline-flex"
-            >
-              Let&apos;s talk
+    <div className={className}>
+      {open ? (
+        <div
+          aria-hidden="true"
+          onClick={close}
+          className="fixed inset-0 z-40 bg-[#04101f]/60 xl:hidden"
+        />
+      ) : null}
+      <header className="fixed inset-x-0 top-3 z-50 px-3 sm:top-4 sm:px-5">
+        <nav aria-label="Main" className="glass relative mx-auto max-w-6xl">
+          <div className="flex h-14 items-center justify-between gap-3 pl-4 pr-2.5">
+            <Link to="/" className="shrink-0">
+              <SiteMark />
             </Link>
-            <MenuButton
-              open={open}
-              onToggle={() => setOpen((v) => !v)}
-              className="px-chip xl:hidden"
-            />
+            <ul className="hidden items-center gap-1 xl:flex">
+              {PORTS.slice(1, -1).map((port) => (
+                <li key={port.path}>
+                  <NavItem
+                    variant="bar"
+                    to={port.path}
+                    label={port.label}
+                    active={pathname === port.path}
+                  />
+                </li>
+              ))}
+            </ul>
+            <div className="flex items-center gap-2">
+              <div className="hidden w-[6.5rem] sm:block">
+                <ThemeToggle />
+              </div>
+              <div className="hidden lg:block">
+                <LayoutToggle />
+              </div>
+              <TalkLink className="hidden sm:inline-flex" />
+              <MenuButton
+                open={open}
+                onToggle={() => setOpen((v) => !v)}
+                className="xl:hidden"
+              />
+            </div>
           </div>
+          <span aria-hidden="true" className="nav-progress" />
+          {open ? (
+            <div className="border-t border-[#2496ed]/30 p-2 xl:hidden">
+              <ul>
+                {PORTS.map((port) => (
+                  <li key={port.path}>
+                    <NavItem
+                      to={port.path}
+                      label={port.label}
+                      active={pathname === port.path}
+                      onNavigate={close}
+                    />
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-2 grid grid-cols-2 gap-2 border-t border-[#2496ed]/30 pt-2 sm:hidden">
+                <ThemeToggle />
+                <TalkLink onNavigate={close} className="flex" />
+              </div>
+            </div>
+          ) : null}
         </nav>
       </header>
-
-      {open && (
-        <div className="fixed inset-0 z-40 bg-paper/95 px-4 pb-8 pt-24 backdrop-blur xl:hidden">
-          <ul className="mx-auto flex max-w-md flex-col gap-1">
-            {links.map((item) => (
-              <li key={item.path}>
-                <Link
-                  to={item.path}
-                  onClick={() => setOpen(false)}
-                  className="block px-4 py-3 text-lg font-medium hover:bg-surface"
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <div className="mx-auto mt-6 flex max-w-md flex-col gap-3 sm:hidden">
-            <ThemeToggle />
-            <LayoutToggle />
-            <Link
-              to="/contact"
-              onClick={() => setOpen(false)}
-              className="px-chip bg-g-yellow px-4 py-2.5 text-center text-sm font-semibold text-[#0f0f0f]"
-            >
-              Let&apos;s talk
-            </Link>
-          </div>
-        </div>
-      )}
-    </>
+    </div>
   )
 }

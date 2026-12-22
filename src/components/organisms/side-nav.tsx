@@ -1,60 +1,51 @@
-import { useEffect, useState } from "react"
 import { Link, useLocation } from "react-router-dom"
-import MenuButton from "@/components/molecules/menu-button"
+import LayoutToggle from "@/components/molecules/layout-toggle"
+import NavItem from "@/components/molecules/nav-item"
 import SiteMark from "@/components/molecules/site-mark"
+import TalkLink from "@/components/molecules/talk-link"
 import ThemeToggle from "@/components/molecules/theme-toggle"
-import Sidebar from "@/components/organisms/sidebar"
+import TopNav from "@/components/organisms/top-nav"
+import { CONTACT, PORTS } from "@/data"
 
+/** Glass panel down the left. Smaller screens get the top bar instead. */
 export default function SideNav() {
-  const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
-
-  useEffect(() => {
-    setOpen(false)
-  }, [pathname])
-
-  useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : ""
-    return () => {
-      document.body.style.overflow = ""
-    }
-  }, [open])
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-56 border-r border-sidebar-border bg-sidebar/95 px-4 py-6 backdrop-blur lg:flex lg:flex-col">
-        <Sidebar />
-      </aside>
-
-      <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between border-b border-sidebar-border bg-sidebar/90 px-4 py-3 backdrop-blur lg:hidden">
-        <Link to="/" className="font-display text-xl font-bold">
+      <TopNav className="lg:hidden" />
+      <aside className="glass fixed inset-y-4 left-4 z-40 hidden w-52 flex-col lg:flex">
+        <Link to="/" className="border-b border-[#2496ed]/30 px-4 py-4">
           <SiteMark />
         </Link>
-        <div className="flex items-center gap-2">
-          <div className="w-28">
+        <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto p-2">
+          <ul className="space-y-0.5">
+            {PORTS.slice(0, -1).map((port) => (
+              <li key={port.path}>
+                <NavItem
+                  to={port.path}
+                  label={port.label}
+                  active={pathname === port.path}
+                />
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="space-y-2 border-t border-[#2496ed]/30 p-2.5">
+          <a
+            href={CONTACT.cv}
+            download={CONTACT.cvFile}
+            className="block px-1 py-1 font-mono text-xs text-[#9fc4e6] transition hover:text-white"
+          >
+            Download CV
+          </a>
+          <div className="flex gap-2">
             <ThemeToggle />
+            <LayoutToggle />
           </div>
-          <MenuButton
-              open={open}
-              onToggle={() => setOpen((v) => !v)}
-              className="border border-sidebar-border text-ink"
-            />
+          <TalkLink className="flex" />
         </div>
-      </header>
-
-      {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <button
-            type="button"
-            aria-label="Close menu overlay"
-            className="absolute inset-0 bg-ink/40"
-            onClick={() => setOpen(false)}
-          />
-          <aside className="absolute inset-y-0 left-0 flex w-[min(18rem,88vw)] flex-col border-r border-sidebar-border bg-sidebar px-4 py-6 pt-16 shadow-xl">
-            <Sidebar onNavigate={() => setOpen(false)} />
-          </aside>
-        </div>
-      )}
+      </aside>
     </>
   )
 }
