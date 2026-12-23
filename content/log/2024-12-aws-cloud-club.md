@@ -4,6 +4,7 @@ date: 2024-12
 kind: milestone
 tags: [AWS, Cloud, Community]
 place: Remote
+doodle: cloud
 summary: Started learning the cloud hands-on, with mentors and a club behind me.
 ---
 

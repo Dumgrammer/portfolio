@@ -20,6 +20,6 @@ export const spotName = (id: string) => SPOTS.find((s) => s.id === id)?.name
 export const WIDTH = 1600
 export const HEIGHT = 1000
 
-/** Where things are in the picture, from `pier/art/scene.py`, which measures them in percent. */
+/** Where things are in the picture, from `art/pier.py`, which measures them in percent. */
 export const pointsOf = (thing: keyof typeof outlines): [number, number][] =>
   outlines[thing].map(([x, y]) => [(x * WIDTH) / 100, (y * HEIGHT) / 100])

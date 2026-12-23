@@ -3,6 +3,7 @@ title: Started as a Software Developer at Career Team
 date: 2026-10
 kind: milestone
 tags: [Career Edge, NestJS, Next.js, AWS]
+doodle: lighthouse
 summary: My first role as a full-time developer, building Career Edge.
 ---
 

@@ -3,6 +3,7 @@ title: My portfolio became a harbor
 date: 2026-12-23
 kind: shipped
 tags: [Three.js, React, Portfolio]
+doodle: whale
 summary: The whole site is now one voyage through a voxel harbor, built from cubes.
 ---
 

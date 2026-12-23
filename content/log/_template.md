@@ -11,6 +11,9 @@ tags: [AWS, Talk]
 place: Manila
 # One line for the list. Leave it out to use the first paragraph.
 summary: What happened, in a sentence.
+# With no photos, a drawing fills the page: whale, cloud, lighthouse, anchor,
+# pencil, or container. Leave it out to get the usual one for the kind.
+doodle: anchor
 # Pictures go in public/log/ and are listed like this, without public/.
 photos:
   - log/example-1.jpg

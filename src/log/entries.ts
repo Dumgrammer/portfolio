@@ -26,6 +26,8 @@ export type LogEntry = {
   tags: string[]
   place: string
   photos: string[]
+  /** A drawing for the page when there are no photos; see `doodle.tsx`. */
+  doodle: string
   summary: string
   body: string
   /** Dated after today: shown as on the horizon. */
@@ -115,6 +117,7 @@ function read(path: string, raw: string): LogEntry | null {
     tags: many(fields.tags),
     place: text(fields.place),
     photos: many(fields.photos).map((p) => (/^https?:/.test(p) ? p : asset(p))),
+    doodle: text(fields.doodle),
     summary: text(fields.summary) || firstParagraph(body),
     body,
     upcoming,

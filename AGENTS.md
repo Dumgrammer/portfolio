@@ -17,6 +17,7 @@ The main site is the 3D harbor in `3d/`. The 2D ocean in `src/` is kept at `/2d`
 
 - `index.html` - Vite HTML shell of the main site, loading `3d/src/main.tsx`
 - `2d/index.html` - Vite HTML shell of the 2D ocean, loading `src/main.tsx`
+- `art/` - Blender scripts that paint the pictures for the pier and the captain's log
 - `pier/index.html` and `pier/src/` - The pier: a third version of the site, as a warm painting of Docker's whale (see The Pier)
 - `3d/src/` - The 3D harbor (see The 3D Harbor)
 - `src/data.ts` - All portfolio content (projects, experience, stack, certs, photos, contact links), for both sites
@@ -74,16 +75,18 @@ The main site: the portfolio as a voxel harbor. It is built together with the 2D
 - Change the camera: edit the keys in `3d/src/world/camera.ts`. Positions are measured in stages; `sailed` is how far along the harbor the whale is.
 - Change models: everything is built from cubes with `Voxels` (`3d/src/world/voxels.ts`). The whale, containers, crates, and badges are in `fleet.ts`; cranes, lighthouses, and other surroundings are in `scenery.ts`.
 - Keep it dark and calm. Surroundings fade towards the color of the air (`keep` in `voxelMaterial`), and only cubes colored `LAMP` shine at night. `#2496ed` is the one strong accent.
-- The captain's log is the journal and calendar at `/log`, with a page per entry at `/log/<name>`. Each entry is a Markdown file in `content/log/` (copy `_template.md`); `src/log/entries.ts` reads them and `src/log/markdown.ts` renders the text. A date still ahead puts an entry on the horizon. Its pages are in `3d/src/pages/` (`logbook.tsx`, `log-entry.tsx`) and are the only addresses outside the harbor's journey; `scripts/pages.mjs` writes a file for every entry on its own. Both rails end in a brass link to it.
+- The captain's log is the journal and calendar at `/log`: a notebook lying open on a desk, with a spread per entry at `/log/<name>`. Each entry is a Markdown file in `content/log/` (copy `_template.md`); `src/log/entries.ts` reads them and `src/log/markdown.ts` renders the text. A date still ahead puts an entry on the horizon. `3d/src/pages/logbook.tsx` binds the pages (calendar and contents first, then entries from oldest to newest), and `notebook.tsx` turns them. Keep it a notebook: handwriting sits on the ruled lines, so spacing goes in steps of `--line`; pictures are taped in, and an entry without any gets an ink drawing from `doodle.tsx`. It is the only address outside the harbor's journey; `scripts/pages.mjs` writes a file for every entry on its own. Both rails end in a brass link to it.
 - `public/harbor-day.png` and `public/harbor-night.png` are stills of the first view, shown while the scene loads and when WebGL is missing. Retake them if that view changes.
 
 ## The Pier
 
 The site at `/pier` is one warm, softly painted picture: Docker's whale moored at a wooden pier, with a labeled container on its back for each section. The lantern switches day and night, and the signpost leads to the other two versions. It is a harbor scene, not a room; keep Docker the subject.
 
-- The picture is modeled and rendered in Blender by `pier/art/scene.py`, never drawn by hand in SVG. Its header says how to run it (Blender 5.3, with the Saira Stencil One font from Google Fonts). Run it once as is and once with `--night`, at `--scale 100`, then copy `day.webp` and `night.webp` to `public/pier/` and `spots.json` to `pier/src/outlines.json`. Always redo both pictures together, or they no longer line up.
+- The picture is modeled and rendered in Blender by `art/pier.py`, never drawn by hand in SVG. Its header says how to run it (Blender 5.3, with the Saira Stencil One font from Google Fonts). Run it once as is and once with `--night`, at `--scale 100`, then copy `day.webp` and `night.webp` to `public/pier/` and `spots.json` to `pier/src/outlines.json`. Always redo both pictures together, or they no longer line up.
+- `art/kit.py` holds what the pictures share: paint, shapes, props, and the finish. `art/logbook.py` paints the desk under the captain's log (`log-day.webp` and `log-night.webp`, which go to `public/log/desk-day.webp` and `desk-night.webp`).
+- The whale is the one from the 3D harbor, cube for cube: `voxel_whale` in `art/kit.py` uses the numbers in `3d/src/world/fleet.ts`. Never give it a face or smooth it out.
 - `pier-scene.tsx` shows the pictures and lays what can be picked over them, using the outlines from the render. By night, a container that is pointed at shows its daytime picture, so it lights up.
-- `spots.ts` lists the sections and `spot-panel.tsx` is the sheet that opens for each. A new section needs a `container` in `scene.py`, an entry in `SPOTS`, a body in `BODIES`, and its name in `PIER` in `scripts/pages.mjs`.
+- `spots.ts` lists the sections and `spot-panel.tsx` is the sheet that opens for each. A new section needs a `container` in `art/pier.py`, an entry in `SPOTS`, a body in `BODIES`, and its name in `PIER` in `scripts/pages.mjs`.
 - Keep the palette: cream air, honey wood, sage water, muted container paints, thin brown ink lines. Tall screens pan the picture sideways and list the sections below it.
 - `/desk`, its first address, is forwarded in `3d/src/moved.ts`.
 

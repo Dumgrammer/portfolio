@@ -6,8 +6,8 @@ import PierScene from "../organisms/pier-scene"
 import SpotPanel from "../organisms/spot-panel"
 import { SPOTS, spotName, type SpotId } from "../../spots"
 
-/** Where the whale's face and most of its cargo are, so phones open looking at them. */
-const CARGO_AT = 0.61
+/** Where the cargo is across the picture, so phones open looking at it. */
+const CARGO_AT = 0.57
 
 /**
  * The painting fills the screen; on tall screens it is wider than the screen

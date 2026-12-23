@@ -26,3 +26,5 @@ logs/
 # beside it.
 /.plugins/
 /.opencode-skills/
+
+__pycache__/
