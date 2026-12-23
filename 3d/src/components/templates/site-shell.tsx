@@ -3,7 +3,7 @@ import HarborConsole from "~/components/organisms/harbor-console"
 import HarborPager from "~/components/organisms/harbor-pager"
 import HarborRail from "~/components/organisms/harbor-rail"
 import HarborWorld from "~/components/organisms/harbor-world"
-import SkyOrb from "~/components/molecules/sky-orb"
+import SkyOrb from "@/components/molecules/sky-orb"
 import PictureViewer from "~/components/organisms/picture-viewer"
 import { STAGES, STOPS } from "~/story/stages"
 

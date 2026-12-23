@@ -72,6 +72,8 @@ export class ProfileWorld {
   private props!: PropBox
   private landmarks = new Map<number, LandmarkSprite>()
   private view = new WaterView()
+  /** Where the sun or moon was drawn last, in canvas pixels. */
+  orb = { x: 0, y: 0, r: 0 }
 
   constructor(private coast: Coast) {}
 
@@ -181,6 +183,7 @@ export class ProfileWorld {
       hz - this.h * (p.night ? 0.36 : 0.17) * (f.tall && f.pose.rise > 0.5 ? 0.6 : 1) + f.tip * 4,
     )
     const r = p.night ? 9 : 11
+    this.orb = { x: ox, y: oy, r }
     for (const [grow, alpha] of [
       [16, 0.07],
       [9, 0.11],

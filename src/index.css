@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Jersey+10&display=swap');
 @import 'tailwindcss' source('.');
+@import './nav.css';
 
 :root {
   --ink: #14222f;
@@ -332,11 +333,6 @@ main {
   --gutter: max(1.25rem, calc((100vw - 72rem) / 2 + 1.25rem));
   --room: calc(100svh - 11.75rem);
   pointer-events: none;
-}
-@media (min-width: 64rem) {
-  main[data-layout='side'] {
-    --gutter: 16.5rem;
-  }
 }
 .slot {
   position: absolute;

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react"
-import PixelIcon from "~/components/atoms/pixel-icon"
+import PixelIcon from "@/components/atoms/pixel-icon"
 import { useTheme } from "@/theme"
-import type { Orb } from "~/world/engine"
+
+/** Where the sun or moon is on screen, in CSS pixels, and whether it is in view. */
+export type Orb = { x: number; y: number; radius: number; ahead: boolean }
 
 /** Gap kept from the edge of the screen while the orb is out of sight. */
 const EDGE = 30
@@ -9,7 +11,7 @@ const EDGE = 30
 const HINTED = "harbor-orb-hint"
 
 /**
- * The sun by day and the moon by night, painted in the sky by the 3D harbor.
+ * The sun by day and the moon by night, painted in the sky of either site.
  * This button sits right over it; touching it turns day to night, spreading
  * out from the sun or moon itself. While the sky has it out of view, it waits
  * at the edge of the screen on its side.

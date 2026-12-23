@@ -37,7 +37,7 @@ Components follow atomic design. Each layer may import only from itself and the 
 
 1. `atoms/` - Single-purpose elements and pixel sprites (`Dot`, `Chip`, `Float`, `ProjectArt`)
 2. `molecules/` - Small groups of atoms (`PageHeader`, `ProjectPoster`, `PhotoCard`)
-3. `organisms/` - Page regions (`OceanWorld`, `TopNav`, `DockPager`, `ProjectsScene`)
+3. `organisms/` - Page regions (`OceanWorld`, `VoyageRail`, `DockPager`, `ProjectsScene`)
 4. `templates/` - Page layouts without content (`SiteShell`)
 
 ## The 2D Ocean
@@ -54,6 +54,7 @@ The site at `/2d` is one long voyage. Scrolling, or Next and Back, sails the wha
 - `view.ts` turns the map: `spot` puts a point of the world on the screen and `place` draws a sprite there. Sprites in `props.ts` and `landmarks.ts` are top-down, drawn with x along the route and y out to sea. The side-on world in `profile/` has its own view, props, and landmarks for the same places; a new kind of prop or landmark needs a drawing in both.
 - Coasts are laid out in `coast.ts` from the sprites in `props.ts`, and `drawLand` paints the beach and fields; each port's landmark (lighthouse, city, terminal, and so on) stands on the shore just ahead of it and is in `landmarks.ts`. The crane and the tech stack are in `yard.ts`, certification badges in `badges.ts`, and the cables between containers in `cables.ts`.
 - Panels and the scene point things out to each other through `signals.ts`.
+- The navigation works as on the 3D harbor: a rail of square dots (`voyage-rail.tsx`), one per beat in `BEATS`, gathered by port, and the sun or moon to switch day and night. `engine.orb()` says where the side-on sky draws it; under way the button waits at the screen edge.
 - With reduced motion there are only stops and cuts between them (`restingMoment`).
 - Keep the look: night palette by default, muted paints, `px-box`, `px-chip` and `px-btn` frames, Jersey 10 headings straight on the sky.
 - A new port needs an entry in `PORTS` and `PLANS`, a scene, and its name in `scripts/pages.mjs`.
@@ -68,6 +69,7 @@ The main site: the portfolio as a voxel harbor. It is built together with the 2D
 - A new address needs its name in `scripts/pages.mjs`.
 - The navigation is the mooring rail (`harbor-rail.tsx`): one square dot per stage, gathered by stop, down the right edge (along the top on phones). It follows `STAGES`, so a new section gets its dot on its own.
 - Day and night switch by touching the sun or moon. The sky shader paints it; `ORB` in `engine.ts` must match where `sky` in `shaders.ts` draws it, and `sky-orb.tsx` keeps a button over it, or at the screen edge while it is out of view.
+- Both sites share this navigation: `rail-stop.tsx` and `sky-orb.tsx` are in `src/components/molecules`, and their styles in `src/nav.css`, which each site's `index.css` imports.
 - Change the camera: edit the keys in `3d/src/world/camera.ts`. Positions are measured in stages; `sailed` is how far along the harbor the whale is.
 - Change models: everything is built from cubes with `Voxels` (`3d/src/world/voxels.ts`). The whale, containers, crates, and badges are in `fleet.ts`; cranes, lighthouses, and other surroundings are in `scenery.ts`.
 - Keep it dark and calm. Surroundings fade towards the color of the air (`keep` in `voxelMaterial`), and only cubes colored `LAMP` shine at night. `#2496ed` is the one strong accent.

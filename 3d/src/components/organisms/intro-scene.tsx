@@ -1,6 +1,5 @@
 import type { CSSProperties, ReactNode } from "react"
 import { Link } from "react-router-dom"
-import Dot from "~/components/atoms/dot"
 import Panel from "~/components/molecules/panel"
 import Scene from "~/components/molecules/scene"
 import { ABOUT, CONTACT } from "@/data"
@@ -19,14 +18,8 @@ export default function IntroScene() {
   return (
     <Scene stage={0}>
       <Panel show={[-1, 0.3]} className="max-w-xl lg:-mt-20">
-        <Drift depth={260}>
-          <p className="tall-only inline-flex items-center gap-2 bg-hull px-3 py-1.5 font-mono text-xs text-foam">
-            <Dot accent="green" className="animate-pulse" />
-            Open to new roles
-          </p>
-        </Drift>
         <Drift depth={720}>
-          <h1 className="sky-text mt-4 font-display text-6xl leading-none lg:text-8xl">
+          <h1 className="sky-text font-display text-6xl leading-none lg:text-8xl">
             Karl Lacap
           </h1>
         </Drift>

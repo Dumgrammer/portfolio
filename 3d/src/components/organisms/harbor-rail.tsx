@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react"
-import RailStop from "~/components/molecules/rail-stop"
+import RailStop from "@/components/molecules/rail-stop"
 import { STAGES } from "~/story/stages"
 import { position } from "~/story/travel"
 

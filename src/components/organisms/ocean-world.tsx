@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom"
 import CrateLabel from "@/components/molecules/crate-label"
+import { placeOrb } from "@/components/molecules/sky-orb"
 import { CERT_PICTURES, CERTS } from "@/data"
 import { prefersReducedMotion } from "@/motion"
 import { PORTS } from "@/ports"
@@ -26,7 +27,7 @@ import { TOOLS, Yard } from "@/world/yard"
 
 /** Anything here handles its own pointer events. */
 const CONTROLS =
-  "a, button, input, textarea, label, header, aside, dialog, .px-box, [data-poster]"
+  "a, button, input, textarea, label, nav, aside, dialog, .px-box, [data-poster]"
 /** The address is updated once the page has been still this long. */
 const SETTLE_MS = 300
 
@@ -66,6 +67,7 @@ export default function OceanWorld() {
     const onFrame = (moment: Moment) => {
       floats.place(moment, still, (index) => world.crateBox(index))
       report({ here: beatAt(moment.at), layers: Yard.landed(moment.at) })
+      placeOrb(world.orb())
     }
     const world = new OceanEngine(
       canvas.current!,

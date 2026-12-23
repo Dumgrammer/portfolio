@@ -21,6 +21,7 @@ import {
   wrap,
   type Ctx,
 } from "@/world/pixels"
+import type { Orb } from "@/components/molecules/sky-orb"
 import { ProfileWorld, type Frame } from "@/world/profile/world"
 import { PropBox } from "@/world/props"
 import {
@@ -122,6 +123,7 @@ export class OceanEngine {
   /** The world side-on, as it is seen in port, and a layer to fade it on. */
   private profile = new ProfileWorld(this.coast)
   private side!: HTMLCanvasElement
+  private orbSeen = true
   private sideCtx!: Ctx
 
   private moment: Moment
@@ -198,6 +200,13 @@ export class OceanEngine {
     this.palette = night ? NIGHT : DAY
     this.build()
     this.draw(this.last)
+  }
+
+  /** Where the sun or moon is on screen; under way the sky is out of view. */
+  orb(): Orb {
+    const { x, y, r } = this.profile.orb
+    const s = this.scale
+    return { x: x * s, y: y * s, radius: (r + 4) * s, ahead: this.orbSeen }
   }
 
   resize() {
@@ -497,6 +506,7 @@ export class OceanEngine {
         ctx.globalAlpha = 1
       }
     }
+    this.orbSeen = sideOn > 0.5
     this.drawShip(now)
     if (!turn) this.drawExtras(now, at, content)
     if (sideOn > 0) this.profile.drawFront(ctx, frame, ahead, sideOn)

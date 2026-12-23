@@ -5,9 +5,8 @@ import { useJourney } from "@/story/journey"
 
 /**
  * Dock status in the corner. Opens into a terminal that really works.
- * `beside` keeps it clear of the side navigation.
  */
-export default function DockConsole({ beside }: { beside: boolean }) {
+export default function DockConsole() {
   const { here, sailing } = useJourney()
   const [open, setOpen] = useState(false)
   const port = PORTS[here.port]
@@ -22,9 +21,7 @@ export default function DockConsole({ beside }: { beside: boolean }) {
   return (
     <aside
       aria-label="Dock console"
-      className={`fixed bottom-4 left-4 z-40 flex max-w-[calc(100vw-2rem)] flex-col items-start gap-4 ${
-        beside ? "lg:left-60" : ""
-      }`}
+      className="fixed bottom-4 left-4 z-40 flex max-w-[calc(100vw-2rem)] flex-col items-start gap-4"
     >
       {open ? (
         <div className="w-[34rem] max-w-full">
