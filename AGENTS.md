@@ -44,14 +44,14 @@ Components follow atomic design. Each layer may import only from itself and the 
 
 The site at `/2d` is one long voyage. Scrolling, or Next and Back, sails the whale from port to port; the content floats in one piece at a time and drifts off again. Positions are measured in screens of scrolling.
 
-- **A bird's-eye map.** The world is seen straight from above: no sky, no horizon, nothing drawn side-on. Everything is flat pixels on a 2D canvas or plain CSS. Nothing in `src/` may import Three.js or `3d/`.
+- **Side-on in port, a bird's-eye map under way.** While the whale lies side-on in port, so does the world around it: sky, horizon, and scenery in perspective (`profile/`). Once the bow swings ahead, the world is a map seen straight from above, and the two fade into each other during the turn. Everything is flat pixels on a 2D canvas or plain CSS. Nothing in `src/` may import Three.js or `3d/`.
 - **The world really moves.** Everything on the shore or the water has a position (`along` the route, to one `side`) and is drawn where `view.ts` says. Never move scenery on its own; place it in the world and let the ship sail past.
 - **Keep it slow.** Trips are meant to be savored: `LEG_MS` and friends in `journey.ts`, `cruise` in `course.ts`.
 - Stops are the beats in `PLANS` in `route.ts`. To add one, add a beat there and a `Float` for it in the port's scene. Show one thing per beat rather than everything at once.
 - `floats.ts` moves content the way the world moves: sideways in port, down from ahead under way. Posters start as the container on the ship and grow as they come over.
 - Links to another port cross through fog, so the ship never sails backwards or races past what is between.
-- In port the whale is the flat side view in `ship.ts`, the one thing not seen from above. Leave its look alone. Under way the bow swings ahead and the map turns with it (bow up, coast on the left); `turn.ts` draws that turn once, as a strip of sprites traced from the same outline.
-- `view.ts` turns the map: `spot` puts a point of the world on the screen and `place` draws a sprite there. Sprites in `props.ts` and `landmarks.ts` are top-down, drawn with x along the route and y out to sea.
+- In port the whale is the flat side view in `ship.ts`. Leave its look alone. Under way the bow swings ahead and the map turns with it (bow up, coast on the left); `turn.ts` draws that turn once, as a strip of sprites traced from the same outline.
+- `view.ts` turns the map: `spot` puts a point of the world on the screen and `place` draws a sprite there. Sprites in `props.ts` and `landmarks.ts` are top-down, drawn with x along the route and y out to sea. The side-on world in `profile/` has its own view, props, and landmarks for the same places; a new kind of prop or landmark needs a drawing in both.
 - Coasts are laid out in `coast.ts` from the sprites in `props.ts`, and `drawLand` paints the beach and fields; each port's landmark (lighthouse, city, terminal, and so on) stands on the shore just ahead of it and is in `landmarks.ts`. The crane and the tech stack are in `yard.ts`, certification badges in `badges.ts`, and the cables between containers in `cables.ts`.
 - Panels and the scene point things out to each other through `signals.ts`.
 - With reduced motion there are only stops and cuts between them (`restingMoment`).

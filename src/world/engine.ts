@@ -21,6 +21,7 @@ import {
   wrap,
   type Ctx,
 } from "@/world/pixels"
+import { ProfileWorld, type Frame } from "@/world/profile/world"
 import { PropBox } from "@/world/props"
 import {
   BLOWHOLE,
@@ -118,6 +119,10 @@ export class OceanEngine {
   private badges!: Badges
   private coast = new Coast()
   private view = new WaterView()
+  /** The world side-on, as it is seen in port, and a layer to fade it on. */
+  private profile = new ProfileWorld(this.coast)
+  private side!: HTMLCanvasElement
+  private sideCtx!: Ctx
 
   private moment: Moment
   private pose: Pose
@@ -330,6 +335,8 @@ export class OceanEngine {
     this.yard = new Yard(p)
     this.yard.layOut(this.w, this.h, this.tall())
     this.landmarks.clear()
+    this.profile.build(this.w, this.h, p, this.tall())
+    ;[this.side, this.sideCtx] = makeCanvas(this.w, this.h)
     this.aim()
   }
 
@@ -457,15 +464,49 @@ export class OceanEngine {
     this.aim()
     this.coast.update(this.course, sailed)
 
-    this.drawWater(now)
-    this.coast.drawLand(ctx, view, palette, w, h, this.course, t)
-    LANDMARKS.forEach((along, port) => this.drawLandmark(t, port, along - sailed))
-    for (const thing of this.coast.things(this.course)) this.drawThing(now, thing)
-    for (const drum of DRUMS) this.drawThing(now, { ...drum, along: drum.along + ANCHORAGE - sailed })
+    const things = [
+      ...this.coast.things(this.course),
+      ...DRUMS.map((drum) => ({ ...drum, along: drum.along + ANCHORAGE - sailed })),
+    ]
+    // side-on in port, from above under way, fading over while the ship turns
+    const sideOn = 1 - smooth(0.12, 0.5, turn)
+    const frame: Frame = {
+      t,
+      pose: this.pose,
+      course: this.course,
+      lean: this.lean,
+      tip: this.tip,
+      tall: this.tall(),
+      ripples: this.ripples,
+      things,
+    }
+    let ahead: Placed[] = []
+    if (sideOn < 1) {
+      this.drawWater(now)
+      this.coast.drawLand(ctx, view, palette, w, h, this.course, t)
+      LANDMARKS.forEach((along, port) => this.drawLandmark(t, port, along - sailed))
+      for (const thing of things) this.drawThing(now, thing)
+    }
+    if (sideOn > 0) {
+      this.profile.aim(frame, view.x, view.y)
+      const layer = sideOn < 1 ? this.sideCtx : ctx
+      ahead = this.profile.drawBack(layer, frame)
+      if (sideOn < 1) {
+        ctx.globalAlpha = sideOn
+        ctx.drawImage(this.side, 0, 0)
+        ctx.globalAlpha = 1
+      }
+    }
     this.drawShip(now)
     if (!turn) this.drawExtras(now, at, content)
-    this.drawClouds(t)
-    this.drawBirds(t)
+    if (sideOn > 0) this.profile.drawFront(ctx, frame, ahead, sideOn)
+    if (sideOn < 1) {
+      ctx.globalAlpha = 1 - sideOn
+      this.drawClouds(t, 1 - sideOn)
+      ctx.globalAlpha = 1 - sideOn
+      this.drawBirds(t)
+      ctx.globalAlpha = 1
+    }
 
     const shift = this.yardShift()
     if (shift !== null) this.yard.draw(ctx, at, shift, this.hovered.tool)
@@ -554,14 +595,14 @@ export class OceanEngine {
   }
 
   /** Shadows of clouds by day, and pale wisps of them by night. */
-  private drawClouds(t: number) {
+  private drawClouds(t: number, fade: number) {
     const { ctx, view, w, h, palette: p } = this
     const pattern = ctx.createPattern(this.clouds, "repeat")
     if (!pattern) return
     const drift = wrap(this.course * view.scale * 0.6 + t * 2.5, CLOUD_TILE)
     pattern.setTransform(new DOMMatrix([view.cos, -view.sin, view.sin, view.cos, view.x - drift * view.cos, view.y + drift * view.sin]))
     // by night they are paler than the sea, so they read as mist, not shadow
-    ctx.globalAlpha = p.night ? 0.22 : 0.13
+    ctx.globalAlpha = (p.night ? 0.22 : 0.13) * fade
     ctx.fillStyle = pattern
     ctx.fillRect(0, 0, w, h)
     ctx.globalAlpha = 1
