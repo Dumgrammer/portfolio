@@ -342,3 +342,235 @@ html.dark .harbor-still {
     transition: none;
   }
 }
+
+/* The captain's log: lamp-lit pages by night, paper by day */
+.log-page {
+  --log-bg: #e7ebe8;
+  --log-sheet: #f6f7f3;
+  --log-ink: #14263c;
+  --log-muted: #4f5f6e;
+  --log-line: #c3ccd3;
+  --log-cell: #dce3e6;
+  --log-milestone: #b07f22;
+  --log-event: #1d78c4;
+  --log-note: #5f7590;
+  --log-shipped: #3f7a5a;
+  min-height: 100%;
+  background: var(--log-bg);
+  color: var(--log-ink);
+}
+html.dark .log-page {
+  --log-bg: #0b1424;
+  --log-sheet: #0f1b2e;
+  --log-ink: #e6edf4;
+  --log-muted: #a3b5ca;
+  --log-line: #22344f;
+  --log-cell: #16233a;
+  --log-milestone: #d9a549;
+  --log-event: #2496ed;
+  --log-note: #a3b5ca;
+  --log-shipped: #5b9474;
+}
+/* ruled lines, faint, like the pages of a logbook */
+.log-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 31px,
+    color-mix(in srgb, var(--log-line) 45%, transparent) 31px 32px
+  );
+}
+.log-page > * {
+  position: relative;
+  z-index: 1;
+}
+.log-sheet {
+  border: 2px solid var(--log-line);
+  background: var(--log-sheet);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--log-line) 70%, transparent);
+}
+.log-kind-milestone {
+  --kind: var(--log-milestone);
+}
+.log-kind-event {
+  --kind: var(--log-event);
+}
+.log-kind-note {
+  --kind: var(--log-note);
+}
+.log-kind-shipped {
+  --kind: var(--log-shipped);
+}
+.log-mark {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  background: var(--kind);
+}
+.log-horizon .log-mark {
+  background: transparent;
+  outline: 2px solid var(--kind);
+  outline-offset: -2px;
+}
+
+/* the almanac: a year of days as squares */
+.log-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+.log-day {
+  aspect-ratio: 1;
+  background: var(--log-cell);
+}
+.log-day[data-blank] {
+  background: transparent;
+}
+a.log-day {
+  background: var(--kind);
+  transition: scale 0.15s steps(2);
+}
+a.log-day:hover,
+a.log-day:focus-visible {
+  scale: 1.35;
+  outline: 2px solid var(--log-ink);
+  outline-offset: 1px;
+}
+a.log-day[data-horizon] {
+  background: transparent;
+  outline: 2px solid var(--kind);
+  outline-offset: -2px;
+}
+.log-day[data-today] {
+  position: relative;
+  box-shadow: inset 0 0 0 2px var(--log-ink);
+}
+.log-day[data-today]::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 1px solid var(--log-event);
+  animation: rail-ping 2.8s steps(7) infinite;
+}
+
+/* the timeline: a mooring line with a square for each entry */
+.log-line {
+  position: relative;
+  padding-left: 1.75rem;
+}
+.log-line::before {
+  content: '';
+  position: absolute;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  left: 5px;
+  width: 2px;
+  background: var(--log-line);
+}
+.log-line > li > .log-pin {
+  position: absolute;
+  left: -1.75rem;
+  top: 1.35rem;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--log-bg);
+  background: var(--kind);
+}
+.log-horizon .log-pin {
+  background: var(--log-bg) !important;
+  outline: 2px solid var(--kind);
+  outline-offset: -4px;
+}
+.log-chip {
+  border: 1px solid var(--log-line);
+  padding: 0.1rem 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--log-muted);
+}
+.log-filter[aria-pressed='true'] {
+  border-color: var(--log-ink);
+  background: var(--log-ink);
+  color: var(--log-bg);
+}
+
+/* the text of an entry */
+.log-prose {
+  font-size: 1.02rem;
+  line-height: 1.75;
+}
+.log-prose > * + * {
+  margin-top: 1.1em;
+}
+.log-prose h2,
+.log-prose h3,
+.log-prose h4 {
+  margin-top: 1.8em;
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  line-height: 1;
+}
+.log-prose h3,
+.log-prose h4 {
+  font-size: 1.5rem;
+}
+.log-prose a {
+  color: var(--log-event);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.log-prose ul,
+.log-prose ol {
+  padding-left: 1.3rem;
+}
+.log-prose ul {
+  list-style: square;
+}
+.log-prose ol {
+  list-style: decimal;
+}
+.log-prose li + li {
+  margin-top: 0.35em;
+}
+.log-prose blockquote {
+  border-left: 4px solid var(--log-milestone);
+  padding-left: 1rem;
+  color: var(--log-muted);
+  font-style: italic;
+}
+.log-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--log-cell);
+  padding: 0.05em 0.3em;
+}
+.log-prose pre {
+  overflow-x: auto;
+  padding: 1rem;
+  background: var(--log-cell);
+}
+.log-prose pre code {
+  background: none;
+  padding: 0;
+}
+.log-prose img {
+  width: 100%;
+  border: 2px solid var(--log-line);
+}
+.log-prose hr {
+  border: 0;
+  border-top: 2px dashed var(--log-line);
+}
+@media (prefers-reduced-motion: reduce) {
+  .log-day[data-today]::after {
+    animation: none;
+  }
+  a.log-day {
+    transition: none;
+  }
+}

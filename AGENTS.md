@@ -73,6 +73,7 @@ The main site: the portfolio as a voxel harbor. It is built together with the 2D
 - Change the camera: edit the keys in `3d/src/world/camera.ts`. Positions are measured in stages; `sailed` is how far along the harbor the whale is.
 - Change models: everything is built from cubes with `Voxels` (`3d/src/world/voxels.ts`). The whale, containers, crates, and badges are in `fleet.ts`; cranes, lighthouses, and other surroundings are in `scenery.ts`.
 - Keep it dark and calm. Surroundings fade towards the color of the air (`keep` in `voxelMaterial`), and only cubes colored `LAMP` shine at night. `#2496ed` is the one strong accent.
+- The captain's log is the journal and calendar at `/log`, with a page per entry at `/log/<name>`. Each entry is a Markdown file in `content/log/` (copy `_template.md`); `src/log/entries.ts` reads them and `src/log/markdown.ts` renders the text. A date still ahead puts an entry on the horizon. Its pages are in `3d/src/pages/` (`logbook.tsx`, `log-entry.tsx`) and are the only addresses outside the harbor's journey; `scripts/pages.mjs` writes a file for every entry on its own. Both rails end in a brass link to it.
 - `public/harbor-day.png` and `public/harbor-night.png` are stills of the first view, shown while the scene loads and when WebGL is missing. Retake them if that view changes.
 
 ## Dependencies

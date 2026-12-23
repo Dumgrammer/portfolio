@@ -309,3 +309,25 @@
     margin-left: 4px;
   }
 }
+
+/* the log: a brass square set apart at the end of the rail */
+.rail-list > li[data-log] {
+  margin-top: 14px;
+}
+.rail-log .rail-dot {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #d9a549;
+  background: transparent;
+  rotate: 45deg;
+}
+.rail-log:hover .rail-dot {
+  background: #d9a549;
+  border-color: #d9a549;
+}
+@media (max-width: 639px) {
+  .rail-list > li[data-log] {
+    margin-top: 0;
+    margin-left: 8px;
+  }
+}

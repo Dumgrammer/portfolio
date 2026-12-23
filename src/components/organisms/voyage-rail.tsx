@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react"
+import RailLog from "@/components/molecules/rail-log"
 import RailStop from "@/components/molecules/rail-stop"
+import { asset } from "@/asset"
 import { PORTS } from "@/ports"
 import { crossTo, position, useJourney } from "@/story/journey"
 import { BEATS } from "@/story/route"
@@ -78,6 +80,10 @@ export default function VoyageRail() {
             </li>
           )
         })}
+        <li data-log="">
+          {/* the log is part of the harbor, outside this site's addresses */}
+          <RailLog link={(props) => <a href={asset("log")} {...props} />} />
+        </li>
       </ol>
     </nav>
   )

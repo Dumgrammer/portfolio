@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react"
+import { Link } from "react-router-dom"
+import RailLog from "@/components/molecules/rail-log"
 import RailStop from "@/components/molecules/rail-stop"
 import { STAGES } from "~/story/stages"
 import { position } from "~/story/travel"
@@ -73,6 +75,9 @@ export default function HarborRail({ stage }: { stage: number }) {
             />
           </li>
         ))}
+        <li data-log="">
+          <RailLog link={(props) => <Link to="/log" {...props} />} />
+        </li>
       </ol>
     </nav>
   )

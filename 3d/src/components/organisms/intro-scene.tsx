@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import Panel from "~/components/molecules/panel"
 import Scene from "~/components/molecules/scene"
 import { ABOUT, CONTACT } from "@/data"
+import { LOG, when } from "@/log/entries"
 
 /** Slides away as the camera draws level; nearer layers slide faster. */
 function Drift({ depth, children }: { depth: number; children: ReactNode }) {
@@ -14,6 +15,9 @@ function Drift({ depth, children }: { depth: number; children: ReactNode }) {
 }
 
 /** Name, role, and tagline drifting past beside the whale. */
+/** The newest entry already written, not one still ahead. */
+const LATEST = LOG.find((entry) => !entry.upcoming)
+
 export default function IntroScene() {
   return (
     <Scene stage={0}>
@@ -43,6 +47,19 @@ export default function IntroScene() {
             </a>
           </div>
         </Drift>
+        {LATEST ? (
+          <Drift depth={240}>
+            <Link
+              to={`/log/${LATEST.slug}`}
+              className="sky-text mt-5 inline-flex max-w-full items-center gap-2 font-mono text-xs hover:underline"
+            >
+              <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rotate-45 border-2 border-brass" />
+              <span className="truncate">
+                Latest in the log: {LATEST.title} · {when(LATEST)}
+              </span>
+            </Link>
+          </Drift>
+        ) : null}
       </Panel>
     </Scene>
   )
