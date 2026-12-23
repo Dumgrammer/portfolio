@@ -65,6 +65,8 @@ The main site: the portfolio as a voxel harbor. It is built together with the 2D
 - The photos hang on a line over the ship (`photo-line.tsx`), pulled past by scrolling. `PHOTO_STOPS` in `stages.ts` are its stops, four photos each; add one when there are more than twelve.
 - Addresses from when this site was at `/3d` and the ocean at `/classic` are forwarded in `3d/src/moved.ts`.
 - A new address needs its name in `scripts/pages.mjs`.
+- The navigation is the mooring rail (`harbor-rail.tsx`): one square dot per stage, gathered by stop, down the right edge (along the top on phones). It follows `STAGES`, so a new section gets its dot on its own.
+- Day and night switch by touching the sun or moon. The sky shader paints it; `ORB` in `engine.ts` must match where `sky` in `shaders.ts` draws it, and `sky-orb.tsx` keeps a button over it, or at the screen edge while it is out of view.
 - Change the camera: edit the keys in `3d/src/world/camera.ts`. Positions are measured in stages; `sailed` is how far along the harbor the whale is.
 - Change models: everything is built from cubes with `Voxels` (`3d/src/world/voxels.ts`). The whale, containers, crates, and badges are in `fleet.ts`; cranes, lighthouses, and other surroundings are in `scenery.ts`.
 - Keep it dark and calm. Surroundings fade towards the color of the air (`keep` in `voxelMaterial`), and only cubes colored `LAMP` shine at night. `#2496ed` is the one strong accent.

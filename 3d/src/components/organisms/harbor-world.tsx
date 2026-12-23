@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom"
 import { CERTS, PROJECTS, STACK } from "@/data"
 import { prefersReducedMotion } from "@/motion"
+import { placeOrb } from "~/components/molecules/sky-orb"
 import { cornersToMatrix, type Point } from "~/story/poster"
 import { onSignal, showPicture } from "~/story/signals"
 import { HONORS, PHOTO_STOPS, stageAt, STAGES } from "~/story/stages"
@@ -13,7 +14,7 @@ import type { Hit } from "~/world/fleet"
 
 /** Anything here handles its own pointer events. */
 const CONTROLS =
-  "a, button, input, textarea, label, header, aside, dialog, .frame, [data-poster]"
+  "a, button, input, textarea, label, header, nav, aside, dialog, .frame, [data-poster]"
 /** How quickly panels fade, as a share of their stage. */
 const FADE = 0.06
 
@@ -76,7 +77,7 @@ export default function HarborWorld({
           canvas.current!,
           night.current,
           prefersReducedMotion(),
-          { onPoster: placePoster, onLayer: placeLayer },
+          { onPoster: placePoster, onLayer: placeLayer, onOrb: placeOrb },
         )
         world.setGoal(restingGoal(position()), true)
         world.start()

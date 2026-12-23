@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react"
 import HarborConsole from "~/components/organisms/harbor-console"
-import HarborNav from "~/components/organisms/harbor-nav"
 import HarborPager from "~/components/organisms/harbor-pager"
+import HarborRail from "~/components/organisms/harbor-rail"
 import HarborWorld from "~/components/organisms/harbor-world"
+import SkyOrb from "~/components/molecules/sky-orb"
 import PictureViewer from "~/components/organisms/picture-viewer"
 import { STAGES, STOPS } from "~/story/stages"
 
@@ -18,8 +19,9 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   return (
     <div className="relative min-h-full overflow-x-clip font-body text-ink">
       <HarborWorld onStage={setStage} />
-      <HarborNav stop={stop} />
-      <main className="relative z-10 mx-auto max-w-6xl px-4 sm:px-5">
+      <SkyOrb />
+      <HarborRail stage={stage} />
+      <main className="pointer-events-none relative z-10 mx-auto max-w-6xl px-4 sm:pl-5 sm:pr-12">
         {children}
       </main>
       <HarborConsole status={status} command={command} />

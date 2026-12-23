@@ -33,7 +33,18 @@ export type HarborEvents = {
   onPoster: (index: number, corners: Point[] | null) => void
   /** Where the label of each layer of the stack belongs, or null to hide it. */
   onLayer: (index: number, at: Point | null) => void
+  /** Where the sun or moon is on screen, and how big. */
+  onOrb: (orb: Orb) => void
 }
+
+/**
+ * The sun or moon painted in the sky (see `sky` in shaders.ts). `ahead` is
+ * false when it is behind the camera; x and y then only give its direction.
+ */
+export type Orb = Point & { radius: number; ahead: boolean }
+
+/** Where the sky shader paints the orb: bearing and height of its centre. */
+const ORB = { bearing: 0.72, day: 0.15, night: 0.17, size: 13 / 260 }
 
 /** The voxel harbor behind the whole site, driven by scroll position. */
 export class HarborEngine {
@@ -302,6 +313,7 @@ export class HarborEngine {
 
     this.placePosters()
     this.placeLayers(at)
+    this.placeOrb()
     this.render()
   }
 
@@ -408,6 +420,29 @@ export class HarborEngine {
       const seen = facing > 50 && corners.every((p) => p.visible)
       this.events.onPoster(i, seen ? corners : null)
     })
+  }
+
+  /** Screen position of a direction in the sky, as the sky shader reads it. */
+  private skyPoint(bearing: number, height: number) {
+    const flat = Math.sqrt(1 - height * height)
+    const d = new THREE.Vector3(Math.sin(bearing) * flat, height, -Math.cos(bearing) * flat)
+    d.transformDirection(this.camera.matrixWorldInverse)
+    const ahead = d.z < -0.02
+    if (!ahead) d.z = -0.02
+    d.applyMatrix4(this.camera.projectionMatrix)
+    return {
+      x: ((d.x + 1) / 2) * window.innerWidth,
+      y: ((1 - d.y) / 2) * window.innerHeight,
+      ahead,
+    }
+  }
+
+  private placeOrb() {
+    const height = ORB.day + (ORB.night - ORB.day) * this.night
+    const centre = this.skyPoint(ORB.bearing, height)
+    const top = this.skyPoint(ORB.bearing, height + ORB.size)
+    const radius = Math.hypot(top.x - centre.x, top.y - centre.y)
+    this.events.onOrb({ ...centre, radius })
   }
 
   private placeLayers(at: number) {

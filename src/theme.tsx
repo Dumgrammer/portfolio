@@ -13,8 +13,11 @@ export type ThemeMode = "light" | "dark" | "system"
 type ThemeContextValue = {
   mode: ThemeMode
   resolved: "light" | "dark"
-  setMode: (mode: ThemeMode) => void
+  /** `from` is where on screen the change starts spreading out. */
+  setMode: (mode: ThemeMode, from?: Origin) => void
 }
+
+type Origin = { x: number; y: number }
 
 const STORAGE_KEY = "karl-theme"
 const ThemeContext = createContext<ThemeContextValue | null>(null)
@@ -42,7 +45,11 @@ function rippleOrigin(next: "light" | "dark") {
   return { x: 0, y: window.innerHeight }
 }
 
-function runThemeRipple(next: "light" | "dark", commit: () => void) {
+function runThemeRipple(
+  next: "light" | "dark",
+  commit: () => void,
+  from?: Origin,
+) {
   const doc = document as Document & {
     startViewTransition?: (cb: () => void) => {
       ready: Promise<void>
@@ -54,7 +61,7 @@ function runThemeRipple(next: "light" | "dark", commit: () => void) {
     return
   }
 
-  const { x, y } = rippleOrigin(next)
+  const { x, y } = from ?? rippleOrigin(next)
   const endRadius = Math.hypot(
     Math.max(x, window.innerWidth - x),
     Math.max(y, window.innerHeight - y),
@@ -108,7 +115,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [mode])
 
   const setMode = useCallback(
-    (next: ThemeMode) => {
+    (next: ThemeMode, from?: Origin) => {
       const nextResolved = resolveMode(next)
 
       const commit = () => {
@@ -123,7 +130,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      runThemeRipple(nextResolved, commit)
+      runThemeRipple(nextResolved, commit, from)
     },
     [resolved],
   )

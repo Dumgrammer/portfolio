@@ -37,7 +37,7 @@ export default function HarborPager() {
     <div
       role="group"
       aria-label="Move through the harbor"
-      className="fixed bottom-4 right-[4.25rem] z-40 flex gap-2.5 sm:right-5"
+      className="fixed bottom-4 right-3 z-40 flex gap-2.5 sm:right-5"
     >
       <button
         type="button"
