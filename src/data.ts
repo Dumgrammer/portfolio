@@ -114,14 +114,15 @@ export const EXPERIENCE = [
   {
     role: "Software Developer",
     org: "Career Team",
-    when: "Sep 2026 – Present",
+    when: "Oct 2026 – Present",
     where: "",
     accent: "red" as const,
     points: [
-      "Build features for Career Edge, a workforce development platform used by state agencies: employer registration, account approvals, outreach tracking, and event notices.",
-      "Protect sensitive participant data with configurable categories, per-role view permissions, server-side hiding, and data migrations.",
-      "Lead WCAG 2.2 AA accessibility work: keyboard-operable tables and calendars, alternatives to drag and drop, and contrast in the shared component library.",
-      "Fix production support issues and labor market data imports in a TypeScript monorepo of NestJS services and Next.js apps.",
+      "Ship full-stack features for Career Edge, a workforce platform used by state agencies, in a TypeScript monorepo of NestJS services and Next.js apps.",
+      "Built role-based protection for sensitive participant data: configurable categories, per-role permissions, server-side hiding, and MongoDB migrations.",
+      "Lead WCAG 2.2 AA accessibility work in the shared component library: keyboard-operable tables and calendars, and alternatives to drag and drop.",
+      "Resolve urgent production issues by tracing them through read-only MongoDB lookups and AWS Cognito user pools, and harden the Lambda and S3 document pipeline.",
+      "Built AI developer tooling with Claude Code: agent workflows that plan, implement, test, and check accessibility for each ticket, plus a dashboard for tickets and PR reviews.",
     ],
   },
   {
@@ -196,6 +197,7 @@ export const STACK: { group: string; accent: Accent; items: string[] }[] = [
       "Nginx",
       "CloudFormation",
       "Turborepo",
+      "Claude Code",
     ],
   },
   {
@@ -224,6 +226,7 @@ export const STACK: { group: string; accent: Accent; items: string[] }[] = [
       "EC2",
       "IAM",
       "CloudWatch",
+      "Cognito",
     ],
   },
 ]
