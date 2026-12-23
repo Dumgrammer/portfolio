@@ -1,5 +1,6 @@
 import * as THREE from "three"
 import { NO_INK } from "./ink"
+import { wind } from "./paint"
 
 const NOISE = /* glsl */ `
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -19,34 +20,33 @@ function sky() {
     depthWrite: false,
     uniforms: {
       ...shared,
-      uHigh: color("#62b7bd"), uLow: color("#a9ddd0"), uCloud: color("#f4ecd8"), uShade: color("#d3e6d8"),
-      nHigh: color("#1c2747"), nLow: color("#33446d"), nCloud: color("#4a5b86"), nShade: color("#3a4a74"),
+      uSky: color("#66c2bd"), uCloud: color("#9ae5d3"), uLine: color("#4fa09f"),
+      nSky: color("#22345a"), nCloud: color("#33497a"), nLine: color("#18264a"),
     },
     vertexShader: "varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: /* glsl */ `
       varying vec3 vDir;
       uniform float uTime, uNight;
-      uniform vec3 uHigh, uLow, uCloud, uShade, nHigh, nLow, nCloud, nShade;
+      uniform vec3 uSky, uCloud, uLine, nSky, nCloud, nLine;
       ${NOISE}
       void main() {
         vec3 d = normalize(vDir);
-        float up = max(d.y, 0.0);
-        vec2 p = vec2(atan(d.x, -d.z) * 2.1, up * 5.2) + vec2(uTime * 0.004, 0.0);
-        float n = fbm(p * vec2(1.0, 1.35) + 3.0) + 0.05 * noise(p * 14.0);
-        float w = fwidth(n);
-        float cover = 0.56 + 0.12 * smoothstep(0.5, 1.4, up * 2.0);
-        vec3 high = mix(uHigh, nHigh, uNight), low = mix(uLow, nLow, uNight);
-        vec3 c = mix(low, high, smoothstep(0.13, 0.15, up + 0.05 * (noise(p * 3.0) - 0.5)));
-        c = mix(c, mix(uShade, nShade, uNight), smoothstep(cover - w, cover + w, n));
-        c = mix(c, mix(uCloud, nCloud, uNight), smoothstep(cover + 0.035 - w, cover + 0.035 + w, n));
-        float pen = 1.0 - smoothstep(w * 0.7, w * 1.6, abs(n - cover));
-        c = mix(c, c * 0.45, pen * 0.75 * step(0.3, noise(p * 9.0)));
-        vec2 s = floor(p * 34.0);
-        float star = step(0.988, hash(s)) * step(length(fract(p * 34.0) - 0.5), 0.13) * step(n, cover) * step(0.08, up);
-        c += star * uNight * vec3(0.9, 0.85, 0.7);
+        float up = d.y;
+        // long clouds, all leaning the same way
+        vec2 q = vec2(atan(d.x, -d.z) * 1.6 + uTime * 0.005, up * 2.0);
+        vec2 p = vec2(q.x * 0.82 + q.y * 0.57, -q.x * 0.57 + q.y * 0.82) * vec2(1.7, 5.2) + 1.7;
+        p += 0.55 * vec2(noise(p * 1.7 + 5.0), noise(p * 1.7 + 11.0));
+        float n = noise(p) * 0.66 + noise(p * 2.7 + 3.0) * 0.2 + noise(p * 8.0) * 0.09 + noise(p * 21.0) * 0.05;
+        float w = fwidth(n) + 0.0001;
+        float cloud = smoothstep(0.53 - w, 0.53 + w, n);
+        vec3 c = mix(mix(uSky, nSky, uNight), mix(uCloud, nCloud, uNight), cloud);
+        float pen = 1.0 - smoothstep(w * 0.6, w * 1.4, abs(n - 0.53));
+        c = mix(c, mix(uLine, nLine, uNight), pen * step(0.3, noise(p * 6.0 + 40.0)));
+        vec2 s = floor(q * 34.0);
+        c += step(0.985, hash(s)) * step(length(fract(q * 34.0) - 0.5), 0.12) * (1.0 - cloud) * step(0.05, up) * uNight * vec3(0.9, 0.88, 0.75);
         // the moon
         float moon = distance(d, normalize(vec3(0.5, 0.42, -1.0)));
-        c = mix(c, vec3(0.93, 0.87, 0.7), uNight * (1.0 - smoothstep(0.062, 0.065, moon)));
+        c = mix(c, vec3(0.93, 0.87, 0.7), uNight * (1.0 - smoothstep(0.062, 0.064, moon)));
         gl_FragColor = vec4(c, 1.0);
       }`,
   })
@@ -65,7 +65,7 @@ function sea() {
   const m = new THREE.ShaderMaterial({
     uniforms: {
       ...shared,
-      uBase: color("#3f9ba1"), uLight: color("#62b8b4"), uFoam: color("#eaf1e2"), uAir: color("#a9ddd0"),
+      uBase: color("#2f97a6"), uLight: color("#4ab0bb"), uFoam: color("#f0f5ea"), uAir: color("#7fd0c8"),
       nBase: color("#22385c"), nLight: color("#2f4b74"), nFoam: color("#8ba4c0"), nAir: color("#33446d"),
     },
     vertexShader: "varying vec3 vAt; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vAt = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
@@ -108,7 +108,7 @@ export class Air {
   constructor() {
     const { sun } = this
     sun.castShadow = true
-    sun.shadow.mapSize.set(2048, 2048)
+    sun.shadow.mapSize.set(4096, 4096)
     Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 15, bottom: -13, near: 1, far: 70 })
     sun.shadow.bias = -0.0006
     sun.shadow.normalBias = 0.05
@@ -131,18 +131,19 @@ export class Air {
   }
 
   update(time: number, night: number, focus: THREE.Vector3) {
-    shared.uTime.value = time
+    shared.uTime.value = wind.value = time
     shared.uNight.value = night
     // the shadows follow whoever is being watched, in whole steps so they don't crawl
     const x = Math.round(focus.x)
     const z = Math.round(focus.z)
     this.sun.position.set(x - 14, 26, z + 17)
     this.sun.target.position.set(x, 0, z)
-    this.sun.color.set("#fff0d2").lerp(new THREE.Color("#8fa9e8"), night)
-    this.sun.intensity = 2.5 - 1.85 * night
-    this.fill.color.set("#b9d3da").lerp(new THREE.Color("#4a5c94"), night)
-    this.fill.groundColor.set("#a98f86").lerp(new THREE.Color("#39406a"), night)
-    this.fill.intensity = 1.95 - 0.7 * night
+    // together they give a color as it is mixed in the light, and two thirds of it in the shade
+    this.sun.color.set("#fffbf2").lerp(new THREE.Color("#8fa9e8"), night)
+    this.sun.intensity = 1.75 - 1.25 * night
+    this.fill.color.set("#e2efec").lerp(new THREE.Color("#5b70ae"), night)
+    this.fill.groundColor.set("#d9cdd2").lerp(new THREE.Color("#4a4f82"), night)
+    this.fill.intensity = 1.55 - 0.45 * night
     for (const l of this.lamps) {
       l.intensity = night * l.userData.power
       l.visible = night > 0

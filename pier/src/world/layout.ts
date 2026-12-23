@@ -80,11 +80,11 @@ const cargo = (id: SpotId, name: string, i: number): Place => ({
 })
 
 export const PLACES: Place[] = [
-  { id: "about", name: "About me", mark: [-1.72, 2.75, -3.4], stand: [-1.7, -2.6], look: [-1.7, -4], zone: "room" },
-  { id: "projects", name: "Projects", mark: [0.75, 2.25, -2.9], stand: [0.75, -1.95], look: [0.75, -3], zone: "room" },
-  { id: "log", name: "Captain's log", mark: [1.95, 1.4, -2.7], stand: [1.95, -1.95], look: [1.95, -3], zone: "room" },
+  { id: "about", name: "About me", mark: [-1.7, 2.85, -3.4], stand: [-1.7, -2.6], look: [-1.7, -4], zone: "room" },
+  { id: "projects", name: "Projects", mark: [-3.1, 1.75, -3.1], stand: [-3.1, -2.5], look: [-3.2, -4], zone: "room" },
+  { id: "log", name: "Captain's log", mark: [1.05, 1.2, -2.7], stand: [0.95, -1.95], look: [1.05, -3], zone: "room" },
   { id: "contact", name: "Coffee chat", mark: [-3.55, 1.5, 0.65], stand: [-2.6, 0.65], look: [-3.55, 0.65], zone: "room" },
-  { id: "lamp", name: "Lamp", mark: [2.85, 2, -2.9], stand: [2.95, -1.95], look: [2.9, -3], zone: "room" },
+  { id: "lamp", name: "Lamp", mark: [1.92, 1.85, -3], stand: [2.0, -1.95], look: [1.95, -3], zone: "room" },
   { id: "out", name: "Go outside", mark: [4.9, 2.15, -0.75], stand: [7.6, 0.2], look: [12, -3], zone: "room" },
   { id: "in", name: "Go inside", mark: [5.3, 2.9, -0.75], stand: [3.5, -0.4], look: [0, 1.5], zone: "pier" },
   { id: "aboard", name: "Go aboard", mark: [13.05, 1.9, -3.2], stand: [14.4, -6.6], look: [15, -9], zone: "pier" },

@@ -2,22 +2,19 @@ import * as THREE from "three"
 
 /** The colors of the world by day. Night comes from the light alone. */
 export const C = {
-  ink: "#1d2a35",
+  ink: "#1f2a33",
   cream: "#f1e8d4",
-  wall: "#ead9bf",
-  wallLow: "#d5bd9c",
-  wood: "#c4935f",
-  woodDark: "#8f623f",
-  woodDeep: "#6d482f",
-  plank: "#d0a877",
-  plankDark: "#bd925f",
-  roof: "#bf5f47",
+  wood: "#c09a70",
+  woodDark: "#8d6f55",
+  woodDeep: "#5d4b40",
+  plank: "#cdae86",
+  plankDark: "#bd9c74",
   steel: "#aab4b4",
-  dark: "#2c3640",
-  leaf: "#4f9a62",
-  leafDark: "#34754f",
-  leafLight: "#7cb870",
-  pot: "#c9714e",
+  dark: "#35424e",
+  leaf: "#4f9c6c",
+  leafDark: "#357a56",
+  leafLight: "#68ae78",
+  pot: "#c97a55",
   rope: "#d9bd8c",
   brass: "#e2aa3e",
   glass: "#33505e",
@@ -43,38 +40,26 @@ const steps = new THREE.DataTexture(new Uint8Array([0, 0, 255, 255]), 4, 1, THRE
 steps.minFilter = steps.magFilter = THREE.NearestFilter
 steps.needsUpdate = true
 
-/** Two tones, light and shade, with patches of worn paint. */
-export function cel(options: THREE.MeshToonMaterialParameters & { patches?: number } = {}) {
-  const { patches = 0.07, ...rest } = options
-  const m = new THREE.MeshToonMaterial({ vertexColors: !rest.color && !rest.map, gradientMap: steps, ...rest })
+/** Seconds, for whatever moves in the wind. */
+export const wind = { value: 0 }
+/** Moves a corner in the wind, as far as its `_sway` says. */
+export const SWAY = /* glsl */ `
+  transformed += _sway * vec3(
+    sin(uWind * 1.1 + position.y * 1.7 + position.x * 0.9) * 0.7 + sin(uWind * 2.3 + position.x * 3.0) * 0.3,
+    0.0,
+    sin(uWind * 0.9 + position.x * 2.1 + position.y * 1.2));`
+
+/** Two flat tones, light and shade, with a hard edge between them. */
+export function cel(options: THREE.MeshToonMaterialParameters = {}) {
+  const m = new THREE.MeshToonMaterial({ vertexColors: !options.color && !options.map, gradientMap: steps, ...options })
   m.onBeforeCompile = (shader) => {
+    shader.uniforms.uWind = wind
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vSpot;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSpot = position;")
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        `#include <common>
-        varying vec3 vSpot;
-        float celHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-        float celNoise(vec3 p) {
-          vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-          return mix(mix(mix(celHash(i), celHash(i + vec3(1,0,0)), f.x), mix(celHash(i + vec3(0,1,0)), celHash(i + vec3(1,1,0)), f.x), f.y),
-                     mix(mix(celHash(i + vec3(0,0,1)), celHash(i + vec3(1,0,1)), f.x), mix(celHash(i + vec3(0,1,1)), celHash(i + vec3(1,1,1)), f.x), f.y), f.z);
-        }`,
-      )
-      .replace(
-        "#include <color_fragment>",
-        `#include <color_fragment>
-        float worn = celNoise(vSpot * vec3(0.9, 1.7, 0.9)) * 0.65 + celNoise(vSpot * 4.3) * 0.35;
-        diffuseColor.rgb *= 1.0 - ${patches.toFixed(3)} * step(0.58, worn) + ${(patches * 0.6).toFixed(3)} * step(worn, 0.36);`,
-      )
+      .replace("#include <common>", "#include <common>\nattribute float _sway;\nuniform float uWind;")
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\n${SWAY}`)
   }
   return m
 }
-
-/** Something that gives light of its own, brighter at night. */
-export const shining = (color: string) => new THREE.MeshBasicMaterial({ color })
 
 /** A picture drawn on a canvas. */
 export function drawing(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {

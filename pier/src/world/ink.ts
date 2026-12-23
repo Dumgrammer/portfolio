@@ -1,7 +1,40 @@
 import * as THREE from "three"
+import { SWAY, wind } from "./paint"
 
 /** Drawn only in color: the sky, light, and steam get no ink lines. */
 export const NO_INK = 1
+
+/** Which way every surface faces, and in alpha which part it belongs to. */
+const shapeMaterial = () =>
+  new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    blending: THREE.NoBlending,
+    uniforms: { uWind: wind },
+    vertexShader: /* glsl */ `
+      attribute float _ink;
+      attribute float _sway;
+      uniform float uWind;
+      varying vec3 vFacing;
+      varying float vPart;
+      #include <common>
+      #include <skinning_pars_vertex>
+      void main() {
+        #include <beginnormal_vertex>
+        #include <skinbase_vertex>
+        #include <skinnormal_vertex>
+        #include <defaultnormal_vertex>
+        vFacing = normalize(transformedNormal);
+        vPart = _ink;
+        #include <begin_vertex>
+        ${SWAY}
+        #include <skinning_vertex>
+        #include <project_vertex>
+      }`,
+    fragmentShader: /* glsl */ `
+      varying vec3 vFacing;
+      varying float vPart;
+      void main() { gl_FragColor = vec4(normalize(vFacing) * (gl_FrontFacing ? 0.5 : -0.5) + 0.5, vPart); }`,
+  })
 
 /**
  * Draws the scene twice, once in color and once as shapes, and inks a line
@@ -10,7 +43,7 @@ export const NO_INK = 1
 export class Ink {
   private color = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })
   private shape = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })
-  private normals = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide })
+  private shapes = shapeMaterial()
   private quad: THREE.Mesh
   private flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   private scene = new THREE.Scene()
@@ -29,7 +62,7 @@ export class Ink {
         uPen: { value: 1 },
         uNear: { value: 0.3 },
         uFar: { value: 400 },
-        uInk: { value: new THREE.Color("#1d2a35") },
+        uInk: { value: new THREE.Color("#1f2a33") },
         uBeat: { value: 0 },
       },
       vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
@@ -46,33 +79,37 @@ export class Ink {
         float line(vec2 uv, float w) {
           vec2 px = w / uSize;
           float d = texture2D(tDepth, uv).r;
-          vec3 n = texture2D(tShape, uv).xyz * 2.0 - 1.0;
-          float z = away(d), jump = 0.0, bend = 0.0;
+          vec4 here = texture2D(tShape, uv);
+          vec3 n = here.xyz * 2.0 - 1.0;
+          float z = away(d), jump = 0.0, bend = 0.0, part = 0.0;
           for (int i = 0; i < 4; i++) {
             vec2 o = i == 0 ? vec2(1, 0) : i == 1 ? vec2(0, 1) : i == 2 ? vec2(0.7, 0.7) : vec2(0.7, -0.7);
             float a = texture2D(tDepth, uv + o * px).r, b = texture2D(tDepth, uv - o * px).r;
             // flat things are flat in raw depth, however far they lean away
             jump = max(jump, abs(a + b - 2.0 * d));
-            vec3 na = texture2D(tShape, uv + o * px).xyz * 2.0 - 1.0, nb = texture2D(tShape, uv - o * px).xyz * 2.0 - 1.0;
-            bend = max(bend, 1.0 - dot(na, nb));
+            vec4 na = texture2D(tShape, uv + o * px), nb = texture2D(tShape, uv - o * px);
+            bend = max(bend, 1.0 - dot(na.xyz * 2.0 - 1.0, nb.xyz * 2.0 - 1.0));
+            part = max(part, abs(na.a - nb.a));
           }
-          float far = jump * z * z / uNear / z;
-          float edge = max(smoothstep(0.012, 0.03, far), smoothstep(0.32, 0.6, bend) * step(d, 0.99999));
+          float far = jump * z / uNear;
+          float solid = step(d, 0.99999);
+          float edge = max(smoothstep(0.012, 0.03, far), solid * max(smoothstep(0.35, 0.6, bend), smoothstep(0.002, 0.004, part)));
           // things far off are drawn lighter
           return edge * mix(1.0, 0.35, smoothstep(30.0, 130.0, z));
         }
         void main() {
           vec2 at = vUv * uSize / uPen;
-          vec2 shake = vec2(noise(at / 13.0 + uBeat), noise(at / 13.0 + 40.0 + uBeat)) - 0.5;
-          vec2 uv = vUv + shake * 2.2 * uPen / uSize;
-          float press = noise(at / 38.0 + 7.0);
-          // a finer pen for what is further off
+          // almost straight: the hand shows in the weight of the line and where the pen lifts
+          vec2 shake = vec2(noise(at / 34.0 + uBeat), noise(at / 34.0 + 40.0 + uBeat)) - 0.5;
+          vec2 uv = vUv + shake * 1.3 * uPen / uSize;
           float z = away(texture2D(tDepth, vUv).r);
-          float fine = mix(1.0, 0.62, smoothstep(5.0, 18.0, z));
-          float ink = line(uv, uPen * fine * mix(0.65, 1.25, press));
-          ink *= mix(1.0, 0.72, smoothstep(5.0, 18.0, z)) * smoothstep(0.1, 0.17, noise(at / 26.0 + 90.0));
+          float fine = mix(1.0, 0.7, smoothstep(5.0, 18.0, z));
+          float pen = uPen * fine * mix(0.6, 1.0, noise(at / 60.0 + 7.0));
+          vec2 q = 0.3 / uSize;
+          float ink = 0.25 * (line(uv + q, pen) + line(uv - q, pen) + line(uv + vec2(q.x, -q.y), pen) + line(uv + vec2(-q.x, q.y), pen));
+          ink *= mix(1.0, 0.85, smoothstep(5.0, 18.0, z)) * smoothstep(0.1, 0.13, noise(at / 22.0 + 90.0));
           vec3 c = texture2D(tColor, vUv).rgb;
-          gl_FragColor = vec4(mix(c, uInk, ink * 0.92), 1.0);
+          gl_FragColor = vec4(mix(c, uInk, ink * 0.94), 1.0);
           #include <colorspace_fragment>
         }`,
     })
@@ -83,9 +120,10 @@ export class Ink {
 
   resize(w: number, h: number, ratio: number) {
     this.color.setSize(w * ratio, h * ratio)
-    this.shape.setSize(w * ratio, h * ratio)
+    const twice = ratio < 1.6 ? 2 : 1
+    this.shape.setSize(w * ratio * twice, h * ratio * twice)
     this.pass.uniforms.uSize.value.set(w * ratio, h * ratio)
-    this.pass.uniforms.uPen.value = Math.max(1, ratio) * (h > 700 ? 1.15 : 0.95)
+    this.pass.uniforms.uPen.value = Math.max(1, ratio) * (h > 700 ? 1 : 0.85)
   }
 
   /** `beat` redraws the lines now and then, as in hand-drawn animation. */
@@ -100,7 +138,7 @@ export class Ink {
     renderer.setRenderTarget(this.color)
     renderer.render(scene, camera)
     camera.layers.disable(NO_INK)
-    scene.overrideMaterial = this.normals
+    scene.overrideMaterial = this.shapes
     renderer.shadowMap.autoUpdate = false
     renderer.setRenderTarget(this.shape)
     renderer.render(scene, camera)

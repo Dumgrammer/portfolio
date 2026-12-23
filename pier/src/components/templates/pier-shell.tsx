@@ -8,7 +8,7 @@ import SpotPanel from "../organisms/spot-panel"
 import { spotOf } from "../../spots"
 import type { PlaceId } from "../../world/layout"
 
-const HELLO = ["Hi, I'm Karl! I write software, and I'm working my way into DevOps and the cloud.", "This is my room. My projects are on the computer, and the rest of my work is out on the ship."]
+const HELLO = ["Hi, I'm Karl! I write software, and I'm working my way into DevOps and the cloud.", "This is my room. My projects are on the shelf, and the rest of my work is out on the ship."]
 const KEYS = "Walk with the arrow keys or WASD, or click where you want to go. Press E when you're next to something."
 const TAPS = "Tap where you want to go, or tap a name to open it."
 

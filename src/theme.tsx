@@ -86,19 +86,21 @@ function runThemeRipple(
   })
 }
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
+/** `first` is what someone sees who has never chosen. */
+export function ThemeProvider({ children, first = "dark" }: { children: ReactNode; first?: "light" | "dark" }) {
   const [mode, setModeState] = useState<ThemeMode>(() => {
     if (typeof window === "undefined") return "system"
     const stored = localStorage.getItem(STORAGE_KEY) as ThemeMode | null
     return stored === "light" || stored === "dark" || stored === "system"
       ? stored
-      : "dark"
+      : first
   })
   const [resolved, setResolved] = useState<"light" | "dark">(() => {
     if (typeof window === "undefined") return "light"
     const stored = localStorage.getItem(STORAGE_KEY) as ThemeMode | null
     if (stored === "system") return getSystemTheme()
-    return stored === "light" ? "light" : "dark"
+    if (stored !== "light" && stored !== "dark") return first
+    return stored
   })
 
   useEffect(() => {

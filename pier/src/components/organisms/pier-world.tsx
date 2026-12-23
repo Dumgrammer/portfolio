@@ -1,7 +1,9 @@
 import { memo, useEffect, useRef, useState } from "react"
 import { asset } from "@/asset"
 import type { World } from "../../world/engine"
-import { PLACES, type PlaceId } from "../../world/layout"
+import { PLACES, type PlaceId, type Zone } from "../../world/layout"
+
+const ZONES: Record<Zone, string> = { room: "Karl's room", pier: "The pier", deck: "On deck" }
 
 type Props = {
   night: boolean
@@ -19,6 +21,7 @@ function PierWorld({ night, talking, open, onReach, onWalk, onFail }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const tags = useRef(new Map<PlaceId, HTMLElement>())
   const [world, setWorld] = useState<World | null>(null)
+  const [zone, setZone] = useState<Zone>("room")
   const [near, setNear] = useState<PlaceId | null>(null)
   const events = useRef({ onReach, onWalk, onFail })
   const start = useRef(night)
@@ -28,14 +31,17 @@ function PierWorld({ night, talking, open, onReach, onWalk, onFail }: Props) {
     let made: World | null = null
     let gone = false
     import("../../world/engine")
-      .then(({ World }) => {
+      .then(async ({ World }) => {
         if (gone || !canvas.current) return
-        made = new World(canvas.current, start.current, {
+        const world = await World.create(canvas.current, start.current, {
           onNear: setNear,
-          onZone: () => {},
+          onZone: setZone,
           onReach: (id) => events.current.onReach(id),
           onWalk: () => events.current.onWalk(),
         })
+        // left while it was loading
+        if (gone) return world.dispose()
+        made = world
         tags.current.forEach((el, id) => made!.setTag(id, el))
         if (import.meta.env.DEV) Object.assign(window, { pier: made })
         setWorld(made)
@@ -63,6 +69,12 @@ function PierWorld({ night, talking, open, onReach, onWalk, onFail }: Props) {
     <div className="world" data-ready={world ? "" : undefined}>
       <img src={asset(`pier/${night ? "night" : "day"}.webp`)} alt="" className="world-still" />
       <canvas ref={canvas} role="img" aria-label="Karl's room at the head of a pier, where a container ship shaped like Docker's whale is moored" />
+      {world && !talking && !open ? (
+        // where Karl has just come, named for a moment
+        <p key={zone} className="place" aria-hidden="true">
+          {ZONES[zone]}
+        </p>
+      ) : null}
       {PLACES.map((place) => (
         <button
           key={place.id}

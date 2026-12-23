@@ -17,7 +17,7 @@ The main site is the 3D harbor in `3d/`. The 2D ocean in `src/` is kept at `/2d`
 
 - `index.html` - Vite HTML shell of the main site, loading `3d/src/main.tsx`
 - `2d/index.html` - Vite HTML shell of the 2D ocean, loading `src/main.tsx`
-- `art/` - Blender scripts that paint the desk under the captain's log
+- `art/` - Blender scripts: the models for the pier, and the painted desk under the captain's log
 - `pier/index.html` and `pier/src/` - The pier: a third version of the site, as a small world to walk around in (see The Pier)
 - `3d/src/` - The 3D harbor (see The 3D Harbor)
 - `src/data.ts` - All portfolio content (projects, experience, stack, certs, photos, contact links), for both sites
@@ -80,18 +80,20 @@ The main site: the portfolio as a voxel harbor. It is built together with the 2D
 
 ## The Pier
 
-The site at `/pier` is a small world to walk around in, in Three.js: Karl's room at the head of a pier, a door out, and a ship to board. It is drawn like a comic, with two tones of flat color and shaky ink lines. Karl walks up to things and they open as notebook pages. In the room are About me (the photo), Projects (the computer), the Captain's log, and Coffee chat; the front row of containers on the ship holds the other four.
+The site at `/pier` is a small world to walk around in, in Three.js: Karl's room at the head of a pier, a door out, and a ship to board. The look to match is https://messenger.abeto.co/: two flat tones with a hard edge between them, thin dark ink lines, a teal sky with long two-tone clouds, no textures or gradients. Day is the default here. Karl walks up to things and they open as notebook pages. In the room are About me (the old chart), Projects (the shelf, with a small container for each), the Captain's log (the notebook on the desk), and Coffee chat; the front row of containers on the ship holds the other four.
 
-- `pier/src/world/layout.ts` is the plan: where the room, pier, ship, and gangway are, what can be walked on, what is in the way, and `PLACES`, everything with a name tag. Its numbers are used by everything else, so change them there; the foam in `air.ts` is the exception and has its own.
-- `engine.ts` runs it: walking (arrow keys, WASD, or a click or tap), the camera (`frame`, one view per zone), and the tags. Tags for ways out (`WAYS`) wait at the screen edge when their place is out of view.
-- `ink.ts` draws the lines from depth and normals. Give anything that should have none (steam, sky) the layer `NO_INK`. `paint.ts` has the palette and `cel`, the one material; night comes from the light in `air.ts`, not from other colors.
-- Models are built from simple shapes with `Sculpt` (`sculpt.ts`), which merges them and nudges every corner so nothing is quite straight.
-- The ship (`ship.ts`) is half container ship, half Docker's whale, and made the way the containers are: ribbed steel in a frame. Flat deck, blunt bow, tail for a rudder, funnel for a blowhole, one brass porthole where the eye would be. Never make it a living whale.
-- Karl (`karl.ts`) is drawn after `public/Karl.png`: round glasses, parted black hair, black uniform with gold buttons, a haori that is hexagons on one side and red on the other.
-- No hover effects and no lettering in the world: names are on the tags, which turn yellow when Karl is next to them. What lies over the world is cut card with an ink edge (`--edge`); the pages that open keep the captain's log's paper and handwriting.
+- `pier/src/world/layout.ts` is the plan: where the room, pier, ship, and gangway are, what can be walked on, what is in the way, and `PLACES`, everything with a name tag. Its numbers are used by everything else, so change them there; `art/room.py` and the foam in `air.ts` have their own and must agree.
+- Karl, the room, and the leaping whale are modeled in Blender by `art/karl.py`, `art/room.py`, and `art/whale.py`, with the shapes in `art/cel.py`. Run them as their headers say (Blender 5.3, about a second each); they write the `.glb` files in `public/pier/`. Never edit those by hand. Corners carry `_INK` (a line is drawn where two parts meet) and `_SWAY` (how far the wind moves them). Tell `add` which way a thin sheet faces with `away`, or it is lit from the wrong side.
+- `rig.ts` turns bones about the model's own axes. `karl.ts` has Karl's walk, breathing, blinking, and wave; `breach.ts` sends the small whale leaping past the window every few seconds, aimed through it from wherever the camera is.
+- `engine.ts` runs it all: walking (arrow keys, WASD, or a click or tap), the camera (`frame`, one view per zone, with a little parallax), and the tags. Tags in `PINNED` (the ways out, and Projects) wait at the screen edge when their place is out of view, as it often is on a phone.
+- `ink.ts` draws the lines from depth, normals, and `_INK`. Give anything that should have none (steam, sky) the layer `NO_INK`. `paint.ts` has the palette and `cel`, the one material; night comes from the light in `air.ts`, not from other colors.
+- The pier and the ship are built in code with `Sculpt` (`sculpt.ts`), which merges simple shapes and nudges every corner so nothing is quite straight.
+- The ship (`ship.ts`) is half container ship, half Docker's whale, and made the way the containers are: ribbed steel in a frame. Flat deck, blunt bow, tail for a rudder, funnel for a blowhole, one brass porthole where the eye would be. Karl likes it as it is. The leaping whale is the same kind of ship. Never make either a living whale.
+- Karl (`art/karl.py`) is drawn after `public/Karl.png`: round glasses, parted black hair, black uniform with gold buttons, a haori that is hexagons on one side and red on the other. That photo is not in the room, and neither is a computer.
+- No hover effects and no lettering in the world: names are on the tags, which turn blue when Karl is next to them. What lies over the world is white card with a dark edge and a slate side; Bungee for names and titles, Patrick Hand SC for speech and tags. The pages that open keep the captain's log's paper and handwriting.
 - A new section needs an entry in `SPOTS` and `PLACES`, a body in `BODIES`, and its name in `PIER` in `scripts/pages.mjs`.
-- With reduced motion Karl is simply there and the camera cuts. Without WebGL the menu stays open over a still. The stills are `public/pier/day.webp` and `night.webp`, taken of the first view; retake them if it changes.
-- `art/logbook.py` paints the desk under the captain's log in Blender 5.3 (`log-day.webp` and `log-night.webp`, which go to `public/log/desk-day.webp` and `desk-night.webp`), with `art/kit.py`.
+- With reduced motion Karl is simply there, the camera cuts, and no whale leaps. Without WebGL the menu stays open over a still. The stills are `public/pier/day.webp` and `night.webp`, taken of the first view; retake them if it changes.
+- `art/logbook.py` paints the desk under the captain's log in Blender (`log-day.webp` and `log-night.webp`, which go to `public/log/desk-day.webp` and `desk-night.webp`), with `art/kit.py`.
 - `/desk`, its first address, is forwarded in `3d/src/moved.ts`.
 
 ## Dependencies

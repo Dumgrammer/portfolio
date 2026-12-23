@@ -36,7 +36,7 @@ export function harbor(air: Air): THREE.Group {
   for (let x = PIER.x0 + 0.6; x < PIER.x1; x += 3.4) {
     for (const z of [PIER.z0 + 0.15, PIER.z1 - 0.15]) planks.cyl(0.17, 0.19, 2.6, [x, -1.35, z], C.woodDeep, undefined, 10)
   }
-  group.add(planks.build(cel({ patches: 0.1 }), 0.015))
+  group.add(planks.build(cel(), 0.015))
 
   const things = new Sculpt()
   const bulbs = new Sculpt()
@@ -117,18 +117,18 @@ export function harbor(air: Air): THREE.Group {
   // the far shore: hills, a terminal, and a lighthouse
   const far = new Sculpt()
   const hill = (x: number, z: number, rx: number, h: number, color: string) => far.ball([rx, h, rx * 0.3], [x, SEA - 0.6, z], color)
-  hill(-40, -120, 46, 15, "#78a69a")
-  hill(12, -135, 60, 12, "#86b0a4")
-  hill(70, -120, 44, 18, "#78a69a")
-  hill(-62, -95, 26, 9, "#5f9580")
-  hill(96, -95, 30, 10, "#5f9580")
-  far.block([64, 1.4, 6], [40, SEA, -82], "#8e8a7c")
+  hill(-40, -120, 46, 15, "#5fa89c")
+  hill(12, -135, 60, 12, "#74b9ab")
+  hill(70, -120, 44, 18, "#5fa89c")
+  hill(-62, -95, 26, 9, "#4c947f")
+  hill(96, -95, 30, 10, "#4c947f")
+  far.block([70, 1.4, 6], [60, SEA, -82], "#8e8a7c")
   const paints = ["#c4705a", "#6d97b5", "#d7ad5e", "#6ba085", "#d9cfb8"]
   for (let i = 0; i < 30; i++) {
     const h = 1 + Math.floor(roll() * 3)
-    for (let k = 0; k < h; k++) far.block([4, 1.7, 2.2], [12 + (i % 15) * 4.2, SEA + 1.4 + k * 1.75, -81 - Math.floor(i / 15) * 2.4], paints[Math.floor(roll() * paints.length)])
+    for (let k = 0; k < h; k++) far.block([4, 1.7, 2.2], [30 + (i % 15) * 4.2, SEA + 1.4 + k * 1.75, -81 - Math.floor(i / 15) * 2.4], paints[Math.floor(roll() * paints.length)])
   }
-  for (const x of [20, 47]) {
+  for (const x of [44, 70]) {
     for (const [dx, dz] of [[-2.6, -1.6], [2.6, -1.6], [-2.6, 1.6], [2.6, 1.6]]) far.block([0.7, 13, 0.7], [x + dx, SEA + 1.4, -80 + dz], "#c4705a")
     far.block([6.4, 0.9, 4.2], [x, SEA + 8, -80], "#c4705a").block([1, 1, 25], [x, SEA + 14, -74], "#c4705a").block([0.8, 6, 0.8], [x, SEA + 15, -80], "#c4705a")
     far.bars([[x, SEA + 21, -80], [x, SEA + 15, -64]], 0.16, "#c4705a")
@@ -140,7 +140,7 @@ export function harbor(air: Air): THREE.Group {
     .cyl(1.5, 1.62, 2, [hx, SEA + 6.4, hz], "#c4705a")
     .cyl(1.7, 1.7, 0.4, [hx, SEA + 10.6, hz], C.dark)
     .cyl(0.1, 1.6, 1.4, [hx, SEA + 13.1, hz], "#c4705a")
-  const land = far.build(cel({ patches: 0.05 }), 0.12)
+  const land = far.build(cel(), 0.12)
   land.castShadow = land.receiveShadow = false
   group.add(land)
   const beam = new Sculpt().cyl(0.95, 0.95, 1.5, [hx, SEA + 11.6, hz], "#fff").build(air.glowing("#fbeec4", "#ffdc92"), 0)

@@ -10,7 +10,7 @@ function leaf() {
   g.computeVertexNormals()
   return g
 }
-const paint = () => cel({ patches: 0, side: THREE.DoubleSide })
+const paint = () => cel({ side: THREE.DoubleSide })
 const GREENS = [C.leaf, C.leafDark, C.leafLight, C.leaf]
 
 /** A bush of `count` leaves growing out of `at`. */
@@ -33,23 +33,10 @@ export function leafy(at: P3, size: number, count: number, seed: number) {
       [k, k, k],
     )
   }
-  return s.build(paint(), 0)
-}
-
-/** Ivy hanging down along lines. */
-export function vines(lines: P3[][], size: number, seed: number) {
-  const roll = dice(seed)
-  const s = new Sculpt()
-  const one = leaf()
-  for (const points of lines) {
-    const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)))
-    s.tube(points, 0.012, C.leafDark, 5)
-    const n = Math.round(curve.getLength() / (size * 0.42))
-    for (let i = 0; i <= n; i++) {
-      const p = curve.getPoint(i / n)
-      const k = size * (0.75 + roll() * 0.5)
-      s.add(one, GREENS[Math.floor(roll() * 4)], [p.x, p.y, p.z + 0.02], [Math.PI - 0.35 - roll() * 0.4, (roll() - 0.5) * 1.6, (i % 2 ? 1 : -1) * (0.5 + roll() * 0.5)], [k, k, k])
-    }
-  }
-  return s.build(paint(), 0)
+  const mesh = s.build(paint(), 0)
+  // the higher, the more it moves
+  const p = mesh.geometry.attributes.position
+  const sway = Float32Array.from({ length: p.count }, (_, i) => Math.max(0, p.getY(i) - at[1]) * 0.09)
+  mesh.geometry.setAttribute("_sway", new THREE.BufferAttribute(sway, 1))
+  return mesh
 }

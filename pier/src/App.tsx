@@ -2,10 +2,10 @@ import { BrowserRouter, Route, Routes } from "react-router-dom"
 import PierShell from "./components/templates/pier-shell"
 import { ThemeProvider } from "@/theme"
 
-/** The pier: Docker's whale at its mooring, with a section in every container. */
+/** The pier: Karl's room, the ship outside it, and a section behind most things in them. */
 export default function App() {
   return (
-    <ThemeProvider>
+    <ThemeProvider first="light">
       <BrowserRouter basename={`${import.meta.env.BASE_URL}pier`}>
         <Routes>
           <Route path="/:spot?" element={<PierShell />} />

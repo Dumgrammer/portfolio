@@ -14,7 +14,6 @@
         try {
           var stored = localStorage.getItem("karl-theme");
           var dark =
-            !stored ||
             stored === "dark" ||
             (stored === "system" &&
               window.matchMedia("(prefers-color-scheme: dark)").matches);
