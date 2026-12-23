@@ -82,7 +82,7 @@ export default defineConfig(({ mode }) => {
         input: [
           path.resolve(rootDir, 'index.html'),
           path.resolve(rootDir, '2d/index.html'),
-          path.resolve(rootDir, 'desk/index.html'),
+          path.resolve(rootDir, 'pier/index.html'),
         ],
       },
     },
@@ -115,7 +115,7 @@ export default defineConfig(({ mode }) => {
 })
 
 
-/** Lets the dev server open any page of the 2D site or the desk directly, such as /2d/stack. */
+/** Lets the dev server open any page of the 2D site or the pier directly, such as /2d/stack. */
 function oceanPages(): Plugin {
   return {
     name: 'ocean-pages',
@@ -123,7 +123,7 @@ function oceanPages(): Plugin {
       server.middlewares.use((req, _res, next) => {
         req.url = req.url
           ?.replace(/\/2d(\/[a-z-]*)*(?=$|\?)/, '/2d/index.html')
-          .replace(/\/desk(\/[a-z-]*)*(?=$|\?)/, '/desk/index.html')
+          .replace(/\/pier(\/[a-z-]*)*(?=$|\?)/, '/pier/index.html')
         next()
       })
     },

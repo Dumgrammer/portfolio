@@ -1,0 +1,343 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Jersey+10&family=Caveat:wght@500;600&display=swap');
+@import 'tailwindcss' source('.');
+
+@theme {
+  --font-display: 'Jersey 10', 'JetBrains Mono', monospace;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-hand: 'Caveat', cursive;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: #ecdfcc;
+  -webkit-font-smoothing: antialiased;
+}
+html.dark body {
+  background: #2b314c;
+}
+::selection {
+  background: #d9a549;
+  color: #1f160f;
+}
+:focus-visible {
+  outline: 3px solid #2496ed;
+  outline-offset: 3px;
+}
+
+/* Theme ripple — View Transitions API */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-image-pair(root) {
+  isolation: auto;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* Jersey 10 ships one weight and runs small: no faux bold, larger glyphs. */
+
+/* The painting fills the screen, and pans sideways where the screen is tall */
+.pier-stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+.pier-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.portrait-only {
+  display: none;
+}
+@media (max-aspect-ratio: 1 / 1) {
+  .pier-stage {
+    /* the sections are listed on the planks below */
+    bottom: 13.25rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .pier-stage::-webkit-scrollbar {
+    display: none;
+  }
+  .pier-picture {
+    width: auto;
+    max-width: none;
+    aspect-ratio: 1.6;
+  }
+  .portrait-only {
+    display: block;
+  }
+}
+.pier-night {
+  transition: opacity 0.7s ease;
+}
+
+/* a container lights up from within when it is pointed at */
+.spot {
+  cursor: pointer;
+  outline: none;
+}
+.lit {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.spot:hover + .lit,
+.spot:focus-visible + .lit {
+  opacity: 1;
+}
+.spot polygon {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  transition: stroke 0.25s ease;
+}
+.spot:hover polygon {
+  stroke: #fff3d6;
+}
+.spot:focus-visible polygon {
+  stroke: #2496ed;
+}
+
+/* small lives */
+.steam {
+  fill: none;
+  stroke: #fffaf0;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: steam 4s ease-in-out infinite;
+}
+.steam + .steam {
+  animation-delay: 1.8s;
+}
+@keyframes steam {
+  0% {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  40% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -16px;
+  }
+}
+.twinkle {
+  animation: twinkle 3.4s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.75;
+  }
+}
+.drift {
+  opacity: 0;
+  animation: drift 15s linear infinite;
+}
+@keyframes drift {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  6% {
+    opacity: 1;
+  }
+  35% {
+    transform: translate(-90px, 140px) rotate(130deg);
+  }
+  65% {
+    transform: translate(-130px, 270px) rotate(210deg);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-260px, 420px) rotate(380deg);
+  }
+}
+
+/* lettering straight on the sky */
+.pier-title {
+  position: fixed;
+  top: 1.75rem;
+  left: 2rem;
+  z-index: 20;
+  max-width: 22rem;
+  color: #54392a;
+  pointer-events: none;
+}
+html.dark .pier-title {
+  color: #f6e8cf;
+}
+.pier-switch {
+  position: fixed;
+  top: 1.25rem;
+  right: 1.25rem;
+  z-index: 20;
+  padding: 0.45rem 0.85rem;
+  background: rgb(251 246 238 / 0.92);
+  border: 2px solid #6a4a36;
+  font-weight: 500;
+  font-size: 0.85rem;
+  color: #54392a;
+  cursor: pointer;
+}
+.pier-switch:hover {
+  background: #54392a;
+  color: #fbf6ee;
+}
+.pier-nav {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  height: 13.25rem;
+  padding: 0.75rem 1rem 1rem;
+  background: #c1956b;
+  border-top: 3px solid #6a4a36;
+}
+html.dark .pier-nav {
+  background: #59453d;
+}
+.pier-nav ul {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.4rem;
+}
+.pier-nav a {
+  display: block;
+  padding: 0.55rem 0.7rem;
+  background: rgb(251 246 238 / 0.94);
+  border: 2px solid #6a4a36;
+  font-weight: 500;
+  font-size: 0.9rem;
+  text-align: center;
+  color: #54392a;
+}
+@media (max-width: 639px) {
+  .pier-title {
+    top: 1rem;
+    left: 1rem;
+    max-width: 13.5rem;
+  }
+  .pier-switch {
+    top: 1rem;
+    right: 1rem;
+  }
+}
+
+
+.pier-backdrop {
+  background: rgb(46 32 20 / 0.32);
+  backdrop-filter: blur(2px);
+  animation: fade 0.3s ease both;
+  cursor: default;
+}
+.pier-sheet {
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 31px, rgb(200 180 150 / 0.25) 31px 32px),
+    #fbf6ee;
+  box-shadow: -12px 0 40px rgb(46 32 20 / 0.25);
+  animation: slide 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes slide {
+  from {
+    translate: 100% 0;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.pier-close {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border: 2px solid #3c2f25;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.pier-close:hover {
+  background: #3c2f25;
+  color: #fbf6ee;
+}
+.pier-card {
+  border: 2px solid #e5d7c2;
+  background: #fffdf8;
+  box-shadow: 4px 4px 0 rgb(120 90 60 / 0.1);
+  transition: translate 0.2s;
+}
+.pier-chip {
+  border: 1px solid #dccbb2;
+  background: #f6efe4;
+  padding: 0.1rem 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+.pier-button {
+  display: inline-block;
+  padding: 0.6rem 1rem;
+  background: #2496ed;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 3px 4px 0 #1b5f99;
+}
+.pier-button:active {
+  translate: 0 2px;
+  box-shadow: 2px 2px 0 #1b5f99;
+}
+.pier-button-quiet {
+  background: #3c2f25;
+  box-shadow: 3px 4px 0 #1f160f;
+}
+.pier-link {
+  color: #1d78c4;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pier-container {
+  background-image: repeating-linear-gradient(to right, rgb(0 0 0 / 0.1) 0 3px, transparent 3px 9px);
+}
+.pier-polaroid {
+  background: #fff;
+  padding: 0.5rem 0.5rem 0.75rem;
+  box-shadow: 3px 5px 10px rgb(80 56 34 / 0.18);
+}
+.led-on {
+  animation: led 2.4s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pier-picture *,
+  .pier-sheet,
+  .pier-backdrop,
+  .led-on {
+    animation: none !important;
+    transition: none !important;
+  }
+}

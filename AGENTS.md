@@ -17,7 +17,7 @@ The main site is the 3D harbor in `3d/`. The 2D ocean in `src/` is kept at `/2d`
 
 - `index.html` - Vite HTML shell of the main site, loading `3d/src/main.tsx`
 - `2d/index.html` - Vite HTML shell of the 2D ocean, loading `src/main.tsx`
-- `desk/index.html` and `desk/src/` - The desk: a third version of the site, as a cozy illustrated room (see The Desk)
+- `pier/index.html` and `pier/src/` - The pier: a third version of the site, as a warm painting of Docker's whale (see The Pier)
 - `3d/src/` - The 3D harbor (see The 3D Harbor)
 - `src/data.ts` - All portfolio content (projects, experience, stack, certs, photos, contact links), for both sites
 - `src/theme.tsx` - Day and night, for both sites
@@ -77,14 +77,15 @@ The main site: the portfolio as a voxel harbor. It is built together with the 2D
 - The captain's log is the journal and calendar at `/log`, with a page per entry at `/log/<name>`. Each entry is a Markdown file in `content/log/` (copy `_template.md`); `src/log/entries.ts` reads them and `src/log/markdown.ts` renders the text. A date still ahead puts an entry on the horizon. Its pages are in `3d/src/pages/` (`logbook.tsx`, `log-entry.tsx`) and are the only addresses outside the harbor's journey; `scripts/pages.mjs` writes a file for every entry on its own. Both rails end in a brass link to it.
 - `public/harbor-day.png` and `public/harbor-night.png` are stills of the first view, shown while the scene loads and when WebGL is missing. Retake them if that view changes.
 
-## The Desk
+## The Pier
 
-The site at `/desk` is Karl's room, drawn as a soft, warm SVG illustration with a Docker and DevOps theme. Things in the room open sections: the monitor (projects), the badge on it (about), the container shelf (stack), the homelab rack (experience), the corkboard (certifications), the photos on the string lights (achievements), the wall calendar (the captain's log), and the mug (contact). The lamp switches day and night, and the posters lead to the other two versions.
+The site at `/pier` is one warm, softly painted picture: Docker's whale moored at a wooden pier, with a labeled container on its back for each section. The lantern switches day and night, and the signpost leads to the other two versions. It is a harbor scene, not a room; keep Docker the subject.
 
-- `desk/src/scene/` draws the room on a 1600 by 1000 canvas: `shell.tsx` (walls, floor, shared gradients and filters), `window.tsx`, `furniture.tsx`, and `walls.tsx`. `paint.ts` holds its colors.
-- `room.tsx` puts it together and makes things pickable; `spots.ts` lists them, and `spot-panel.tsx` is the sheet that opens for each. A new section needs an entry in `SPOTS`, a body in `BODIES`, something in the room, and its name in `DESK` in `scripts/pages.mjs`.
-- Night is drawn as a shade over the room with holes where light comes from (`night-mask`), and glows on top. Anything only seen by day or night has the class `day-only` or `night-only`.
-- Keep it warm and soft: plaster, honey wood, cream paper, muted container paints, and `#2496ed` as the one strong accent. Tall screens pan the room sideways rather than squeezing it.
+- The picture is modeled and rendered in Blender by `pier/art/scene.py`, never drawn by hand in SVG. Its header says how to run it (Blender 5.3, with the Saira Stencil One font from Google Fonts). Run it once as is and once with `--night`, at `--scale 100`, then copy `day.webp` and `night.webp` to `public/pier/` and `spots.json` to `pier/src/outlines.json`. Always redo both pictures together, or they no longer line up.
+- `pier-scene.tsx` shows the pictures and lays what can be picked over them, using the outlines from the render. By night, a container that is pointed at shows its daytime picture, so it lights up.
+- `spots.ts` lists the sections and `spot-panel.tsx` is the sheet that opens for each. A new section needs a `container` in `scene.py`, an entry in `SPOTS`, a body in `BODIES`, and its name in `PIER` in `scripts/pages.mjs`.
+- Keep the palette: cream air, honey wood, sage water, muted container paints, thin brown ink lines. Tall screens pan the picture sideways and list the sections below it.
+- `/desk`, its first address, is forwarded in `3d/src/moved.ts`.
 
 ## Dependencies
 
