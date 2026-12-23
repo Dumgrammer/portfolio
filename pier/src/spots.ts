@@ -1,6 +1,4 @@
-import outlines from "./outlines.json"
-
-/** The containers on the whale, bottom row first, and what their sheet says on top. */
+/** The sections, and what their sheet says on top. Where each one is: `world/layout.ts`. */
 export const SPOTS = [
   { id: "about", name: "About me", hint: "docker inspect karl" },
   { id: "projects", name: "Projects", hint: "docker ps" },
@@ -14,12 +12,4 @@ export const SPOTS = [
 
 export type SpotId = (typeof SPOTS)[number]["id"]
 
-export const spotName = (id: string) => SPOTS.find((s) => s.id === id)?.name
-
-/** The picture is laid out on a canvas this big. */
-export const WIDTH = 1600
-export const HEIGHT = 1000
-
-/** Where things are in the picture, from `art/pier.py`, which measures them in percent. */
-export const pointsOf = (thing: keyof typeof outlines): [number, number][] =>
-  outlines[thing].map(([x, y]) => [(x * WIDTH) / 100, (y * HEIGHT) / 100])
+export const spotOf = (id: string | undefined) => SPOTS.find((s) => s.id === id)

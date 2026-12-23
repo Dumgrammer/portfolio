@@ -1,0 +1,85 @@
+import { memo, useEffect, useRef, useState } from "react"
+import { asset } from "@/asset"
+import type { World } from "../../world/engine"
+import { PLACES, type PlaceId } from "../../world/layout"
+
+type Props = {
+  night: boolean
+  talking: boolean
+  /** The section that is open, which Karl stands at. */
+  open: PlaceId | null
+  onReach: (id: PlaceId) => void
+  onWalk: () => void
+  /** The world can't be shown on this device. */
+  onFail: () => void
+}
+
+/** The world Karl walks around in, with a tag over everything that has a name. */
+function PierWorld({ night, talking, open, onReach, onWalk, onFail }: Props) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const tags = useRef(new Map<PlaceId, HTMLElement>())
+  const [world, setWorld] = useState<World | null>(null)
+  const [near, setNear] = useState<PlaceId | null>(null)
+  const events = useRef({ onReach, onWalk, onFail })
+  const start = useRef(night)
+  events.current = { onReach, onWalk, onFail }
+
+  useEffect(() => {
+    let made: World | null = null
+    let gone = false
+    import("../../world/engine")
+      .then(({ World }) => {
+        if (gone || !canvas.current) return
+        made = new World(canvas.current, start.current, {
+          onNear: setNear,
+          onZone: () => {},
+          onReach: (id) => events.current.onReach(id),
+          onWalk: () => events.current.onWalk(),
+        })
+        tags.current.forEach((el, id) => made!.setTag(id, el))
+        if (import.meta.env.DEV) Object.assign(window, { pier: made })
+        setWorld(made)
+      })
+      .catch((error) => {
+        console.error(error)
+        if (!gone) events.current.onFail()
+      })
+    return () => {
+      gone = true
+      made?.dispose()
+      setWorld(null)
+    }
+  }, [])
+
+  useEffect(() => world?.setNight(night), [world, night])
+  useEffect(() => {
+    if (!world) return
+    world.setReading(!!open)
+    if (open && !world.isAt(open)) world.put(open)
+  }, [world, open])
+  useEffect(() => world?.setTalking(talking), [world, talking])
+
+  return (
+    <div className="world" data-ready={world ? "" : undefined}>
+      <img src={asset(`pier/${night ? "night" : "day"}.webp`)} alt="" className="world-still" />
+      <canvas ref={canvas} role="img" aria-label="Karl's room at the head of a pier, where a container ship shaped like Docker's whale is moored" />
+      {PLACES.map((place) => (
+        <button
+          key={place.id}
+          type="button"
+          ref={(el) => {
+            if (el) tags.current.set(place.id, el)
+            else tags.current.delete(place.id)
+          }}
+          className="tag"
+          data-near={near === place.id ? "" : undefined}
+          onClick={() => world?.goTo(place.id)}
+        >
+          <span className="tag-name">{place.name}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export default memo(PierWorld)

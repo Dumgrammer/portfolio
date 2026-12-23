@@ -17,8 +17,8 @@ The main site is the 3D harbor in `3d/`. The 2D ocean in `src/` is kept at `/2d`
 
 - `index.html` - Vite HTML shell of the main site, loading `3d/src/main.tsx`
 - `2d/index.html` - Vite HTML shell of the 2D ocean, loading `src/main.tsx`
-- `art/` - Blender scripts that paint the pictures for the pier and the captain's log
-- `pier/index.html` and `pier/src/` - The pier: a third version of the site, as a warm painting of Docker's whale (see The Pier)
+- `art/` - Blender scripts that paint the desk under the captain's log
+- `pier/index.html` and `pier/src/` - The pier: a third version of the site, as a small world to walk around in (see The Pier)
 - `3d/src/` - The 3D harbor (see The 3D Harbor)
 - `src/data.ts` - All portfolio content (projects, experience, stack, certs, photos, contact links), for both sites
 - `src/theme.tsx` - Day and night, for both sites
@@ -80,20 +80,24 @@ The main site: the portfolio as a voxel harbor. It is built together with the 2D
 
 ## The Pier
 
-The site at `/pier` is one warm, softly painted picture: Docker's whale moored at a wooden pier, with a container on its back for each section. Nothing is lettered in the picture; pointing at a container lights it up and shows a paper tag with its name, and screens without a pointer list the sections instead. The lantern switches day and night. The page shares the captain's log's paper, handwriting, and tape: a note with Karl's name, tags, and a notebook page for each section. It is a harbor scene, not a room; keep Docker the subject.
+The site at `/pier` is a small world to walk around in, in Three.js: Karl's room at the head of a pier, a door out, and a ship to board. It is drawn like a comic, with two tones of flat color and shaky ink lines. Karl walks up to things and they open as notebook pages. In the room are About me (the photo), Projects (the computer), the Captain's log, and Coffee chat; the front row of containers on the ship holds the other four.
 
-- The picture is modeled and rendered in Blender by `art/pier.py`, never drawn by hand in SVG. Its header says how to run it (Blender 5.3). Run it once as is and once with `--night`, at `--scale 100`, then copy `day.webp` and `night.webp` to `public/pier/` and `spots.json` to `pier/src/outlines.json`. Always redo both pictures together, or they no longer line up.
-- `art/kit.py` holds what the pictures share: paint, shapes, props, and the finish. `art/logbook.py` paints the desk under the captain's log (`log-day.webp` and `log-night.webp`, which go to `public/log/desk-day.webp` and `desk-night.webp`).
-- The whale has the shape of the 3D harbor's (flat deck, blunt bow, two flukes, no face), but smooth and finished like painted wood: `smooth_whale` in `art/kit.py`. `voxel_whale` is the cube version, for the toy on the log's desk. Both use the numbers in `3d/src/world/fleet.ts`.
-- `pier-scene.tsx` shows the pictures and lays what can be picked over them, using the outlines from the render. By night, a container that is pointed at shows its daytime picture, so it lights up.
-- `spots.ts` lists the sections and `spot-panel.tsx` is the sheet that opens for each. A new section needs a `container` in `art/pier.py`, an entry in `SPOTS`, a body in `BODIES`, and its name in `PIER` in `scripts/pages.mjs`.
-- Keep the palette: cream air, honey wood, sage water, muted container paints, thin brown ink lines. Tall screens pan the picture sideways and list the sections below it.
+- `pier/src/world/layout.ts` is the plan: where the room, pier, ship, and gangway are, what can be walked on, what is in the way, and `PLACES`, everything with a name tag. Its numbers are used by everything else, so change them there; the foam in `air.ts` is the exception and has its own.
+- `engine.ts` runs it: walking (arrow keys, WASD, or a click or tap), the camera (`frame`, one view per zone), and the tags. Tags for ways out (`WAYS`) wait at the screen edge when their place is out of view.
+- `ink.ts` draws the lines from depth and normals. Give anything that should have none (steam, sky) the layer `NO_INK`. `paint.ts` has the palette and `cel`, the one material; night comes from the light in `air.ts`, not from other colors.
+- Models are built from simple shapes with `Sculpt` (`sculpt.ts`), which merges them and nudges every corner so nothing is quite straight.
+- The ship (`ship.ts`) is half container ship, half Docker's whale, and made the way the containers are: ribbed steel in a frame. Flat deck, blunt bow, tail for a rudder, funnel for a blowhole, one brass porthole where the eye would be. Never make it a living whale.
+- Karl (`karl.ts`) is drawn after `public/Karl.png`: round glasses, parted black hair, black uniform with gold buttons, a haori that is hexagons on one side and red on the other.
+- No hover effects and no lettering in the world: names are on the tags, which turn yellow when Karl is next to them. What lies over the world is cut card with an ink edge (`--edge`); the pages that open keep the captain's log's paper and handwriting.
+- A new section needs an entry in `SPOTS` and `PLACES`, a body in `BODIES`, and its name in `PIER` in `scripts/pages.mjs`.
+- With reduced motion Karl is simply there and the camera cuts. Without WebGL the menu stays open over a still. The stills are `public/pier/day.webp` and `night.webp`, taken of the first view; retake them if it changes.
+- `art/logbook.py` paints the desk under the captain's log in Blender 5.3 (`log-day.webp` and `log-night.webp`, which go to `public/log/desk-day.webp` and `desk-night.webp`), with `art/kit.py`.
 - `/desk`, its first address, is forwarded in `3d/src/moved.ts`.
 
 ## Dependencies
 
 - Runtime: React 19 and React DOM 19
-- 3D: Three.js (only in `3d/`)
+- 3D: Three.js (only in `3d/` and `pier/`)
 - Styling: Tailwind CSS v4 with the `@tailwindcss/vite` plugin
 - Build tooling: Vite 8, TypeScript 5.7, and `@vitejs/plugin-react`
 - Formatting: oxfmt
