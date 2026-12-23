@@ -17,6 +17,7 @@ The main site is the 3D harbor in `3d/`. The 2D ocean in `src/` is kept at `/2d`
 
 - `index.html` - Vite HTML shell of the main site, loading `3d/src/main.tsx`
 - `2d/index.html` - Vite HTML shell of the 2D ocean, loading `src/main.tsx`
+- `desk/index.html` and `desk/src/` - The desk: a third version of the site, as a cozy illustrated room (see The Desk)
 - `3d/src/` - The 3D harbor (see The 3D Harbor)
 - `src/data.ts` - All portfolio content (projects, experience, stack, certs, photos, contact links), for both sites
 - `src/theme.tsx` - Day and night, for both sites
@@ -75,6 +76,15 @@ The main site: the portfolio as a voxel harbor. It is built together with the 2D
 - Keep it dark and calm. Surroundings fade towards the color of the air (`keep` in `voxelMaterial`), and only cubes colored `LAMP` shine at night. `#2496ed` is the one strong accent.
 - The captain's log is the journal and calendar at `/log`, with a page per entry at `/log/<name>`. Each entry is a Markdown file in `content/log/` (copy `_template.md`); `src/log/entries.ts` reads them and `src/log/markdown.ts` renders the text. A date still ahead puts an entry on the horizon. Its pages are in `3d/src/pages/` (`logbook.tsx`, `log-entry.tsx`) and are the only addresses outside the harbor's journey; `scripts/pages.mjs` writes a file for every entry on its own. Both rails end in a brass link to it.
 - `public/harbor-day.png` and `public/harbor-night.png` are stills of the first view, shown while the scene loads and when WebGL is missing. Retake them if that view changes.
+
+## The Desk
+
+The site at `/desk` is Karl's room, drawn as a soft, warm SVG illustration with a Docker and DevOps theme. Things in the room open sections: the monitor (projects), the badge on it (about), the container shelf (stack), the homelab rack (experience), the corkboard (certifications), the photos on the string lights (achievements), the wall calendar (the captain's log), and the mug (contact). The lamp switches day and night, and the posters lead to the other two versions.
+
+- `desk/src/scene/` draws the room on a 1600 by 1000 canvas: `shell.tsx` (walls, floor, shared gradients and filters), `window.tsx`, `furniture.tsx`, and `walls.tsx`. `paint.ts` holds its colors.
+- `room.tsx` puts it together and makes things pickable; `spots.ts` lists them, and `spot-panel.tsx` is the sheet that opens for each. A new section needs an entry in `SPOTS`, a body in `BODIES`, something in the room, and its name in `DESK` in `scripts/pages.mjs`.
+- Night is drawn as a shade over the room with holes where light comes from (`night-mask`), and glows on top. Anything only seen by day or night has the class `day-only` or `night-only`.
+- Keep it warm and soft: plaster, honey wood, cream paper, muted container paints, and `#2496ed` as the one strong accent. Tall screens pan the room sideways rather than squeezing it.
 
 ## Dependencies
 

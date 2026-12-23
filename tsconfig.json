@@ -20,5 +20,5 @@
     "strict": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "3d/src", "vite.config.ts"]
+  "include": ["src", "3d/src", "desk/src", "vite.config.ts"]
 }
