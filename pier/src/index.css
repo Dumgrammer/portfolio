@@ -1,30 +1,18 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Caveat:wght@500;700&family=Patrick+Hand&family=Patrick+Hand+SC&family=Bungee&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Patrick+Hand&family=Patrick+Hand+SC&family=Bungee&display=swap');
 @import 'tailwindcss' source('.');
 
 @theme {
-  --font-display: 'Caveat', cursive;
   --font-body: 'Patrick Hand', cursive;
   --font-slab: 'Bungee', sans-serif;
   --font-talk: 'Patrick Hand SC', cursive;
   --font-mono: 'JetBrains Mono', monospace;
 }
 
-/* the same paper, ink, and pens as the captain's log */
 :root {
-  --paper: #f7eed9;
-  --rule: rgb(74 116 156 / 0.24);
-  --margin: rgb(186 78 62 / 0.36);
-  --ink-pen: #22324e;
   --edge: #1f2a33;
   --card: #f9f9f7;
   --side: #64839a;
   --blue: #63bce6;
-}
-html.dark {
-  --paper: #dfcba4;
-  --rule: rgb(58 84 116 / 0.26);
-  --margin: rgb(150 58 44 / 0.4);
-  --ink-pen: #1c2740;
 }
 
 html,
@@ -99,7 +87,8 @@ html.dark body {
 .talk::before,
 .talk-who,
 .talk-next,
-.menu-list {
+.menu-list,
+.plate {
   background: var(--card);
   border: 3px solid var(--edge);
   box-shadow:
@@ -358,17 +347,334 @@ html.dark body {
   animation: fade 0.3s ease both;
   cursor: default;
 }
-/* a page of the notebook */
-.pier-sheet {
+/* the paints of the containers, skin and frame: `BOXES` in world/paint.ts */
+[data-paint='blue'] {
+  --skin: #5b93c4;
+  --frame: #33658f;
+}
+[data-paint='red'] {
+  --skin: #cc6248;
+  --frame: #8f3d2c;
+}
+[data-paint='green'] {
+  --skin: #5c9c74;
+  --frame: #376b4d;
+}
+[data-paint='yellow'] {
+  --skin: #e0ab45;
+  --frame: #a67424;
+}
+[data-paint='cream'] {
+  --skin: #e6dac0;
+  --frame: #ac9c7c;
+}
+[data-paint='teal'] {
+  --skin: #58a5a0;
+  --frame: #2f6f6e;
+}
+
+/* what is lit, what is in shade, and the dark inside */
+[data-paint] {
+  --lit: var(--skin);
+  --shade: color-mix(in srgb, var(--skin) 62%, var(--frame));
+  --beam: var(--frame);
+  --deep: color-mix(in srgb, var(--frame) 72%, var(--edge));
+  --deeper: color-mix(in srgb, var(--frame) 52%, var(--edge));
+}
+html.dark [data-paint] {
+  --lit: color-mix(in srgb, var(--skin) 66%, #1b2750);
+  --shade: color-mix(in srgb, var(--frame) 74%, #1b2750);
+  --beam: color-mix(in srgb, var(--frame) 60%, #1b2750);
+  --deep: color-mix(in srgb, var(--frame) 40%, #151d3a);
+  --deeper: color-mix(in srgb, var(--frame) 26%, #151d3a);
+}
+
+/* a container, open towards you, with a section inside */
+.crate {
+  position: absolute;
+  inset: 1.4rem 1.9rem 1.8rem auto;
+  display: flex;
+  flex-direction: column;
+  width: min(45rem, calc(100vw - 3.4rem));
+  padding: 0.7rem;
+  background: var(--beam);
+  border: 4px solid var(--edge);
+  box-shadow:
+    5px 6px 0 -1px var(--deep),
+    9px 11px 0 -1px var(--deep),
+    9px 11px 0 3px var(--edge);
+  color: #14181c;
+  font-size: 1.22rem;
+  line-height: 1.4;
+  animation: slide 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+/* the steel corners it is lifted by */
+.crate-corner {
+  position: absolute;
+  z-index: 3;
+  width: 1.7rem;
+  height: 1.7rem;
+  background: radial-gradient(ellipse 0.3rem 0.42rem, var(--edge) 96%, transparent) #aab4b4;
+  border: 3px solid var(--edge);
+  pointer-events: none;
+}
+.crate-corner:nth-of-type(1),
+.crate-corner:nth-of-type(2) {
+  top: -4px;
+}
+.crate-corner:nth-of-type(3),
+.crate-corner:nth-of-type(4) {
+  bottom: -4px;
+}
+.crate-corner:nth-of-type(odd) {
+  left: -4px;
+}
+.crate-corner:nth-of-type(even) {
+  right: -4px;
+}
+/* ribbed steel, in two flat tones */
+.ribbed,
+.crate-head,
+.crate-door {
+  background: repeating-linear-gradient(to right, var(--lit) 0 1.5rem, var(--edge) 0 calc(1.5rem + 1.5px), var(--shade) 0 2.1rem);
+}
+.crate-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.1rem 1.5rem 1.25rem 1.4rem;
+  border: 3px solid var(--edge);
+}
+.crate-name {
+  width: fit-content;
+  padding: 0.3rem 1.3rem 0.4rem;
+  font-family: var(--font-slab);
+  font-size: clamp(1.1rem, 5.2vw, 2.5rem);
+  line-height: 1.15;
+  color: var(--edge);
+  transform: rotate(-0.8deg) skewX(-2deg);
+}
+.crate-hint {
+  position: relative;
+  width: fit-content;
+  margin: 0.45rem 0 0 0.9rem;
+  padding: 0.1rem 0.7rem 0.15rem;
+  background: var(--edge);
+  color: var(--card);
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+}
+.crate .slab {
+  flex-shrink: 0;
+}
+.crate .slab svg {
+  fill: var(--edge);
+}
+.crate-hold {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: 0.6rem;
+  overflow: hidden;
+  border: 3px solid var(--edge);
+  perspective: 70rem;
+}
+.crate-inside {
+  height: 100%;
+  overflow-y: auto;
+  padding: 1.9rem 1.7rem 2.6rem 1.5rem;
+  /* the back wall, with the shade of the roof on it */
   background:
-    linear-gradient(to right, transparent 3rem, var(--margin) 3rem calc(3rem + 1.5px), transparent 0),
-    repeating-linear-gradient(to bottom, transparent 0 calc(2rem - 1px), var(--rule) calc(2rem - 1px) 2rem),
-    var(--paper);
-  background-attachment: local;
-  color: var(--ink-pen);
-  font-size: 1.2rem;
-  box-shadow: -14px 0 40px rgb(30 15 5 / 0.45);
-  animation: slide 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    linear-gradient(var(--deeper) 0.7rem, transparent 0),
+    repeating-linear-gradient(to right, var(--deep) 0 1.5rem, var(--deeper) 0 2.1rem);
+}
+.crate-inside::-webkit-scrollbar {
+  width: 1.05rem;
+}
+.crate-inside::-webkit-scrollbar-track {
+  background: var(--deeper);
+  border-left: 3px solid var(--edge);
+}
+.crate-inside::-webkit-scrollbar-thumb {
+  background: var(--card);
+  border: 3px solid var(--edge);
+  border-right-width: 0;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .crate-inside {
+    scrollbar-color: var(--card) var(--edge);
+  }
+}
+/* the doors, which swing open and are gone */
+.crate-door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  width: 50%;
+  border-right: 3px solid var(--edge);
+  transform-origin: left;
+  pointer-events: none;
+  animation: door 0.6s 0.28s cubic-bezier(0.5, 0, 0.6, 1) both;
+}
+.crate-door + .crate-door {
+  left: 50%;
+  border: 0;
+  border-left: 3px solid var(--edge);
+  transform-origin: right;
+  animation-name: door-right;
+}
+/* the bars that lock them */
+.crate-door::before,
+.crate-door::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 30%;
+  width: 0.7rem;
+  background: linear-gradient(transparent 46%, var(--edge) 0 calc(46% + 3px), #e2aa3e 0 calc(54% - 3px), var(--edge) 0 54%, transparent 0) #aab4b4;
+  border: solid var(--edge);
+  border-width: 0 3px;
+}
+.crate-door::after {
+  left: 72%;
+}
+@keyframes door {
+  to {
+    transform: rotateY(-100deg);
+    visibility: hidden;
+  }
+}
+@keyframes door-right {
+  to {
+    transform: rotateY(100deg);
+    visibility: hidden;
+  }
+}
+
+/* what is inside is on plates, like what Karl says */
+.plate {
+  position: relative;
+}
+.plate-title {
+  font-family: var(--font-slab);
+  font-size: 1.4rem;
+  line-height: 1.15;
+  color: var(--edge);
+  overflow-wrap: break-word;
+}
+.plate-note {
+  color: #43535e;
+}
+.plate-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.8rem;
+  color: #43535e;
+  font-family: var(--font-talk);
+  font-size: 1.12rem;
+  line-height: 1.3;
+  -webkit-text-stroke: 0.3px currentColor;
+}
+.plate-strip {
+  height: 1rem;
+  border-bottom: 3px solid var(--edge);
+}
+.plate-picture {
+  display: block;
+  width: 100%;
+  border-bottom: 3px solid var(--edge);
+}
+.plate-list {
+  display: grid;
+  gap: 0.55rem;
+}
+.plate-list li {
+  position: relative;
+  padding-left: 1.6rem;
+}
+.plate-list li::before {
+  content: '';
+  position: absolute;
+  top: 0.42rem;
+  left: 0.1rem;
+  width: 0.85rem;
+  height: 0.85rem;
+  background: var(--skin);
+  border: 2.5px solid var(--edge);
+}
+/* a name on a piece of steel */
+.stencil {
+  width: fit-content;
+  padding: 0.15rem 0.9rem 0.25rem;
+  background: var(--card);
+  border: 3px solid var(--edge);
+  color: var(--edge);
+  font-family: var(--font-slab);
+  font-size: 1.15rem;
+  line-height: 1.3;
+  rotate: -0.6deg;
+}
+.stencil-blue {
+  background: var(--blue);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.chips li,
+.status {
+  padding: 0 0.6rem 0.1rem;
+  background: #d9edf7;
+  border: 2.5px solid var(--edge);
+  color: var(--edge);
+  font-family: var(--font-talk);
+  font-size: 1.08rem;
+  line-height: 1.4;
+  -webkit-text-stroke: 0.3px currentColor;
+}
+.status {
+  background: #d3dade;
+}
+.status[data-on] {
+  background: #8fd6a4;
+}
+.push {
+  display: inline-block;
+  padding: 0.3rem 1.2rem 0.4rem;
+  background: var(--card);
+  border: 3px solid var(--edge);
+  box-shadow: 3px 4px 0 var(--edge);
+  color: var(--edge);
+  font-family: var(--font-talk);
+  font-size: 1.3rem;
+  line-height: 1.35;
+  -webkit-text-stroke: 0.4px currentColor;
+  rotate: -0.8deg;
+}
+.push-first {
+  background: var(--blue);
+  rotate: 0.8deg;
+}
+.push:active {
+  transform: translate(2px, 3px);
+  box-shadow: 1px 1px 0 var(--edge);
+}
+.crate :focus-visible {
+  outline-color: #ffffff;
+}
+.plate :focus-visible {
+  outline-color: #1a5c9c;
+}
+.crate [tabindex='-1']:focus-visible {
+  outline: none;
 }
 @media (max-width: 639px) {
   .talk {
@@ -384,12 +690,28 @@ html.dark body {
     min-height: 6.2rem;
     font-size: 1.35rem;
   }
-  .pier-sheet {
-    background:
-      linear-gradient(to right, transparent 1.9rem, var(--margin) 1.9rem calc(1.9rem + 1.5px), transparent 0),
-      repeating-linear-gradient(to bottom, transparent 0 calc(2rem - 1px), var(--rule) calc(2rem - 1px) 2rem),
-      var(--paper);
-    background-attachment: local;
+  .crate {
+    inset: 0.5rem 0.85rem 0.95rem 0.5rem;
+    width: auto;
+    padding: 0.4rem;
+  }
+  .crate-head {
+    gap: 0.75rem;
+    padding: 0.9rem 1rem 1rem 0.9rem;
+  }
+  .crate-name {
+    padding-inline: 0.7rem;
+  }
+  .crate-hint {
+    margin-left: 0.5rem;
+    padding-inline: 0.5rem;
+    font-size: 0.75rem;
+  }
+  .crate-inside {
+    padding: 1.5rem 1.05rem 2rem 0.8rem;
+  }
+  .crate-inside::-webkit-scrollbar {
+    width: 0.6rem;
   }
 }
 @keyframes slide {
@@ -402,87 +724,16 @@ html.dark body {
     opacity: 0;
   }
 }
-.pier-close {
-  width: 2.75rem;
-  height: 2.75rem;
-  flex-shrink: 0;
-  font-size: 1.5rem;
-  cursor: pointer;
-}
-.pier-close:hover {
-  color: #a03a2c;
-}
-.pier-card::before,
-.pier-polaroid::before {
-  content: '';
-  position: absolute;
-  top: -0.7rem;
-  left: 50%;
-  width: 5.5rem;
-  height: 1.4rem;
-  translate: -50% 0;
-  background: rgb(226 200 138 / 0.75);
-  rotate: -3deg;
-}
-.pier-card {
-  position: relative;
-  margin-top: 0.9rem;
-  /* the tape stands out over the top */
-  overflow: visible;
-  background: #fffdf7;
-  box-shadow: 1px 3px 9px rgb(50 28 10 / 0.3);
-  transition: translate 0.2s;
-}
-html.dark .pier-card {
-  background: #f1e6cf;
-}
-.pier-chip {
-  color: #1a5c9c;
-}
-.pier-chip::before {
-  content: '#';
-}
-.pier-button {
-  display: inline-block;
-  padding: 0.35rem 1.1rem;
-  background: #1a5c9c;
-  color: #fff8ea;
-  box-shadow: 2px 3px 6px rgb(30 15 5 / 0.35);
-  rotate: -1deg;
-}
-.pier-button:hover {
-  rotate: 0deg;
-}
-.pier-button-quiet {
-  background: #6b4429;
-  rotate: 1deg;
-}
-.pier-link {
-  color: #1a5c9c;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.pier-container {
-  background-image: repeating-linear-gradient(to right, rgb(0 0 0 / 0.1) 0 3px, transparent 3px 9px);
-}
-.pier-polaroid {
-  position: relative;
-  background: #fff;
-  padding: 0.5rem 0.5rem 0.75rem;
-  box-shadow: 3px 5px 10px rgb(80 56 34 / 0.18);
-}
-.led-on {
-  animation: led 2.4s steps(1) infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .talk,
   .talk-next svg,
   .place,
-  .pier-sheet,
-  .pier-backdrop,
-  .led-on {
+  .crate,
+  .pier-backdrop {
     animation: none !important;
     transition: none !important;
+  }
+  .crate-door {
+    display: none;
   }
 }
