@@ -238,17 +238,19 @@ class Model:
     def __init__(self, name, material="cel", crease=38):
         self.name, self.material, self.crease = name, material, crease
         self.v, self.f, self.c, self.ink, self.sway, self.w = [], [], [], [], [], []
+        self.lit = []
         self.count = 0
         self.thin = []
         self.part = 0
 
-    def add(self, shape, color, ink=None, sway=0, bones=None, away=None):
+    def add(self, shape, color, ink=None, sway=0, bones=None, away=None, lit=None):
         """
         `color` may be a function of the middle of a face (see `cut`).
         `ink` groups shapes that no line should be drawn between. `sway` is a
         number or a function of a corner; `bones` is a name, or a function
         from a corner to {name: weight}. Something thin has to be told which
-        way it faces: `away` from a point behind it.
+        way it faces: `away` from a point behind it. `lit` gives a corner another
+        direction to be shaded by, and how much of it, so shade falls in one clean shape.
         """
         vs, fs = np.asarray(shape[0], float), shape[1]
         self.part += 1
@@ -261,6 +263,7 @@ class Model:
         self.ink += [((number * 37) % 251 + 2) / 255] * len(vs)
         self.sway += [sway(p) if callable(sway) else sway for p in vs]
         self.w += [bones(p) if callable(bones) else {bones: 1} if bones else {} for p in vs]
+        self.lit += [lit(p) if lit else None for p in vs]
         self.count += len(vs)
         return self
 
@@ -292,6 +295,15 @@ class Model:
         bm.free()
         me.shade_smooth()
         me.set_sharp_from_angle(angle=math.radians(self.crease))
+        if any(self.lit):
+            turned_to = []
+            for loop, n in zip(me.loops, me.corner_normals):
+                n, to = Vector(n.vector), self.lit[loop.vertex_index]
+                if to:
+                    (x, y, z), k = to
+                    n = (n * (1 - k) + Vector((x, -z, y)).normalized() * k).normalized()
+                turned_to.append(n)
+            me.normals_split_custom_set(turned_to)
         m = bpy.data.materials.get(self.material) or bpy.data.materials.new(self.material)
         m.use_backface_culling = False
         me.materials.append(m)

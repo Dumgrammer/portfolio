@@ -45,9 +45,9 @@ const KEYS: Record<string, [number, number]> = {
 /** Always within reach: the ways to somewhere else, and what people come for. */
 const PINNED = new Set<PlaceId>(["out", "in", "aboard", "ashore", "projects"])
 
-/** How fast Karl goes, in units a second. */
-const WALK = 1.5
-const JOG = 2.9
+/** How fast Karl walks, in units a second. */
+const EASY = 1.45
+const BRISK = 1.9
 
 type Shot = { eye: THREE.Vector3; look: THREE.Vector3 }
 
@@ -71,7 +71,6 @@ export class World {
   private spot: [number, number] = [0.75, 0.6]
   private facing = 0
   private speed = 0
-  private jogs = false
   private shot: Shot
   private night: number
   private nightGoal: number
@@ -309,7 +308,7 @@ export class World {
       this.path = []
       this.errand = null
       const n = Math.hypot(dx, dz)
-      pace = this.gather(JOG, dt)
+      pace = this.gather(BRISK, dt)
       const [sx, sz] = [(dx / n) * pace * dt, (dz / n) * pace * dt]
       const [x, z] = this.spot
       if (canStep(x, z, x + sx, z + sz)) this.spot = [x + sx, z + sz]
@@ -320,9 +319,8 @@ export class World {
       this.turn(dx, dz, dt)
     } else if (this.path.length) {
       const total = this.path.reduce((sum, p, i) => sum + Math.hypot(p[0] - (i ? this.path[i - 1] : this.spot)[0], p[1] - (i ? this.path[i - 1] : this.spot)[1]), 0)
-      // far off is a jog, close by a walk, and the last steps are slower
-      this.jogs = this.jogs ? total > 0.9 : total > 2.6
-      pace = Math.min(this.gather(this.jogs ? JOG + Math.min(0.5, total * 0.05) : WALK, dt), 0.5 + Math.sqrt(total * 9))
+      // brisk when it is far, easy when it is close, and slower for the last steps
+      pace = Math.min(this.gather(total > 2.2 ? BRISK : EASY, dt), 0.5 + Math.sqrt(total * 9))
       let left = pace * dt
       while (left > 0 && this.path.length) {
         const [nx, nz] = this.path[0]

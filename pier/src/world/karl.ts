@@ -30,6 +30,7 @@ export class Karl {
 
   constructor(model: THREE.Group) {
     const plain = cel({ vertexColors: true, side: THREE.DoubleSide })
+    plain.defines = { ...plain.defines, CLEAR_FACE: "" }
     model.traverse((o) => {
       const m = o as THREE.SkinnedMesh
       if (!m.isMesh) return
@@ -58,9 +59,7 @@ export class Karl {
     this.pace += ((going ? 1 : 0) - this.pace) * (1 - Math.exp(-dt * (going ? 9 : 7)))
     if (going) this.speed += (speed - this.speed) * (1 - Math.exp(-dt * 12))
     const p = this.pace
-    // either a walk or a jog; what lies between is only passed through
-    const run = ease(clamp((this.speed - 1.75) / 0.8))
-    if (going) for (let i = 0; i < 3; i++) this.stride = (this.stride + (dt * speed) / 3 / gait.length(this.stride, run)) % 1
+    if (going) for (let i = 0; i < 3; i++) this.stride = (this.stride + (dt * speed) / 3 / gait.length(this.stride)) % 1
     const turn = this.stride * Math.PI * 2
     const breath = Math.sin(time * 1.9)
     const still = 1 - p
@@ -78,31 +77,31 @@ export class Karl {
     this.bank += (Math.max(-0.13, Math.min(0.13, rate * this.speed * 0.045)) * p - this.bank) * (1 - Math.exp(-dt * 6))
     this.group.rotation.z = -this.bank
 
-    const rise = (gait.height(this.stride, run) - rest.hip) * p + breath * 0.0015
+    const rise = (gait.height(this.stride) - rest.hip) * p + breath * 0.0015
     // the hips go over the foot that stands, drop a little on the other side, and turn with the legs
     const over = Math.sin(turn)
-    const twist = Math.cos(turn) * mix(0.11, 0.14, run) * p
-    const drop = -over * mix(0.045, 0.055, run) * p
-    const shift = -over * mix(0.02, 0.008, run) * p
-    const tilt = mix(0.035, 0.13, run) * p
+    const twist = Math.cos(turn) * 0.11 * p
+    const drop = -over * 0.045 * p
+    const shift = -over * 0.02 * p
+    const tilt = 0.035 * p
     rig.move("hips", lean * 0.008 + shift, rise, 0)
     rig.turn("hips", tilt * 0.5, twist, drop + lean * 0.012)
     // the shoulders go the other way, and a moment later
     const late = (by: number) => Math.cos(turn - by)
     const nod = Math.cos(2 * turn - 0.6)
-    const counter = mix(0.13, 0.22, run) * p
+    const counter = 0.13 * p
     rig.turn("spine", tilt * 0.3 + breath * 0.006 * still, -twist - late(0.12) * counter * 0.4, -drop * 0.75 - lean * 0.012)
-    rig.turn("chest", breath * 0.014 * still + tilt * 0.2 + nod * mix(0.008, 0.018, run) * p, -late(0.22) * counter * 0.6, -drop * 0.6 - up * 0.03)
+    rig.turn("chest", breath * 0.014 * still + tilt * 0.2 + nod * 0.008 * p, -late(0.22) * counter * 0.6, -drop * 0.6 - up * 0.03)
     this.glance += (glance - this.glance) * (1 - Math.exp(-dt * 4))
     // the head stays level and looks ahead, and into the turn
     const ahead = this.glance + this.bank * 1.6
     rig.turn("neck", -tilt * 0.45 - nod * 0.005 * p, ahead * 0.35 + late(0.18) * counter * 0.45, drop * 0.2)
-    rig.turn("head", -tilt * 0.45 - Math.cos(2 * turn - 1.4) * mix(0.008, 0.02, run) * p - breath * 0.01 * still, ahead * 0.65 + late(0.3) * counter * 0.45, drop * 0.15 + this.bank * 0.5 + lean * 0.02 + up * 0.045)
+    rig.turn("head", -tilt * 0.45 - Math.cos(2 * turn - 1.4) * 0.008 * p - breath * 0.01 * still, ahead * 0.65 + late(0.3) * counter * 0.45, drop * 0.15 + this.bank * 0.5 + lean * 0.02 + up * 0.045)
 
     ;(["R", "L"] as const).forEach((k, i) => {
       const sign = i ? 1 : -1
       const t = this.stride + i * 0.5
-      const step = gait.pose(t, run)
+      const step = gait.pose(t)
       const thigh = mix(rest.thigh, step.thigh, p)
       const shin = mix(rest.shin, step.thigh - step.knee, p)
       // the feet point ahead and come down nearly in one line, whatever the hips do
@@ -114,15 +113,15 @@ export class Karl {
       const swing = (by: number) => -Math.cos(t * Math.PI * 2 - by)
       const raised = i ? 0 : up
       const free = 1 - raised
-      const arm = mix(0.02 + swing(0.15) * 0.36, -0.3 + swing(0.1) * 0.58, run)
-      const elbow = mix(0.2 + swing(0.6) * 0.13, 1.25 + swing(0.45) * 0.22, run)
-      rig.turn(`arm${k}`, -arm * p * free - raised * 0.16, 0, sign * (0.02 + breath * 0.008 + mix(0.03, 0.09, run) * p) * free - raised * 0.3)
+      const arm = 0.02 + swing(0.15) * 0.36
+      const elbow = 0.24 + swing(0.6) * 0.14
+      rig.turn(`arm${k}`, (0.13 * still - arm * p) * free - raised * 0.16, 0, sign * (0.02 + breath * 0.008 + 0.03 * p) * free - raised * 0.3)
       // a small wave: elbow by the side, forearm folded up, the palm turned to whoever is looking, and only the hand moves
       const to = Math.sin(time * 7.5)
       const fold = ease(clamp(raised * 1.7))
-      rig.turn(`fore${k}`, mix(-0.12, -elbow, p) * free, -sign * mix(0.08, 0.34, run) * p * free - fold * 0.75, -fold * (2.5 + raised * to * 0.035), "ZYX")
-      rig.turn(`hand${k}`, -swing(1.1) * mix(0.14, 0.08, run) * p * free, -raised * 0.8, raised * (0.16 - Math.sin(time * 7.5 - 0.5) * 0.17), "ZYX")
-      rig.turn(`fingers${k}`, 0, 0, -sign * (0.3 + 0.4 * run * p) * free)
+      rig.turn(`fore${k}`, mix(-0.36, -elbow, p) * free, -sign * 0.08 * p * free - fold * 0.75, -fold * (2.5 + raised * to * 0.035), "ZYX")
+      rig.turn(`hand${k}`, -swing(1.1) * 0.14 * p * free, -raised * 0.8, raised * (0.16 - Math.sin(time * 7.5 - 0.5) * 0.17), "ZYX")
+      rig.turn(`fingers${k}`, 0, 0, -sign * 0.3 * free)
     })
     // a blink now and then, sometimes two
     const t = time % 4.3

@@ -101,6 +101,8 @@ export class Ink {
             part = max(part, abs(na.a - nb.a));
           }
           float far = jump * z / uNear;
+          // an arm before a body is close behind it, so people get a finer eye for steps, measured in units
+          if (here.r > 0.99 && here.g < 0.51 && here.b < 0.51) far = max(far, 0.03 * smoothstep(0.022, 0.05, far * z));
           float solid = step(d, 0.99999);
           float edge = max(smoothstep(0.012, 0.03, far), solid * max(smoothstep(0.35, 0.6, bend), smoothstep(0.002, 0.004, part)));
           // things far off are drawn lighter

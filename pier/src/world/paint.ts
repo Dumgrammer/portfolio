@@ -49,14 +49,24 @@ export const SWAY = /* glsl */ `
     0.0,
     sin(uWind * 0.9 + position.x * 2.1 + position.y * 1.2));`
 
+/**
+ * With `CLEAR_FACE`, a head looks for shadows above itself, so hair, nose, and chin leave none on it, while
+ * those of the room and the ship still do. The head is part 1 in `art/karl.py`, which `cel.py` stores as 39 / 255.
+ */
+const CLEAR = /* glsl */ `
+#if defined(CLEAR_FACE) && defined(USE_SHADOWMAP)
+  worldPosition.y += 0.42 * step(abs(_ink - 39.0 / 255.0), 0.01);
+#endif`
+
 /** Two flat tones, light and shade, with a hard edge between them. */
 export function cel(options: THREE.MeshToonMaterialParameters = {}) {
   const m = new THREE.MeshToonMaterial({ vertexColors: !options.color && !options.map, gradientMap: steps, ...options })
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uWind = wind
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute float _sway;\nuniform float uWind;")
+      .replace("#include <common>", "#include <common>\nattribute float _sway;\nattribute float _ink;\nuniform float uWind;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>\n${SWAY}`)
+      .replace("#include <shadowmap_vertex>", `${CLEAR}\n#include <shadowmap_vertex>`)
   }
   return m
 }
