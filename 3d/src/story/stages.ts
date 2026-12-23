@@ -110,7 +110,8 @@ export const STAGES: Stage[] = [
     path: "/network",
     command: "docker logs experience",
     status: "CONNECTED",
-    screens: 3.4,
+    // the same time on every job, however many there are
+    screens: 1.1 + 0.77 * EXPERIENCE.length,
     rest: 0.16,
   },
   {
@@ -140,7 +141,7 @@ export const CLOUD = indexOf("cloud")
 export const LIFT = { start: 0.12, each: 0.1 }
 
 /** When each job is shown, as parts of the network stage. */
-export const JOBS = { start: 0.07, each: 0.24 }
+export const JOBS = { start: 0.07, each: 0.72 / EXPERIENCE.length }
 
 /** Where the line of photos stops, as parts of the honors stage. */
 export const PHOTO_STOPS = [0.42, 0.63, 0.84]

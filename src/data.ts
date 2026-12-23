@@ -112,6 +112,19 @@ export const PROJECTS: Project[] = [
 
 export const EXPERIENCE = [
   {
+    role: "Software Developer",
+    org: "Career Team",
+    when: "Sep 2026 – Present",
+    where: "",
+    accent: "red" as const,
+    points: [
+      "Build features for Career Edge, a workforce development platform used by state agencies: employer registration, account approvals, outreach tracking, and event notices.",
+      "Protect sensitive participant data with configurable categories, per-role view permissions, server-side hiding, and data migrations.",
+      "Lead WCAG 2.2 AA accessibility work: keyboard-operable tables and calendars, alternatives to drag and drop, and contrast in the shared component library.",
+      "Fix production support issues and labor market data imports in a TypeScript monorepo of NestJS services and Next.js apps.",
+    ],
+  },
+  {
     role: "Software Engineering Intern",
     org: "Skydev Solutions Inc.",
     when: "Feb 2025 – May 2025",
@@ -156,12 +169,21 @@ export const STACK: { group: string; accent: Accent; items: string[] }[] = [
   {
     group: "Frontend",
     accent: "red",
-    items: ["React", "Next.js", "Angular", "HTML", "CSS", "Tailwind"],
+    items: ["React", "Next.js", "Angular", "Material UI", "HTML", "CSS", "Tailwind"],
   },
   {
     group: "Backend & APIs",
     accent: "green",
-    items: ["Express.js", "REST APIs", "JWT", "Auth", "PostgreSQL", "MongoDB"],
+    items: [
+      "NestJS",
+      "Express.js",
+      "REST APIs",
+      "JWT",
+      "Auth",
+      "PostgreSQL",
+      "MongoDB",
+      "Redis",
+    ],
   },
   {
     group: "Cloud & DevOps",
@@ -173,12 +195,22 @@ export const STACK: { group: string; accent: Accent; items: string[] }[] = [
       "Jenkins",
       "Nginx",
       "CloudFormation",
+      "Turborepo",
     ],
   },
   {
     group: "Testing & QA",
     accent: "blue",
-    items: ["Jest", "Unit", "Integration", "API Testing", "E2E", "Regression"],
+    items: [
+      "Vitest",
+      "Jest",
+      "Playwright",
+      "Unit",
+      "Integration",
+      "API Testing",
+      "E2E",
+      "WCAG 2.2",
+    ],
   },
   {
     group: "AWS services",

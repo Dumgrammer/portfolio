@@ -220,6 +220,7 @@ const MARKS: Record<string, string> = {
   AWS: "AWS", Docker: "DK", "GitHub Actions": "GH", Jenkins: "JK", Nginx: "NGX", CloudFormation: "CF",
   Jest: "JST", Unit: "UN", Integration: "IN", "API Testing": "API", E2E: "E2E", Regression: "RG",
   S3: "S3", Lambda: "LM", DynamoDB: "DB", SQS: "SQS", EventBridge: "EB", EC2: "EC2", IAM: "IAM", CloudWatch: "CW",
+  "Material UI": "MUI", NestJS: "NST", Redis: "RDS", Turborepo: "TRB", Vitest: "VT", Playwright: "PW", "WCAG 2.2": "WC",
 }
 
 const CRATE = 1.95
