@@ -139,19 +139,50 @@ def leaf(at, turn, size, wide=.32):
     return turned(vs * size, turn) + at, [(0, 3, 1), (1, 3, 4), (0, 2, 3), (3, 2, 4)]
 
 
+def cut(shape, f):
+    """Cuts a shape along the line where f(corner) is 0, so a color can end there."""
+    vs, fs = [np.asarray(p, float) for p in shape[0]], []
+    k = [f(p) or 1e-9 for p in vs]
+    new = {}
+
+    def between(i, j):
+        key = (min(i, j), max(i, j))
+        if key not in new:
+            new[key] = len(vs)
+            t = k[i] / (k[i] - k[j])
+            vs.append(vs[i] + (vs[j] - vs[i]) * t)
+        return new[key]
+
+    for face in shape[1]:
+        if len({k[i] > 0 for i in face}) == 1:
+            fs.append(face)
+            continue
+        for sign in (1, -1):
+            part = []
+            for i, j in zip(face, face[1:] + face[:1]):
+                if k[i] * sign > 0:
+                    part.append(i)
+                if (k[i] > 0) != (k[j] > 0):
+                    part.append(between(i, j))
+            if len(part) > 2:
+                fs.append(tuple(part))
+    return np.array(vs), fs
+
+
 # ---------------------------------------------------------------- models
 class Model:
     """One mesh, put together from many shapes."""
 
     def __init__(self, name, material="cel", crease=38):
         self.name, self.material, self.crease = name, material, crease
-        self.v, self.f, self.c, self.ink, self.sway, self.w, self.uv = [], [], [], [], [], [], []
+        self.v, self.f, self.c, self.ink, self.sway, self.w = [], [], [], [], [], []
         self.count = 0
         self.thin = []
         self.part = 0
 
-    def add(self, shape, color, ink=None, sway=0, bones=None, uv=None, away=None):
+    def add(self, shape, color, ink=None, sway=0, bones=None, away=None):
         """
+        `color` may be a function of the middle of a face (see `cut`).
         `ink` groups shapes that no line should be drawn between. `sway` is a
         number or a function of a corner; `bones` is a name, or a function
         from a corner to {name: weight}. Something thin has to be told which
@@ -164,11 +195,10 @@ class Model:
         number = ink if ink is not None else self.part + 40
         self.v.append(vs)
         self.f += [tuple(i + self.count for i in f) for f in fs]
-        self.c += [lin(color)] * len(vs)
+        self.c += [lin(color(vs[list(f)].mean(0)) if callable(color) else color) for f in fs]
         self.ink += [((number * 37) % 251 + 2) / 255] * len(vs)
         self.sway += [sway(p) if callable(sway) else sway for p in vs]
         self.w += [bones(p) if callable(bones) else {bones: 1} if bones else {} for p in vs]
-        self.uv += list(uv) if uv is not None else [(0, 0)] * len(vs)
         self.count += len(vs)
         return self
 
@@ -178,14 +208,13 @@ class Model:
         me = bpy.data.meshes.new(self.name)
         me.from_pydata([(x, -z, y) for x, y, z in vs], [], self.f)
         me.update()
-        me.color_attributes.new("Color", "BYTE_COLOR", "POINT").data.foreach_set("color", np.array(self.c).ravel())
+        # a color belongs to a face, so it ends sharply where the next one starts
+        paint = me.color_attributes.new("Color", "BYTE_COLOR", "CORNER")
+        paint.data.foreach_set("color", np.array([c for f, c in zip(self.f, self.c) for _ in f]).ravel())
+        me.color_attributes.active_color = paint
         me.attributes.new("_INK", "FLOAT", "POINT").data.foreach_set("value", np.array(self.ink, "f"))
         if any(self.sway):
             me.attributes.new("_SWAY", "FLOAT", "POINT").data.foreach_set("value", np.array(self.sway, "f"))
-        if self.material == "hexagons":
-            uv = me.uv_layers.new(name="UV")
-            for loop in me.loops:
-                uv.data[loop.index].uv = self.uv[loop.vertex_index]
         bm = bmesh.new()
         bm.from_mesh(me)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)

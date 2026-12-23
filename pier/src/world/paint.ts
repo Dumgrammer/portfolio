@@ -60,15 +60,3 @@ export function cel(options: THREE.MeshToonMaterialParameters = {}) {
   }
   return m
 }
-
-/** A picture drawn on a canvas. */
-export function drawing(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
-  const canvas = document.createElement("canvas")
-  canvas.width = w
-  canvas.height = h
-  draw(canvas.getContext("2d")!)
-  const t = new THREE.CanvasTexture(canvas)
-  t.colorSpace = THREE.SRGBColorSpace
-  t.anisotropy = 8
-  return t
-}
