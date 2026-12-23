@@ -17,7 +17,6 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 # first of all, since outlines are measured with it
 scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = 2560, 1600, SCALE
-FONT = bpy.data.fonts.load(arg("--font"))
 
 # ---------------------------------------------------------------- paint
 def lin(h):
@@ -135,15 +134,6 @@ def sag(a, b, drop, n=14):
     a, b = Vector(a), Vector(b)
     return [tuple(a.lerp(b, i / n) - Vector((0, 0, drop * 4 * (i / n) * (1 - i / n)))) for i in range(n + 1)]
 
-def words(name, text, at, size, mat, rot=(math.pi / 2, 0, 0), wide=None):
-    cu = bpy.data.curves.new(name, "FONT"); cu.body = text; cu.font = FONT; cu.size = size
-    cu.align_x = "CENTER"; cu.align_y = "CENTER"; cu.extrude = 0.004
-    o = link(bpy.data.objects.new(name, cu), mat); o.location = at; o.rotation_euler = rot
-    bpy.context.view_layer.update()
-    PLAIN.objects.link(o)
-    if wide and o.dimensions.x > wide: o.scale = (wide / o.dimensions.x,) * 3
-    return o
-
 def fuse(parts, voxel, smooth, mat, name):
     """Melts parts into one soft body."""
     bpy.context.view_layer.update()
@@ -182,7 +172,7 @@ BULB = paint("bulb", "#ffd58c" if NIGHT else "#ffe9bd", ao=0.1, emit=5 if NIGHT 
 LAMP = paint("lampglass", "#ffc36b" if NIGHT else "#ffdf9e", ao=0.1, emit=3 if NIGHT else 0.5)
 
 SPOTS = {}
-PLAIN = bpy.data.collections.new("plain")  # drawn without ink lines
+PLAIN = bpy.data.collections.new("plain")  # for anything drawn without ink lines
 scene.collection.children.link(PLAIN)
 
 # ---------------------------------------------------------------- the whale
@@ -266,6 +256,52 @@ def voxel_whale(at, scale, turn=0):
     cubes("hull", hull, W, m, hub); o = cubes("flukes", tail, W, m, hub); o.location = (-7.4, -.03, .37)  # a hair off the grid, so no faces share a plane
     hub.location = at; hub.scale = (scale,) * 3; hub.rotation_euler.z = turn
     return hub
+
+def smooth_whale(at, scale):
+    """The harbor's whale without the cubes: the same outline and flukes, under a flat deck. `at` and `scale` as above."""
+    m = paint("whale-soft", "#3f8fcb", shade="#1b5585", ao=.5, rough=.55)
+    nt = m.node_tree; b = nt.nodes["Principled BSDF"]; col = b.inputs["Base Color"].links[0].from_socket
+    tc = nt.nodes.new("ShaderNodeTexCoord"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"], sp.inputs[0])
+    col = mixrgb(nt, "MULTIPLY", ramp(nt, sp.outputs["Z"], -1.2 * scale, -6.4 * scale), col, lin("#6f9fc4"))
+    geo = nt.nodes.new("ShaderNodeNewGeometry"); up = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(geo.outputs["Normal"], up.inputs[0])
+    col = mixrgb(nt, "MIX", ramp(nt, up.outputs["Z"], .55, .95), col, lin("#79b4dc"))
+    # painted wood: the grain shows through, and the paint has worn thin in places
+    grain = tex(nt, 1.1, (.35, 5, 5), 6, rough=.7)
+    col = mixrgb(nt, "MULTIPLY", ramp(nt, grain, .46, .7), col, lin("#8db4d2"))
+    wear = nt.nodes.new("ShaderNodeMath"); wear.operation = "MULTIPLY"
+    nt.links.new(ramp(nt, tex(nt, 3.2, (.3, 3, 3), 6, rough=.75), .62, .7), wear.inputs[0]); nt.links.new(ramp(nt, tex(nt, .7), .5, .66), wear.inputs[1])
+    col = mixrgb(nt, "MIX", wear.outputs[0], col, lin("#c3a27f")); nt.links.new(col, b.inputs["Base Color"])
+    bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = .25; bump.inputs["Distance"].default_value = .05
+    nt.links.new(grain, bump.inputs["Height"]); nt.links.new(bump.outputs[0], b.inputs["Normal"])
+    def loft(name, rings):
+        n = len(rings[0]); v = [p for r in rings for p in r]
+        f = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(rings) - 1) for j in range(n)]
+        return mesh(name, v, f + [tuple(range(n))[::-1], tuple((len(rings) - 1) * n + j for j in range(n))])
+    rings, seg = [], 72
+    for i in range(121):
+        x = 3.9 + 20.1 * (.5 - .5 * math.cos(math.pi * i / 120))
+        top, bottom, w = 11.8 - curve(TOP, x), 11.8 - curve(BOTTOM, x), curve(WIDTH, x); mid, half = (top + bottom) / 2, (top - bottom) / 2; ring = []
+        for j in range(seg):
+            a = 2 * math.pi * j / seg; c, s = math.cos(a), math.sin(a); up = s > 0 and x > 7
+            # a squared-off top is what makes the deck flat
+            e, g = (.22, .3) if up else (.85, .8)
+            ring.append(((x - 12) * scale, w * math.copysign(abs(c) ** g, c) * scale, (mid + half * math.copysign(abs(s) ** e, s)) * scale))
+        rings.append(ring)
+    parts = [loft("hull", rings)]
+    near, far = Vector((-5.4, 2.5, 3.8)), Vector((-1, 5.6, -3.8)); normal = near.cross(far).normalized(); flip = lambda p: (p.x * scale, -p.z * scale, p.y * scale)
+    root = Vector((-7.4, .1, 0))
+    for tip in (near, far):
+        bend = tip * .55 + Vector((1.1, -.45, 0)); rings = []
+        for s in range(41):
+            t = s / 40; p0 = bend * 2 * t * (1 - t) + tip * t * t; tan = (bend * 2 * (1 - 2 * t) + tip * 2 * t).normalized(); across = normal.cross(tan).normalized()
+            r = curve([(0, .9), (.25, 1.35), (.55, 1.6), (.85, 1.0), (.96, .6), (1, .15)], t); th = curve([(0, .95), (.3, .6), (.8, .4), (.96, .28), (1, .12)], t)
+            rings.append([flip(root + p0 + across * r * math.cos(2 * math.pi * j / 24) + normal * th * math.sin(2 * math.pi * j / 24)) for j in range(24)])
+        parts.append(loft("fluke", rings))
+    parts.append(ball("joint", (1.7 * scale, 1.05 * scale, 1.0 * scale), flip(root + Vector((.5, -.15, 0))), None, (0, math.radians(-12), 0)))
+    o = fuse(parts, .05, 6, m, "whale"); o.location = at
+    for side in (-1, 1):
+        f = ball("fin", (1.7 * scale, .34 * scale, .75 * scale), (at[0] + 4.6 * scale, at[1] + side * 4.75 * scale, at[2] - 4.5 * scale), m, (math.radians(side * 22), math.radians(20), math.radians(side * 12)))
+    return o
 
 # ---------------------------------------------------------------- props
 def lantern(at, s):

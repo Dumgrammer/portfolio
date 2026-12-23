@@ -1,11 +1,24 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Jersey+10&family=Caveat:wght@500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Caveat:wght@500;700&family=Patrick+Hand&display=swap');
 @import 'tailwindcss' source('.');
 
 @theme {
-  --font-display: 'Jersey 10', 'JetBrains Mono', monospace;
-  --font-body: 'Inter', sans-serif;
+  --font-display: 'Caveat', cursive;
+  --font-body: 'Patrick Hand', cursive;
   --font-mono: 'JetBrains Mono', monospace;
-  --font-hand: 'Caveat', cursive;
+}
+
+/* the same paper, ink, and pens as the captain's log */
+:root {
+  --paper: #f7eed9;
+  --rule: rgb(74 116 156 / 0.24);
+  --margin: rgb(186 78 62 / 0.36);
+  --ink-pen: #22324e;
+}
+html.dark {
+  --paper: #dfcba4;
+  --rule: rgb(58 84 116 / 0.26);
+  --margin: rgb(150 58 44 / 0.4);
+  --ink-pen: #1c2740;
 }
 
 html,
@@ -59,9 +72,6 @@ html.dark body {
   width: 100%;
   height: 100%;
 }
-.portrait-only {
-  display: none;
-}
 @media (max-aspect-ratio: 1 / 1) {
   .pier-stage {
     /* the sections are listed on the planks below */
@@ -77,9 +87,6 @@ html.dark body {
     width: auto;
     max-width: none;
     aspect-ratio: 1.6;
-  }
-  .portrait-only {
-    display: block;
   }
 }
 .pier-night {
@@ -178,68 +185,142 @@ html.dark body {
   }
 }
 
-/* lettering straight on the sky */
+/* a paper tag tied to a container */
+.tag {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  filter: drop-shadow(2px 4px 3px rgb(40 22 8 / 0.45));
+}
+.tag path {
+  fill: var(--paper);
+}
+.tag circle {
+  fill: none;
+  stroke: #8f4f0c;
+  stroke-width: 2;
+}
+.tag text {
+  fill: var(--ink-pen);
+  font-family: var(--font-body);
+  font-size: 25px;
+}
+/* one rule per container: which tag shows can't be said more generally */
+.pier-picture:has([data-spot='about']:is(:hover, :focus-visible)) [data-for='about'],
+.pier-picture:has([data-spot='projects']:is(:hover, :focus-visible)) [data-for='projects'],
+.pier-picture:has([data-spot='experience']:is(:hover, :focus-visible)) [data-for='experience'],
+.pier-picture:has([data-spot='stack']:is(:hover, :focus-visible)) [data-for='stack'],
+.pier-picture:has([data-spot='certifications']:is(:hover, :focus-visible)) [data-for='certifications'],
+.pier-picture:has([data-spot='achievements']:is(:hover, :focus-visible)) [data-for='achievements'],
+.pier-picture:has([data-spot='log']:is(:hover, :focus-visible)) [data-for='log'],
+.pier-picture:has([data-spot='contact']:is(:hover, :focus-visible)) [data-for='contact'] {
+  opacity: 1;
+}
+
+/* a note taped to the picture */
 .pier-title {
   position: fixed;
-  top: 1.75rem;
+  top: 2rem;
   left: 2rem;
   z-index: 20;
-  max-width: 22rem;
-  color: #54392a;
-  pointer-events: none;
+  max-width: 21rem;
+  padding: 1.4rem 1.6rem 1.1rem;
+  background: var(--paper);
+  color: var(--ink-pen);
+  box-shadow: 2px 5px 12px rgb(40 22 8 / 0.35);
+  rotate: -2deg;
 }
-html.dark .pier-title {
-  color: #f6e8cf;
+.pier-title::before,
+.pier-card::before,
+.pier-polaroid::before {
+  content: '';
+  position: absolute;
+  top: -0.7rem;
+  left: 50%;
+  width: 5.5rem;
+  height: 1.4rem;
+  translate: -50% 0;
+  background: rgb(226 200 138 / 0.75);
+  rotate: -3deg;
+}
+.pier-title a {
+  color: #1a5c9c;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .pier-switch {
   position: fixed;
   top: 1.25rem;
   right: 1.25rem;
   z-index: 20;
-  padding: 0.45rem 0.85rem;
-  background: rgb(251 246 238 / 0.92);
-  border: 2px solid #6a4a36;
-  font-weight: 500;
-  font-size: 0.85rem;
-  color: #54392a;
+  padding: 0.3rem 1.1rem;
+  background: var(--paper);
+  color: var(--ink-pen);
+  font-size: 1.2rem;
+  box-shadow: 2px 3px 6px rgb(30 15 5 / 0.35);
+  rotate: 2deg;
   cursor: pointer;
 }
 .pier-switch:hover {
-  background: #54392a;
-  color: #fbf6ee;
+  rotate: 0deg;
 }
 .pier-nav {
+  display: none;
   position: fixed;
   inset: auto 0 0;
   z-index: 20;
   height: 13.25rem;
-  padding: 0.75rem 1rem 1rem;
-  background: #c1956b;
-  border-top: 3px solid #6a4a36;
+  padding: 1rem;
+  background: #a9805c;
+  box-shadow: 0 -4px 10px rgb(40 22 8 / 0.35);
 }
 html.dark .pier-nav {
-  background: #59453d;
+  background: #4a3020;
 }
 .pier-nav ul {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 0.4rem;
+  gap: 0.5rem 0.75rem;
 }
 .pier-nav a {
   display: block;
-  padding: 0.55rem 0.7rem;
-  background: rgb(251 246 238 / 0.94);
-  border: 2px solid #6a4a36;
-  font-weight: 500;
-  font-size: 0.9rem;
+  padding: 0.35rem 0.7rem;
+  background: var(--paper);
+  color: var(--ink-pen);
+  font-size: 1.2rem;
   text-align: center;
-  color: #54392a;
+  box-shadow: 1px 3px 5px rgb(40 22 8 / 0.35);
+}
+.pier-nav li:nth-child(odd) a {
+  rotate: -0.8deg;
+}
+.pier-nav li:nth-child(4n + 2) a {
+  rotate: 0.9deg;
+}
+@media (max-aspect-ratio: 1 / 1) {
+  .pier-nav {
+    display: block;
+  }
+}
+/* nothing to point with, so the containers are listed */
+@media (hover: none) and (min-aspect-ratio: 1 / 1) {
+  .pier-nav {
+    display: block;
+    height: auto;
+    padding: 0.6rem 1rem;
+  }
+  .pier-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
 }
 @media (max-width: 639px) {
   .pier-title {
-    top: 1rem;
-    left: 1rem;
-    max-width: 13.5rem;
+    top: 1.25rem;
+    left: 0.9rem;
+    max-width: 14.5rem;
+    padding: 1rem 1.1rem 0.8rem;
   }
   .pier-switch {
     top: 1rem;
@@ -247,19 +328,32 @@ html.dark .pier-nav {
   }
 }
 
-
 .pier-backdrop {
   background: rgb(46 32 20 / 0.32);
   backdrop-filter: blur(2px);
   animation: fade 0.3s ease both;
   cursor: default;
 }
+/* a page of the notebook */
 .pier-sheet {
   background:
-    repeating-linear-gradient(to bottom, transparent 0 31px, rgb(200 180 150 / 0.25) 31px 32px),
-    #fbf6ee;
-  box-shadow: -12px 0 40px rgb(46 32 20 / 0.25);
+    linear-gradient(to right, transparent 3rem, var(--margin) 3rem calc(3rem + 1.5px), transparent 0),
+    repeating-linear-gradient(to bottom, transparent 0 calc(2rem - 1px), var(--rule) calc(2rem - 1px) 2rem),
+    var(--paper);
+  background-attachment: local;
+  color: var(--ink-pen);
+  font-size: 1.2rem;
+  box-shadow: -14px 0 40px rgb(30 15 5 / 0.45);
   animation: slide 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (max-width: 639px) {
+  .pier-sheet {
+    background:
+      linear-gradient(to right, transparent 1.9rem, var(--margin) 1.9rem calc(1.9rem + 1.5px), transparent 0),
+      repeating-linear-gradient(to bottom, transparent 0 calc(2rem - 1px), var(--rule) calc(2rem - 1px) 2rem),
+      var(--paper);
+    background-attachment: local;
+  }
 }
 @keyframes slide {
   from {
@@ -272,51 +366,50 @@ html.dark .pier-nav {
   }
 }
 .pier-close {
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   flex-shrink: 0;
-  border: 2px solid #3c2f25;
-  font-size: 1rem;
+  font-size: 1.5rem;
   cursor: pointer;
 }
 .pier-close:hover {
-  background: #3c2f25;
-  color: #fbf6ee;
+  color: #a03a2c;
 }
 .pier-card {
-  border: 2px solid #e5d7c2;
-  background: #fffdf8;
-  box-shadow: 4px 4px 0 rgb(120 90 60 / 0.1);
+  position: relative;
+  margin-top: 0.9rem;
+  /* the tape stands out over the top */
+  overflow: visible;
+  background: #fffdf7;
+  box-shadow: 1px 3px 9px rgb(50 28 10 / 0.3);
   transition: translate 0.2s;
 }
+html.dark .pier-card {
+  background: #f1e6cf;
+}
 .pier-chip {
-  border: 1px solid #dccbb2;
-  background: #f6efe4;
-  padding: 0.1rem 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
+  color: #1a5c9c;
+}
+.pier-chip::before {
+  content: '#';
 }
 .pier-button {
   display: inline-block;
-  padding: 0.6rem 1rem;
-  background: #2496ed;
-  color: #fff;
-  font-weight: 600;
-  box-shadow: 3px 4px 0 #1b5f99;
+  padding: 0.35rem 1.1rem;
+  background: #1a5c9c;
+  color: #fff8ea;
+  box-shadow: 2px 3px 6px rgb(30 15 5 / 0.35);
+  rotate: -1deg;
 }
-.pier-button:active {
-  translate: 0 2px;
-  box-shadow: 2px 2px 0 #1b5f99;
+.pier-button:hover {
+  rotate: 0deg;
 }
 .pier-button-quiet {
-  background: #3c2f25;
-  box-shadow: 3px 4px 0 #1f160f;
+  background: #6b4429;
+  rotate: 1deg;
 }
 .pier-link {
-  color: #1d78c4;
-  font-weight: 600;
+  color: #1a5c9c;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -324,6 +417,7 @@ html.dark .pier-nav {
   background-image: repeating-linear-gradient(to right, rgb(0 0 0 / 0.1) 0 3px, transparent 3px 9px);
 }
 .pier-polaroid {
+  position: relative;
   background: #fff;
   padding: 0.5rem 0.5rem 0.75rem;
   box-shadow: 3px 5px 10px rgb(80 56 34 / 0.18);

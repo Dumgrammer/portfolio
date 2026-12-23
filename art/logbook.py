@@ -2,7 +2,7 @@
 The desk the captain's log lies on, seen from above. The notebook itself is
 drawn by the page, over the empty middle.
 
-  blender -b -P art/logbook.py -- --out DIR --font STENCIL.ttf [--night] [--scale 50] [--samples 128]
+  blender -b -P art/logbook.py -- --out DIR [--night] [--scale 50] [--samples 128]
 
 Writes log-day.webp or log-night.webp.
 """

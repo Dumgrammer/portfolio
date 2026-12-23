@@ -20,6 +20,23 @@ const LEAVES = [
   { x: 1200, y: 290, delay: 10 },
 ]
 
+/** A paper tag tied to a container, there while the container is pointed at. */
+function Tag({ id, name }: { id: SpotId; name: string }) {
+  const corners = pointsOf(id)
+  const x = corners.reduce((sum, [cx]) => sum + cx, 0) / corners.length
+  const y = corners.reduce((sum, [, cy]) => sum + cy, 0) / corners.length
+  const w = name.length * 11.5 + 52
+  return (
+    <g className="tag" data-for={id} aria-hidden="true" transform={`translate(${x} ${y}) rotate(-3)`}>
+      <path d={`M${-w / 2 + 14} -22H${w / 2}V22H${-w / 2 + 14}L${-w / 2} 8V-8Z`} />
+      <circle cx={-w / 2 + 15} cy="0" r="3.5" />
+      <text x="9" y="8" textAnchor="middle">
+        {name}
+      </text>
+    </g>
+  )
+}
+
 /**
  * The painting, by day and by night, with everything that can be picked laid
  * over it. A container that is pointed at lights up: by night it is shown as
@@ -55,7 +72,7 @@ function PierScene({ night, onOpen, onLamp }: Props) {
       aria-label="Docker's whale moored at a wooden pier, carrying a container for each section"
     >
       <defs>
-        {[...SPOTS.map((s) => s.id), "harbor" as const, "ocean" as const].map((id) => (
+        {SPOTS.map(({ id }) => (
           <clipPath key={id} id={`cut-${id}`}>
             <polygon points={polygon(id)} />
           </clipPath>
@@ -85,20 +102,16 @@ function PierScene({ night, onOpen, onLamp }: Props) {
 
       {SPOTS.map((spot) => (
         <Fragment key={spot.id}>
-          <g className="spot" role="link" tabIndex={0} aria-label={spot.name} {...press(() => onOpen(spot.id))}>
+          <g className="spot" data-spot={spot.id} role="link" tabIndex={0} aria-label={spot.name} {...press(() => onOpen(spot.id))}>
             <polygon points={polygon(spot.id)} />
           </g>
           {lit(spot.id)}
         </Fragment>
       ))}
-      <a href={asset("")} className="spot" aria-label="The 3D harbor, the main version of this site">
-        <polygon points={polygon("harbor")} />
-      </a>
-      {lit("harbor")}
-      <a href={asset("2d/")} className="spot" aria-label="The 2D ocean, another version of this site">
-        <polygon points={polygon("ocean")} />
-      </a>
-      {lit("ocean")}
+      {/* after every container, so a tag is never behind one */}
+      {SPOTS.map((spot) => (
+        <Tag key={spot.id} id={spot.id} name={spot.name} />
+      ))}
       <g
         className="spot"
         role="button"

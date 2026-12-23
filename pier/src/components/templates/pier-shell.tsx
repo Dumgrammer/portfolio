@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
+import { asset } from "@/asset"
 import { ABOUT } from "@/data"
 import { useTheme } from "@/theme"
 import PierScene from "../organisms/pier-scene"
 import SpotPanel from "../organisms/spot-panel"
 import { SPOTS, spotName, type SpotId } from "../../spots"
 
-/** Where the cargo is across the picture, so phones open looking at it. */
-const CARGO_AT = 0.57
+/** Where phones open: at the flukes, with the stack beside them and clear of the note. */
+const OPENS_AT = 0.42
 
 /**
  * The painting fills the screen; on tall screens it is wider than the screen
@@ -27,7 +28,7 @@ export default function PierShell() {
 
   useEffect(() => {
     const el = stage.current
-    if (el) el.scrollLeft = el.scrollWidth * CARGO_AT - el.clientWidth / 2
+    if (el) el.scrollLeft = el.scrollWidth * OPENS_AT - el.clientWidth / 2
   }, [])
 
   const onOpen = useCallback((id: SpotId) => navigate(`/${id}`), [navigate])
@@ -44,9 +45,12 @@ export default function PierShell() {
       </div>
 
       <header className="pier-title">
-        <h1 className="font-display text-5xl leading-none sm:text-7xl">Karl Lacap</h1>
-        <p className="mt-1 font-medium sm:text-lg">{ABOUT.role}</p>
-        <p className="mt-2 font-hand text-2xl leading-none portrait:hidden">Open a container to look inside.</p>
+        <h1 className="font-display text-5xl leading-none font-bold sm:text-6xl">Karl Lacap</h1>
+        <p className="mt-1 text-lg leading-snug sm:text-xl">{ABOUT.role}</p>
+        <p className="mt-2 text-lg leading-snug portrait:hidden">Every container has something in it.</p>
+        <p className="mt-2 text-lg leading-snug">
+          See also: <a href={asset("")}>3D harbor</a>, <a href={asset("2d/")}>2D ocean</a>
+        </p>
       </header>
 
       <button
@@ -61,7 +65,7 @@ export default function PierShell() {
         <span className="sr-only"> view</span>
       </button>
 
-      <nav aria-label="Sections" className="pier-nav portrait-only">
+      <nav aria-label="Sections" className="pier-nav">
         <ul>
           {SPOTS.map((s) => (
             <li key={s.id}>

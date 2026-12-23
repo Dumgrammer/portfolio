@@ -2,7 +2,7 @@
 The painting behind /pier: Docker's whale moored at a wooden pier with the
 sections of the portfolio as containers on its back.
 
-  blender -b -P art/pier.py -- --out DIR  --font STENCIL.ttf [--night] [--scale 50] [--samples 128]
+  blender -b -P art/pier.py -- --out DIR [--night] [--scale 50] [--samples 128]
 
 Writes day.webp or night.webp, and spots.json with the outline of everything
 that can be picked, in percent of the picture.
@@ -12,11 +12,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 
 DECK = 3.3
-voxel_whale((-2.0, 0, DECK), .6)
+smooth_whale((-2.0, 0, DECK), .6)
 
 # ---------------------------------------------------------------- containers, one per section
-L, H, D = 2.3, 1.25, 3.4
-def container(id, title, color, at, tilt=0):
+L, H, D = 2.3, 1.25, 4.0
+def container(id, color, at, tilt=0):
     body = paint("c-" + id, color, shade="#5b3a2a", ao=0.6)
     trim = paint("ct-" + id, color, shade="#3a241a", ao=0.6)
     parts = []
@@ -39,19 +39,17 @@ def container(id, title, color, at, tilt=0):
     for sy in (-1, 1):
         for sz in (-1, 1):
             parts.append(box(id, (L, .08, .08), (0, sy * (D / 2 - .045), sz * (H / 2 - .045)), trim, .015))
-    parts.append(box(id, (L - .36, .03, .5), (0, -D / 2 - .012, 0), CREAM, .012))
-    parts.append(words(id, title, (0, -D / 2 - .034, -.01), .33, INK, wide=L - .54))
     hub = bpy.data.objects.new("hub-" + id, None); scene.collection.objects.link(hub)
     for p in parts: p.parent = hub
     hub.location = at; hub.rotation_euler.z = tilt
     SPOTS[id] = [(hub, [(x * L / 2, -D / 2, z * H / 2) for x in (-1, 1) for z in (-1, 1)])]
 row = lambda r: DECK + H / 2 + r * (H + .02) - .03
 RED, SAGE, OCHRE, BLUE, PLUM, CLAY, TEAL = "#cf8d73", "#9db394", "#dcb676", "#8fabc6", "#ae95a3", "#d8a57e", "#93b3ad"
-for i, (id, t, c) in enumerate((("about", "ABOUT ME", OCHRE), ("projects", "PROJECTS", RED), ("experience", "EXPERIENCE", SAGE), ("stack", "TECH STACK", BLUE))):
-    container(id, t, c, (-3.45 + i * 2.35, 0, row(0)), random.uniform(-.012, .012))
-for i, (id, t, c) in enumerate((("certifications", "CERTIFICATIONS", TEAL), ("achievements", "ACHIEVEMENTS", CLAY), ("log", "CAPTAIN'S LOG", PLUM))):
-    container(id, t, c, (-2.4 + i * 2.35, .02, row(1)), random.uniform(-.02, .02))
-container("contact", "COFFEE CHAT", RED, (-1.1, 0, row(2)), .03)
+for i, (id, c) in enumerate((("about", OCHRE), ("projects", RED), ("experience", SAGE), ("stack", BLUE))):
+    container(id, c, (-3.45 + i * 2.35, 0, row(0)), random.uniform(-.012, .012))
+for i, (id, c) in enumerate((("certifications", TEAL), ("achievements", CLAY), ("log", PLUM))):
+    container(id, c, (-2.4 + i * 2.35, .02, row(1)), random.uniform(-.02, .02))
+container("contact", RED, (-1.1, 0, row(2)), .03)
 
 # ---------------------------------------------------------------- plants
 def vines(at, n, length, spread, s=1.0, front=-1):
@@ -99,7 +97,7 @@ for k in range(5):
     r = .5 - k * .012
     rope("coil", [(-2.9 + r * math.cos(a * math.pi / 10), -6.1 + r * math.sin(a * math.pi / 10), PIER + .05 + k * .075) for a in range(21)], .045, ROPE)
 
-def crate(at, s, rz=0, text=None):
+def crate(at, s, rz=0):
     hub = bpy.data.objects.new("crate", None); scene.collection.objects.link(hub); ps = [box("cr", (s * .94, s * .94, s * .94), (0, 0, 0), WOODZ, .01)]
     for k in range(4):
         z = -s / 2 + s * (k + .5) / 4
@@ -107,10 +105,9 @@ def crate(at, s, rz=0, text=None):
         for sx in (-1, 1): ps.append(box("cr", (.05, s, s / 4 - .02), (sx * s / 2, 0, z), WOOD, .012))
         ps.append(box("cr", (s, s / 4 - .02, .05), (0, z, s / 2), WOODX, .012))
     for sx in (-1, 1): ps.append(box("cr", (.13, .05, s), (sx * (s / 2 - .065), -s / 2 - .04, 0), WOODZ, .012))
-    if text: ps.append(words("crt", text, (0, -s / 2 - .05, s / 8 - .01), s * .24, INK, wide=s * .66))
     for p in ps: p.parent = hub
     hub.location = (at[0], at[1], at[2] + s / 2 + .02); hub.rotation_euler.z = rz
-crate((-8.7, -5.9, PIER), 1.25, .14, "docker"); crate((-7.35, -6.0, PIER), .85, -.2)
+crate((-8.7, -5.9, PIER), 1.25, .14); crate((-7.35, -6.0, PIER), .85, -.2)
 pot((-8.85, -5.85, PIER + 1.3), 1.15); bush((-8.85, -5.85, PIER + 1.8), 90, .55, 1.15)
 
 mug((-7.4, -6.05, PIER + .9), .95)
@@ -134,20 +131,6 @@ if NIGHT:
     for p, e in (((4.6, -5.95, PIER + .4), 45), ((-6.0, -4.6, 5.6), 70), ((0, -4.6, 7.0), 150), ((4.6, -4.8, 5.6), 70)):
         l = bpy.data.lights.new("glow", "POINT"); l.energy = e; l.color = (1, .68, .36); l.shadow_soft_size = .3
         o = bpy.data.objects.new("glow", l); o.location = p; scene.collection.objects.link(o)
-
-# the signpost to the other two versions
-lathe("sign", [(0, 0), (.1, 0), (.09, 2.35), (0, 2.42)], (6.1, -5.75, PIER), WOODZ, 24)
-def board(id, text, z, way, rz):
-    w, h = 1.6, .4; x0 = w / 2 * way
-    v2 = [(-x0, -h / 2), (x0 * .8, -h / 2), (x0 * 1.08, 0), (x0 * .8, h / 2), (-x0, h / 2)]
-    if way < 0: v2 = v2[::-1]
-    n = 5; v = [(x, -.05, y) for x, y in v2] + [(x, .05, y) for x, y in v2]
-    o = mesh("board", v, [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [((i + 1) % n, i, n + i, n + (i + 1) % n) for i in range(n)], WOODX)
-    bv = o.modifiers.new("b", "BEVEL"); bv.width = .02; bv.segments = 2
-    hub = bpy.data.objects.new("bh", None); scene.collection.objects.link(hub); t = words("bt", text, (0, -.056, -.01), .24, CREAM, wide=1.25)
-    for p in (o, t): p.parent = hub
-    hub.location = (6.1, -5.88, PIER + z); hub.rotation_euler.z = rz; SPOTS[id] = [o, t]
-board("harbor", "3D HARBOR", 2.02, 1, .08); board("ocean", "2D OCEAN", 1.52, -1, -.06)
 
 # ---------------------------------------------------------------- a branch reaching in from the top corner
 def branch():
@@ -214,8 +197,8 @@ if NIGHT:
 
 # ---------------------------------------------------------------- camera
 cam = bpy.data.cameras.new("cam"); co = bpy.data.objects.new("cam", cam); scene.collection.objects.link(co); scene.camera = co
-co.location = (2.6, -21.5, 8.2); cam.lens = 35.5
-co.rotation_euler = (Vector((-1.6, 0, 3.55)) - co.location).to_track_quat("-Z", "Y").to_euler()
+co.location = (4.4, -21.2, 6.7); cam.lens = 35.5
+co.rotation_euler = (Vector((-1.8, 0, 3.6)) - co.location).to_track_quat("-Z", "Y").to_euler()
 
 bpy.context.view_layer.update()
 def outline(objs):
