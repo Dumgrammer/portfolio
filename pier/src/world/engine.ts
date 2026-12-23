@@ -249,8 +249,8 @@ export class World {
     const v = (a: number, b: number, c: number) => new THREE.Vector3(a, b, c)
     if (this.talking) {
       const back = tall ? 4.6 : 3.5
-      // low, with the window and the sea beside Karl
-      return { eye: v(x + 0.55, y + 1.42, z + back), look: v(x + (tall ? 0.12 : 0.4), y + (tall ? 1.0 : 1.12), z) }
+      // low, with the window and the sea beside Karl; on a phone, room for the wave
+      return { eye: v(x + 0.55, y + 1.42, z + back), look: v(x + (tall ? -0.08 : 0.4), y + (tall ? 1.0 : 1.12), z) }
     }
     const back = tall ? 1.12 : Math.max(1, 1.45 / aspect)
     const zone = zoneOf(x, z)

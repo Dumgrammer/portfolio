@@ -15,8 +15,6 @@ export class Karl {
   private pace = 0
   private wave = 0
   private glance = 0
-  private swing = 0
-  private pull = 0
 
   constructor(model: THREE.Group) {
     const plain = cel({ vertexColors: true, side: THREE.DoubleSide })
@@ -76,12 +74,6 @@ export class Karl {
       rig.turn(`fore${k}`, (-0.12 - (0.4 + 0.22 * Math.sin(a + 0.9)) * p) * free, 0, -raised * (1.5 + Math.sin(time * 8.5) * 0.24))
       rig.turn(`hand${k}`, -0.05 * p, raised * 1.5, -raised * Math.sin(time * 8.5 - 0.8) * 0.22)
     })
-    // the cords of the hoodie swing on a spring, so they go on after a stop
-    const goal = (0.16 + step * 0.22) * p
-    this.pull += ((goal - this.swing) * 110 - this.pull * 5) * dt
-    this.swing += this.pull * dt
-    rig.turn("cordR", -Math.abs(this.swing), 0, this.swing * 0.5)
-    rig.turn("cordL", -Math.abs(this.swing) * 0.8, 0, this.swing * 0.6)
     // a blink now and then, sometimes two
     const t = time % 4.3
     rig.squash("eyes", t < 0.11 || (t > 0.24 && t < 0.33 && time % 8.6 > 4.3) ? 0.08 : 1)
