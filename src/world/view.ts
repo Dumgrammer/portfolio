@@ -1,71 +1,54 @@
-import { clamp } from "@/world/pixels"
-import type { View } from "@/world/turn"
-
-/** A point on screen. `zoom` is the size of things there; the ship is at 1. */
-export type Spot = { x: number; y: number; zoom: number }
+/** A point on screen. */
+export type Spot = { x: number; y: number }
 
 /**
- * Where things on the water appear. Everything outside the ship goes through
- * here, so the coast, the buoys, and the waves all move together when the ship
- * sails or the view turns. Positions are relative to the ship: `along` runs
- * towards its bow, `side` towards a viewer watching it side-on.
+ * The ocean seen from straight above, like a map. Everything outside the ship
+ * goes through here, so the coast, the buoys, and the waves all move together
+ * when the ship sails or turns. Positions are relative to the ship: `along`
+ * runs towards its bow, and `side` away from the coast.
+ *
+ * Side-on in port the bow points right and the coast lies along the top of the
+ * screen; under way the map has turned so the bow points up, and the coast
+ * lies to the left.
  */
 export class WaterView {
-  private cos = 1
-  private sin = 0
-  /** Distance from the viewer to the ship. */
-  private reach = 260
+  /** Screen direction of one step along the route, and of one step out to sea. */
+  cos = 1
+  sin = 0
+  /** Screen pixels per unit of distance. */
+  scale = 0.5
   /** Where the ship is. */
   x = 0
-  waterline = 0
-  horizon = 0
+  y = 0
 
-  aim(view: View, turn: number, x: number, waterline: number, horizon: number) {
-    this.cos = Math.cos(view.yaw)
-    this.sin = Math.sin(view.yaw)
-    this.reach = 260 - 100 * turn
+  aim(yaw: number, x: number, y: number, scale: number) {
+    // whole quarter turns stay pixel-exact
+    const snap = (v: number) => (Math.abs(v) < 0.004 ? 0 : Math.abs(Math.abs(v) - 1) < 0.004 ? Math.sign(v) : v)
+    this.cos = snap(Math.cos(yaw))
+    this.sin = snap(Math.sin(yaw))
     this.x = x
-    this.waterline = waterline
-    this.horizon = horizon
+    this.y = y
+    this.scale = scale
   }
 
-  /** Null when it is behind the viewer, or right in front of their face. */
-  spot(along: number, side: number): Spot | null {
-    const away = along * this.sin - side * this.cos
-    const depth = this.reach + away
-    if (depth < this.reach * 0.3) return null
-    const zoom = this.reach / depth
+  spot(along: number, side: number): Spot {
+    const { cos, sin, scale } = this
     return {
-      x: this.x + (along * this.cos + side * this.sin) * zoom,
-      y: this.row(zoom),
-      zoom,
+      x: this.x + (along * cos + side * sin) * scale,
+      y: this.y + (side * cos - along * sin) * scale,
     }
   }
 
-  row = (zoom: number) => this.horizon + (this.waterline - this.horizon) * zoom
-
-  /** What lies on the water at a pixel; the reverse of `spot`. */
-  under(y: number) {
-    const zoom = (y - this.horizon) / (this.waterline - this.horizon)
-    const away = this.reach / zoom - this.reach
-    const { cos, sin } = this
-    return {
-      zoom,
-      at: (x: number) => {
-        const across = (x - this.x) / zoom
-        return {
-          along: across * cos + away * sin,
-          side: across * sin - away * cos,
-        }
-      },
-    }
+  /** What lies under a pixel; the reverse of `spot`. */
+  under(x: number, y: number) {
+    const { cos, sin, scale } = this
+    const dx = (x - this.x) / scale
+    const dy = (y - this.y) / scale
+    return { along: dx * cos - dy * sin, side: dx * sin + dy * cos }
   }
 
-  /** Middle of the visible water, `distance` from the ship. */
-  ahead(distance: number) {
-    return { along: this.sin * distance, side: -this.cos * distance }
+  /** Sets a canvas up to draw a sprite whose rows run along the route, at a spot. */
+  place(ctx: CanvasRenderingContext2D, x: number, y: number) {
+    ctx.setTransform(this.cos, -this.sin, this.sin, this.cos, Math.round(x), Math.round(y))
   }
-
-  /** Fades things out as they pass the viewer. */
-  nearness = (zoom: number) => clamp((3 - zoom) / 1.2)
 }

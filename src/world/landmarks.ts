@@ -1,286 +1,226 @@
 import type { Landmark } from "@/ports"
 import type { Palette } from "@/world/palette"
-import {
-  css,
-  curve,
-  dither,
-  fbm,
-  hash,
-  makeCanvas,
-  mix,
-  paint,
-  type Ctx,
-  type RGB,
-} from "@/world/pixels"
+import { fbm, hash, mix, type RGB } from "@/world/pixels"
+import { sketch, type Brush } from "@/world/props"
 
-export const LM_W = 340
-export const LM_H = 130
-
-/** Light that is animated on top of the static sprite. */
+/** Light that is animated on top of the static sprite, in sprite pixels. */
 export type Beacon = {
   x: number
   y: number
   kind: "beam" | "blink" | "rotor"
   size?: number
 }
-export type LandmarkSprite = { image: HTMLCanvasElement; beacons: Beacon[] }
 
-type Tools = {
-  ctx: Ctx
-  p: Palette
-  rect: (x: number, y: number, w: number, h: number, c: RGB) => void
-  line: (x0: number, y0: number, x1: number, y1: number, c: RGB) => void
+/**
+ * A port's landmark seen from above. Across it runs along the route, and its
+ * bottom edge is the shore: `x` and `y` are the point that stands on it.
+ */
+export type LandmarkSprite = {
+  image: HTMLCanvasElement
+  x: number
+  y: number
+  beacons: Beacon[]
 }
 
-function tools(ctx: Ctx, p: Palette): Tools {
-  const rect: Tools["rect"] = (x, y, w, h, c) => {
-    ctx.fillStyle = css(c)
-    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h))
-  }
-  return {
-    ctx,
-    p,
-    rect,
-    line(x0, y0, x1, y1, c) {
-      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1)
-      for (let i = 0; i <= n; i++) {
-        rect(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, 1, 1, c)
-      }
-    },
-  }
+type Plan = {
+  w: number
+  h: number
+  beacons?: Beacon[]
+  draw?: (b: Brush) => void
 }
 
-/** Shaded rock: lit from the right, rougher towards the base. */
-function land(
-  { ctx, p }: Tools,
-  profile: [number, number][],
-  seed: number,
-  rough: number,
-  snowLine = Infinity,
-) {
-  const first = profile[0][0]
-  const last = profile[profile.length - 1][0]
-  const height = (x: number) =>
-    curve(profile, x) + (fbm(x * 0.09 + seed, seed) - 0.5) * rough
-  ctx.drawImage(
-    paint(LM_W, LM_H, (x, y) => {
-      if (x < first || x > last) return null
-      const h = height(x)
-      const up = LM_H - y
-      if (up > h) return null
-      // jitter the sample so gullies wander instead of running straight down
-      const sx = x + (fbm(y * 0.1 + seed, x * 0.05) - 0.5) * 34 + up * 0.25
-      const slope = height(sx + 3) - height(sx - 3)
-      const grain = fbm(x * 0.13 + y * 0.06 + seed, y * 0.15 - x * 0.04)
-      const lit = 0.5 - slope * 0.09 + (grain - 0.5) * 1.1 + dither(x, y) * 0.35
-      if (up > snowLine + (grain - 0.5) * 26 && lit > 0.35) return p.light
-      if (lit > 0.72) return p.far
-      if (lit > 0.42) return p.mid
-      return p.near
-    }),
-    0,
-    0,
-  )
-}
+const SUN: RGB = [255, 250, 235]
+const SHADE: RGB = [0, 0, 0]
+const STEEL = ["#4f73a8", "#a34c3d", "#4d7d62", "#c4923f", "#8ea6b5"]
 
-type Painter = (t: Tools) => Beacon[]
-
-const PAINTERS: Record<Landmark, Painter> = {
-  /** Open water: low islands on the horizon. */
-  sea(t) {
-    land(t, [[60, 0], [110, 9], [150, 14], [205, 8], [250, 0]], 3, 5)
-    return []
-  },
-
-  lighthouse(t) {
-    const { rect, p } = t
-    land(
-      t,
-      [[30, 0], [80, 10], [140, 26], [190, 36], [235, 30], [268, 12], [285, 0]],
-      7,
-      9,
-    )
-    const base = LM_H - 34
-    for (let i = 0; i < 52; i++) {
-      const half = 3 + (52 - (52 - i)) * 0.045
-      const y = base - 52 + i
-      rect(196 - half, y, half * 2, 1, p.light)
-      rect(196 - half, y, half * 0.9, 1, p.mid)
+/** Ground for a landmark to stand on, ragged where it meets the coast. */
+function ground({ rect, p, paint }: Brush, w: number, h: number, hex = "#6f7a6c") {
+  const c = mix(p.mid, paint(hex), 0.55)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const edge = h - 3 - fbm(x * 0.08, 7) * 6
+      if (y > edge) continue
+      rect(x, y, 1, 1, hash(x >> 2, y >> 2) > 0.5 ? c : mix(c, SHADE, 0.08))
     }
-    for (const y of [12, 27, 41]) rect(195, base - 52 + y, 2, 3, p.near)
-    rect(191, base - 54, 11, 2, p.near)
-    rect(193, base - 60, 7, 6, p.night ? p.window : p.light)
-    rect(196, base - 60, 1, 6, p.near)
-    rect(192, base - 62, 9, 2, p.near)
-    rect(194, base - 64, 5, 2, p.near)
-    // keeper's house
-    rect(210, base - 6, 20, 11, p.mid)
-    rect(208, base - 9, 24, 3, p.near)
-    rect(214, base - 3, 3, 3, p.window)
-    rect(222, base - 3, 3, 3, p.window)
-    return [{ x: 196, y: base - 57, kind: "beam" }]
+  }
+}
+
+const PLANS: Record<Landmark, Plan> = {
+  sea: { w: 1, h: 1 },
+
+  lighthouse: {
+    w: 60,
+    h: 46,
+    beacons: [{ x: 32, y: 22, kind: "beam" }],
+    draw(b) {
+      const { rect, disc, p, paint } = b
+      // a rocky point, with the tower at its tip
+      for (let y = 0; y < 46; y++) {
+        for (let x = 0; x < 60; x++) {
+          const d = Math.hypot((x - 30) / 29, (y - 20) / 24) + (fbm(x * 0.15, y * 0.15) - 0.5) * 0.35
+          if (d > 1) continue
+          const rock = mix(p.mid, p.light, 0.35)
+          rect(x, y, 1, 1, (x + y) / 106 + hash(x, y) * 0.15 < 0.5 ? mix(rock, SUN, 0.15) : rock)
+        }
+      }
+      disc(32, 22, 8, paint("#e4e2d4"))
+      disc(32, 22, 6, paint("#a34c3d"))
+      disc(32, 22, 4, paint("#e4e2d4"))
+      disc(32, 22, 2, p.night ? p.window : mix(p.near, SUN, 0.2))
+      rect(26, 14, 3, 3, mix(paint("#e4e2d4"), SUN, 0.3))
+    },
   },
 
-  city({ rect, p }) {
-    const beacons: Beacon[] = []
-    const layer = (seed: number, min: number, max: number, c: RGB, lit: RGB) => {
-      let x = 6
-      for (let i = 0; x < LM_W - 20; i++) {
-        const w = 11 + Math.floor(hash(i, seed) * 14)
-        const centre = 1 - Math.abs(x - LM_W / 2) / (LM_W / 2)
-        const h =
-          min + (max - min) * (0.25 + hash(i, seed + 1) * 0.75) * (0.35 + centre * 0.65)
-        const y = LM_H - h
-        rect(x, y, w, h, c)
-        rect(x + w - 2, y, 2, h, mix(c, p.light, 0.3))
-        if (hash(i, seed + 2) > 0.55) rect(x + 3, y - 4, w - 7, 4, c)
-        if (hash(i, seed + 3) > 0.72) {
-          rect(x + w / 2, y - 14, 1, 14, c)
-          if (h > 70) beacons.push({ x: x + w / 2, y: y - 14, kind: "blink" })
-        }
-        for (let wy = y + 4; wy < LM_H - 4; wy += 4) {
-          for (let wx = x + 2; wx < x + w - 3; wx += 3) {
-            if (hash(wx, wy + seed) > (p.night ? 0.62 : 0.45)) {
-              rect(wx, wy, 1, 2, lit)
+  city: {
+    w: 150,
+    h: 84,
+    beacons: [
+      { x: 52, y: 26, kind: "blink" },
+      { x: 108, y: 40, kind: "blink" },
+    ],
+    draw(b) {
+      const { rect, p, paint } = b
+      rect(0, 0, 150, 82, mix(p.mid, p.near, 0.4))
+      // a grid of roofs between streets, taller towards the middle
+      for (let gy = 0; gy < 5; gy++) {
+        for (let gx = 0; gx < 9; gx++) {
+          const x = 3 + gx * 16
+          const y = 3 + gy * 16
+          const tall = hash(gx, gy) * (1 - Math.abs(gx - 4) / 6)
+          const c = paint(tall > 0.45 ? "#6f7c88" : hash(gx, gy + 9) > 0.5 ? "#8a8276" : "#7c8790")
+          rect(x, y, 13, 13, c)
+          rect(x, y, 13, 1, mix(c, SUN, 0.25))
+          rect(x, y, 1, 13, mix(c, SUN, 0.15))
+          rect(x + 12, y, 1, 13, mix(c, SHADE, 0.3))
+          if (tall > 0.45) rect(x + 3, y + 3, 7, 7, mix(c, SHADE, 0.18))
+          if (p.night) {
+            for (let i = 0; i < 4; i++) {
+              if (hash(gx * 4 + i, gy) > 0.55) rect(x + 2 + i * 3, y + 6 + (i % 2) * 3, 1, 1, p.window)
             }
           }
         }
-        x += w + (hash(i, seed + 4) > 0.7 ? 3 : 0)
       }
-    }
-    layer(11, 24, 104, p.far, mix(p.far, p.window, p.night ? 0.45 : 0.3))
-    layer(23, 16, 72, p.mid, mix(p.mid, p.window, p.night ? 0.8 : 0.4))
-    layer(37, 6, 26, p.near, p.window)
-    return beacons
+    },
   },
 
-  /** Ship-to-shore gantry cranes, seen from well offshore. */
-  terminal({ rect, line, p }) {
-    const beacons: Beacon[] = []
-    rect(10, LM_H - 5, 320, 5, p.near)
-    for (let i = 0; i < 26; i++) {
-      const tall = 1 + Math.floor(hash(i, 5) * 4)
-      for (let k = 0; k < tall; k++) {
-        rect(14 + i * 12, LM_H - 10 - k * 5, 11, 4, hash(i, k + 9) > 0.5 ? p.mid : p.far)
+  terminal: {
+    w: 160,
+    h: 64,
+    beacons: [
+      { x: 40, y: 8, kind: "blink" },
+      { x: 120, y: 8, kind: "blink" },
+    ],
+    draw(b) {
+      const { rect, p, paint } = b
+      rect(0, 0, 160, 62, mix(p.light, p.mid, 0.4))
+      rect(0, 59, 160, 3, p.near)
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 12; col++) {
+          const c = paint(STEEL[Math.floor(hash(row, col) * STEEL.length)])
+          const x = 6 + col * 12.5
+          const y = 6 + row * 11
+          rect(x, y, 11, 8, c)
+          rect(x, y, 11, 1, mix(c, SUN, 0.25))
+          rect(x, y + 7, 11, 1, mix(c, SHADE, 0.3))
+        }
       }
-    }
-    ;[70, 160, 250].forEach((x, i) => {
-      const c = i === 1 ? p.near : p.mid
-      const y = LM_H - 5
-      for (const leg of [-13, 9]) rect(x + leg, y - 62, 3, 62, c)
-      rect(x - 13, y - 30, 25, 2, c)
-      line(x - 11, y - 30, x + 10, y - 60, c)
-      rect(x - 50, y - 64, 88, 3, c)
-      line(x, y - 92, x - 46, y - 64, c)
-      line(x, y - 92, x + 34, y - 64, c)
-      rect(x - 2, y - 92, 3, 30, c)
-      rect(x + 14, y - 71, 14, 7, c)
-      rect(x - 34, y - 61, 5, 3, c)
-      line(x - 32, y - 58, x - 32, y - 38, c)
-      rect(x - 38, y - 38, 12, 5, p.far)
-      beacons.push({ x: x - 1, y: y - 93, kind: "blink" })
-    })
-    return beacons
+      // gantry cranes straddling the rows, booms out over the berth
+      for (const x of [36, 116]) {
+        const steel = paint("#c4923f")
+        rect(x, 2, 9, 62, mix(steel, SHADE, 0.1))
+        rect(x + 3, 2, 3, 62, steel)
+        rect(x - 4, 50, 17, 5, mix(steel, SHADE, 0.25))
+      }
+    },
   },
 
-  /** Offshore wind farm; the rotors are animated by the engine. */
-  turbines({ rect, p }) {
-    const beacons: Beacon[] = []
-    for (const [x, h, size, c] of [
-      [40, 48, 20, p.far],
-      [290, 54, 22, p.far],
-      [105, 72, 30, p.mid],
-      [235, 78, 33, p.mid],
-      [168, 92, 40, p.near],
-    ] as [number, number, number, RGB][]) {
-      const w = size > 30 ? 3 : 2
-      rect(x - w / 2, LM_H - h, w, h, c)
-      rect(x - 1, LM_H - h, 1, h, mix(c, p.near, 0.35))
-      rect(x - w, LM_H - 5, w * 2, 5, p.near)
-      rect(x - 3, LM_H - h - 1, 7, 3, c)
-      beacons.push({ x, y: LM_H - h, kind: "rotor", size })
-    }
-    return beacons
+  turbines: {
+    w: 160,
+    h: 50,
+    beacons: [20, 60, 100, 140].map((x, i) => ({ x, y: 16 + (i % 2) * 14, kind: "rotor" as const, size: 13 })),
+    draw(b) {
+      ground(b, 160, 50, "#7a8a6a")
+      for (const [i, x] of [20, 60, 100, 140].entries()) {
+        const y = 16 + (i % 2) * 14
+        b.disc(x, y, 2, mix(b.p.light, SUN, 0.3))
+      }
+    },
   },
 
-  mountain(t) {
-    land(t, [[0, 0], [50, 34], [92, 52], [130, 40], [200, 20], [230, 0]], 19, 18, 44)
-    land(
-      t,
-      [[70, 0], [120, 38], [160, 82], [186, 112], [206, 90], [250, 50], [300, 22], [338, 0]],
-      31,
-      18,
-      74,
-    )
-    return []
+  mountain: {
+    w: 170,
+    h: 110,
+    draw(b) {
+      const { rect, p, paint } = b
+      const rock = mix(p.mid, paint("#6f7a6c"), 0.4)
+      const snow = p.night ? p.far : paint("#e8ecec")
+      for (let y = 0; y < 110; y++) {
+        for (let x = 0; x < 170; x++) {
+          const d = Math.hypot((x - 85) / 84, (y - 50) / 58) + (fbm(x * 0.05, y * 0.05) - 0.5) * 0.45
+          if (d > 1 || y > 107 - fbm(x * 0.08, 3) * 8) continue
+          // stepped like contour lines, lit from the upper left
+          const level = Math.floor((1 - d) * 6) / 6
+          const light = (x - 85 + (y - 50)) / 140
+          let c = mix(rock, p.light, level * 0.6)
+          c = light < 0 ? mix(c, SUN, 0.12) : mix(c, SHADE, 0.12 + light * 0.2)
+          rect(x, y, 1, 1, level > 0.8 ? snow : c)
+        }
+      }
+    },
   },
 
-  bridge({ rect, line, p }) {
-    const deck = LM_H - 34
-    const towers = [98, 242]
-    const cable = (x: number, a: number, b: number) => {
-      const t = (x - a) / (b - a)
-      return deck - 4 - 58 * (2 * t - 1) ** 2
-    }
-    for (let x = 0; x < LM_W; x += 6) {
-      const y =
-        x < towers[0]
-          ? deck - (x / towers[0]) ** 2 * 60
-          : x > towers[1]
-            ? deck - ((LM_W - x) / (LM_W - towers[1])) ** 2 * 60
-            : cable(x, towers[0], towers[1])
-      line(x, y, x, deck, p.far)
-    }
-    for (let x = 0; x < LM_W; x++) {
-      const y =
-        x < towers[0]
-          ? deck - (x / towers[0]) ** 2 * 60
-          : x > towers[1]
-            ? deck - ((LM_W - x) / (LM_W - towers[1])) ** 2 * 60
-            : cable(x, towers[0], towers[1])
-      rect(x, y, 1, 2, p.mid)
-    }
-    rect(0, deck, LM_W, 4, p.near)
-    for (let x = 0; x < LM_W; x += 8) {
-      line(x, deck + 4, x + 4, deck + 8, p.near)
-      line(x + 4, deck + 8, x + 8, deck + 4, p.near)
-      if (p.night) rect(x + 2, deck - 1, 1, 1, p.window)
-    }
-    for (const x of towers) {
-      rect(x - 6, deck - 66, 4, LM_H - deck + 66, p.near)
-      rect(x + 3, deck - 66, 4, LM_H - deck + 66, p.near)
-      for (const y of [-64, -44, -22, 14]) rect(x - 6, deck + y, 13, 3, p.near)
-      rect(x - 11, LM_H - 7, 23, 7, p.mid)
-    }
-    return towers.map((x) => ({ x, y: deck - 68, kind: "blink" as const }))
+  bridge: {
+    w: 170,
+    h: 60,
+    beacons: [
+      { x: 55, y: 30, kind: "blink" },
+      { x: 115, y: 30, kind: "blink" },
+    ],
+    draw(b) {
+      const { rect, p, paint } = b
+      // two banks of a river mouth, and the bridge across it
+      ground(b, 46, 60)
+      for (let y = 0; y < 60; y++) {
+        for (let x = 124; x < 170; x++) {
+          if (y < 57 - fbm(x * 0.08, 5) * 6) rect(x, y, 1, 1, mix(p.mid, paint("#6f7a6c"), 0.55))
+        }
+      }
+      for (let y = 0; y < 58; y++) rect(46, y, 78, 1, mix(p.sea[2][1], p.sea[1][1], 0.3 + (y / 58) * 0.3))
+      const deck = mix(p.light, p.mid, 0.3)
+      rect(30, 26, 110, 9, deck)
+      rect(30, 26, 110, 1, mix(deck, SUN, 0.3))
+      rect(30, 34, 110, 1, mix(deck, SHADE, 0.4))
+      for (let x = 32; x < 138; x += 4) rect(x, 30, 2, 1, p.night ? p.window : mix(deck, SUN, 0.4))
+      for (const x of [55, 115]) rect(x - 3, 23, 7, 15, paint("#a34c3d"))
+    },
   },
 
-  /** Headland with a radio mast. */
-  mast(t) {
-    const { rect, line, p } = t
-    land(t, [[50, 0], [110, 20], [170, 34], [225, 30], [280, 10], [310, 0]], 43, 9)
-    const base = LM_H - 32
-    const top = base - 84
-    for (let y = 0; y < 84; y++) {
-      const half = 1 + (y / 84) * 7
-      rect(172 - half, top + y, 1, 1, p.near)
-      rect(172 + half, top + y, 1, 1, p.near)
-      if (y % 9 === 0) rect(172 - half, top + y, half * 2, 1, p.near)
-    }
-    line(172, top + 14, 120, base + 12, p.mid)
-    line(172, top + 14, 226, base + 6, p.mid)
-    rect(172, top - 10, 1, 10, p.near)
-    rect(176, top + 22, 4, 7, p.light)
-    rect(164, top + 34, 5, 7, p.light)
-    rect(190, base - 5, 22, 9, p.mid)
-    rect(188, base - 7, 26, 2, p.near)
-    rect(194, base - 2, 3, 3, p.window)
-    return [{ x: 172, y: top - 11, kind: "blink" }]
+  mast: {
+    w: 70,
+    h: 50,
+    beacons: [{ x: 35, y: 22, kind: "blink" }],
+    draw(b) {
+      const { rect, p } = b
+      ground(b, 70, 50, "#6f7a6c")
+      // guy wires out to three anchors
+      for (const [x, y] of [[8, 8], [62, 12], [36, 44]]) {
+        const n = Math.max(Math.abs(x - 35), Math.abs(y - 22))
+        for (let i = 0; i <= n; i++) rect(35 + ((x - 35) * i) / n, 22 + ((y - 22) * i) / n, 1, 1, p.near)
+        rect(x - 1, y - 1, 3, 3, mix(p.light, SUN, 0.2))
+      }
+      rect(32, 19, 6, 6, mix(p.light, SUN, 0.25))
+      rect(34, 21, 2, 2, p.near)
+    },
   },
 }
 
-export function buildLandmark(kind: Landmark, p: Palette): LandmarkSprite {
-  const [image, ctx] = makeCanvas(LM_W, LM_H)
-  const beacons = PAINTERS[kind](tools(ctx, p))
-  return { image, beacons }
+/** Where on its sprite each landmark stands on the shore. */
+export function buildLandmark(kind: Landmark, palette: Palette): LandmarkSprite {
+  const { w, h, beacons = [], draw } = PLANS[kind]
+  return {
+    image: sketch(w, h, palette, 0, draw ?? (() => {})),
+    x: Math.floor(w / 2),
+    y: h,
+    beacons,
+  }
 }

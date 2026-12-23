@@ -1,7 +1,7 @@
 import { PORTS, type Shore } from "@/ports"
 import { BERTHS } from "@/story/course"
 import type { Palette } from "@/world/palette"
-import { clamp, css, fbm, hash, mix, smooth, type Ctx } from "@/world/pixels"
+import { css, fbm, hash, mix, rgb, smooth, type Ctx, type RGB } from "@/world/pixels"
 import type { PropKind } from "@/world/props"
 import type { WaterView } from "@/world/view"
 
@@ -96,11 +96,6 @@ export class Coast {
     }
   }
 
-  private edgeAt(along: number): number {
-    const n = Math.round((along + ASTERN) / 15)
-    return this.edges[Math.max(0, Math.min(this.edges.length - 1, n))]
-  }
-
   *things(course: number): Generator<Placed> {
     for (const [index, plot] of this.plots) {
       const base = index * PLOT - course
@@ -108,34 +103,58 @@ export class Coast {
     }
   }
 
-  /** Fills in the land, row by row from the horizon down. */
-  drawLand(ctx: Ctx, view: WaterView, p: Palette, w: number, h: number, course: number) {
-    const haze = p.sky[2][1]
-    const ground = [p.light, mix(p.mid, p.near, 0.35), mix(p.mid, p.near, 0.75)]
-    const step = 3
-    for (let y = view.horizon + 1; y < h; y++) {
-      const { zoom, at } = view.under(y)
-      if (zoom < 0.06) continue
-      const near = at(0)
-      const far = at(w)
-      // rows with nothing but water, as most of the lower ones are
-      if (Math.min(near.side, far.side) > -200) continue
-      const faint = clamp(0.62 - zoom * 0.95)
-      const tones = ground.map((c) => css(mix(c, haze, faint)))
-      const [da, ds] = [(far.along - near.along) / w, (far.side - near.side) / w]
+  /** Distance from the course to the water's edge, at a point along it. */
+  edgeAt(along: number): number {
+    const n = Math.round((along + ASTERN) / 15)
+    return this.edges[Math.max(0, Math.min(this.edges.length - 1, n))]
+  }
+
+  /**
+   * The land seen from above: fields and woods inland, then a beach, a line of
+   * surf that comes and goes, and paler water over the shallows.
+   */
+  drawLand(ctx: Ctx, view: WaterView, p: Palette, w: number, h: number, course: number, t: number) {
+    // the coast is never closer than this, so most screens skip it at once
+    const corners = [view.under(0, 0), view.under(w, 0), view.under(0, h), view.under(w, h)]
+    if (Math.max(...corners.map((c) => -c.side)) < 200) return
+
+    const light = (hex: string): RGB => {
+      const c = rgb(hex)
+      return [c[0] * p.shipLight[0], c[1] * p.shipLight[1], c[2] * p.shipLight[2]]
+    }
+    const field = mix(p.mid, light("#6f8a6a"), 0.55)
+    const tones = [
+      css(mix(light("#c9b994"), p.mid, p.night ? 0.4 : 0.1)),
+      css(field),
+      css(mix(field, [0, 0, 0], 0.05)),
+      css(mix(field, light("#8a8a62"), 0.14)),
+      css(mix(p.sea[1][1], p.foam, 0.25), 0.5),
+      css(p.foam, 0.75),
+    ]
+    const step = 2
+    for (let y = 0; y < h; y++) {
+      const left = view.under(0, y)
+      const right = view.under(w, y)
+      const [da, ds] = [(right.along - left.along) / w, (right.side - left.side) / w]
       let run = 0
       let tone = -1
       for (let x = 0; x <= w; x += step) {
-        const along = near.along + da * x
-        const inland = -(near.side + ds * x) - this.edgeAt(along)
-        const next =
-          x >= w || inland < 0
-            ? -1
-            : inland < 9
-              ? 0
-              : hash(Math.floor((along + course) / 34), Math.floor(inland / 26)) > 0.5
-                ? 1
-                : 2
+        const along = left.along + da * x
+        const side = left.side + ds * x
+        const inland = -side - this.edgeAt(along)
+        let next = -1
+        if (x < w && inland > -26) {
+          if (inland < 0) {
+            // surf rolls in along the beach and drains away again
+            const surf = -inland < 3 + 2.5 * Math.sin(t * 0.9 + (along + course) * 0.05)
+            next = surf ? 5 : 4
+          } else if (inland < 7) {
+            next = 0
+          } else {
+            const plot = hash(Math.floor((along + course) / 40), Math.floor(inland / 32))
+            next = plot > 0.66 ? 3 : plot > 0.33 ? 2 : 1
+          }
+        }
         if (next === tone) continue
         if (tone >= 0) {
           ctx.fillStyle = tones[tone]
