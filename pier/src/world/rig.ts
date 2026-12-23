@@ -1,6 +1,6 @@
 import * as THREE from "three"
 
-type Joint = { bone: THREE.Object3D; at: THREE.Vector3; turn: THREE.Quaternion; rest: THREE.Quaternion; back: THREE.Quaternion }
+type Joint = { bone: THREE.Object3D; at: THREE.Vector3; place: THREE.Vector3; turn: THREE.Quaternion; rest: THREE.Quaternion; back: THREE.Quaternion }
 
 /**
  * Moves the bones of a model from Blender. Turns are about the axes of the
@@ -24,7 +24,7 @@ export class Rig {
     model.traverse((o) => {
       if (!(o as THREE.Bone).isBone) return
       const rest = o.getWorldQuaternion(new THREE.Quaternion())
-      this.joints.set(o.name, { bone: o, at: o.position.clone(), turn: o.quaternion.clone(), rest, back: rest.clone().invert() })
+      this.joints.set(o.name, { bone: o, at: o.position.clone(), place: o.getWorldPosition(new THREE.Vector3()), turn: o.quaternion.clone(), rest, back: rest.clone().invert() })
     })
   }
 
@@ -37,6 +37,11 @@ export class Rig {
   turn(name: string, x: number, y: number, z: number, order: THREE.EulerOrder = "XYZ") {
     const { bone, turn, rest, back } = this.joint(name)
     bone.quaternion.copy(turn).multiply(back).multiply(this.q.setFromEuler(this.e.set(x, y, z, order))).multiply(rest)
+  }
+
+  /** Where a joint is while standing still, in the model. */
+  where(name: string) {
+    return this.joint(name).place.clone()
   }
 
   /** Shifts a bone that has no parent. */

@@ -24,6 +24,10 @@ const shapeMaterial = () =>
         #include <skinnormal_vertex>
         #include <defaultnormal_vertex>
         vFacing = normalize(transformedNormal);
+        #ifdef USE_SKINNING
+          // people get an outline and a line between their parts, but none for folds
+          vFacing = vec3(1.0, 0.0, 0.0);
+        #endif
         vPart = _ink;
         #include <begin_vertex>
         ${SWAY}
@@ -33,7 +37,12 @@ const shapeMaterial = () =>
     fragmentShader: /* glsl */ `
       varying vec3 vFacing;
       varying float vPart;
-      void main() { gl_FragColor = vec4(normalize(vFacing) * (gl_FrontFacing ? 0.5 : -0.5) + 0.5, vPart); }`,
+      void main() { vec3 n = normalize(vFacing) * 0.5;
+        #ifndef USE_SKINNING
+          n *= gl_FrontFacing ? 1.0 : -1.0;
+        #endif
+        gl_FragColor = vec4(n + 0.5, vPart);
+      }`,
   })
 
 /**

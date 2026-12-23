@@ -45,6 +45,10 @@ const KEYS: Record<string, [number, number]> = {
 /** Always within reach: the ways to somewhere else, and what people come for. */
 const PINNED = new Set<PlaceId>(["out", "in", "aboard", "ashore", "projects"])
 
+/** How fast Karl goes, in units a second. */
+const WALK = 1.5
+const JOG = 2.9
+
 type Shot = { eye: THREE.Vector3; look: THREE.Vector3 }
 
 /** The room, the pier, and the ship, with Karl walking around in them. */
@@ -67,6 +71,7 @@ export class World {
   private spot: [number, number] = [0.75, 0.6]
   private facing = 0
   private speed = 0
+  private jogs = false
   private shot: Shot
   private night: number
   private nightGoal: number
@@ -250,7 +255,7 @@ export class World {
     if (this.talking) {
       const back = tall ? 4.6 : 3.5
       // low, with the window and the sea beside Karl; on a phone, room for the wave
-      return { eye: v(x + 0.55, y + 1.42, z + back), look: v(x + (tall ? -0.08 : 0.4), y + (tall ? 1.0 : 1.12), z) }
+      return { eye: v(x + 0.55, y + 1.42, z + back), look: v(x + (tall ? -0.08 : 0.4), y + (tall ? 0.98 : 1.03), z) }
     }
     const back = tall ? 1.12 : Math.max(1, 1.45 / aspect)
     const zone = zoneOf(x, z)
@@ -304,7 +309,7 @@ export class World {
       this.path = []
       this.errand = null
       const n = Math.hypot(dx, dz)
-      pace = 3.5
+      pace = this.gather(JOG, dt)
       const [sx, sz] = [(dx / n) * pace * dt, (dz / n) * pace * dt]
       const [x, z] = this.spot
       if (canStep(x, z, x + sx, z + sz)) this.spot = [x + sx, z + sz]
@@ -315,7 +320,9 @@ export class World {
       this.turn(dx, dz, dt)
     } else if (this.path.length) {
       const total = this.path.reduce((sum, p, i) => sum + Math.hypot(p[0] - (i ? this.path[i - 1] : this.spot)[0], p[1] - (i ? this.path[i - 1] : this.spot)[1]), 0)
-      pace = 3.2 + Math.min(1.8, total * 0.14)
+      // far off is a jog, close by a walk, and the last steps are slower
+      this.jogs = this.jogs ? total > 0.9 : total > 2.6
+      pace = Math.min(this.gather(this.jogs ? JOG + Math.min(0.5, total * 0.05) : WALK, dt), 0.5 + Math.sqrt(total * 9))
       let left = pace * dt
       while (left > 0 && this.path.length) {
         const [nx, nz] = this.path[0]
@@ -338,6 +345,11 @@ export class World {
       }
     } else if (this.talking) this.turn(0.12, 1, dt)
     this.speed = pace
+  }
+
+  /** Picks up speed, or slows down. */
+  private gather(goal: number, dt: number) {
+    return this.speed + Math.max(-9 * dt, Math.min(8 * dt, goal - this.speed))
   }
 
   /** Turns towards a direction; returns how far there is still to go. */
