@@ -169,6 +169,68 @@ def cut(shape, f):
     return np.array(vs), fs
 
 
+def fuse(shapes, near, size=.007, passes=14, share=.3):
+    """
+    Closed shapes grown together into one skin, so no line is drawn where they
+    meet. `near` says how much a corner is smoothed, from 0 to 1, and `share`
+    how many of the faces are kept in the end.
+    """
+    import bmesh
+    from mathutils.bvhtree import BVHTree
+    vs, fs = [], []
+    for v, f in shapes:
+        fs += [tuple(i + len(vs) for i in q) for q in f]
+        vs += [tuple(p) for p in v]
+    me = bpy.data.meshes.new("fuse")
+    me.from_pydata(vs, [], fs)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    start = 0
+    bm.faces.ensure_lookup_table()
+    for _, f in shapes:  # every shape has to face outwards by itself
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[start:start + len(f)])
+        start += len(f)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new("fuse", me)
+    bpy.context.scene.collection.objects.link(o)
+    m = o.modifiers.new("fuse", "REMESH")
+    m.mode, m.voxel_size = "VOXEL", size
+    done = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+    v = np.array([tuple(q.co) for q in done.vertices])
+    f = [tuple(q.vertices) for q in done.polygons]
+    e = np.array([tuple(q.vertices) for q in done.edges])
+    bpy.data.objects.remove(o)
+    tree = BVHTree.FromPolygons([Vector(q) for q in vs], fs)
+    count = np.bincount(e.ravel(), minlength=len(v))[:, None]
+    soft = np.array([near(q) for q in v])[:, None]
+    for k in range(passes):
+        mean = np.zeros_like(v)
+        np.add.at(mean, e[:, 0], v[e[:, 1]])
+        np.add.at(mean, e[:, 1], v[e[:, 0]])
+        v = v + (mean / count - v) * np.maximum(soft, .5 if k < 3 else 0)
+    # away from the joins it lies exactly on the shapes it was made from
+    on = np.array([tuple(tree.find_nearest(Vector(q))[0]) for q in v])
+    me = bpy.data.meshes.new("fuse")
+    me.from_pydata([tuple(q) for q in on + (v - on) * soft], [], f)
+    o = bpy.data.objects.new("fuse", me)
+    bpy.context.scene.collection.objects.link(o)
+    o.modifiers.new("fewer", "DECIMATE").ratio = share
+    done = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+    out = np.array([tuple(q.co) for q in done.vertices]), [tuple(q.vertices) for q in done.polygons]
+    bpy.data.objects.remove(o)
+    return out
+
+
+def keep(shape, f):
+    """The part of a shape where f(corner) is above 0."""
+    vs, fs = cut(shape, f)
+    fs = [q for q in fs if f(vs[list(q)].mean(0)) > 0]
+    used = sorted({i for q in fs for i in q})
+    new = {i: n for n, i in enumerate(used)}
+    return vs[used], [tuple(new[i] for i in q) for q in fs]
+
+
 # ---------------------------------------------------------------- models
 class Model:
     """One mesh, put together from many shapes."""

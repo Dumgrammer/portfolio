@@ -6,6 +6,8 @@ const ease = (x: number) => x * x * (3 - 2 * x)
 const clamp = (x: number) => Math.min(1, Math.max(0, x))
 /** How long a wave takes. */
 const WAVE = 2.8
+/** The arms are modeled held out by this much (`SPREAD` in `art/karl.py`). */
+const SPREAD = 0.6
 
 /** Karl: the model from `art/karl.py`, and how it moves. Faces +z, stands on y = 0. */
 export class Karl {
@@ -25,7 +27,7 @@ export class Karl {
       m.castShadow = m.receiveShadow = true
       m.frustumCulled = false
     })
-    this.rig = new Rig(model)
+    this.rig = new Rig(model, { armR: SPREAD, armL: -SPREAD })
     this.group.add(model)
   }
 
@@ -70,9 +72,12 @@ export class Karl {
 
       const raised = i ? 0 : up
       const free = 1 - raised
-      rig.turn(`arm${k}`, swing * 0.5 * p * free, 0, sign * (0.03 + breath * 0.008 + 0.05 * p) * free - raised * 1.05)
-      rig.turn(`fore${k}`, (-0.12 - (0.4 + 0.22 * Math.sin(a + 0.9)) * p) * free, 0, -raised * (1.5 + Math.sin(time * 8.5) * 0.24))
-      rig.turn(`hand${k}`, -0.05 * p, raised * 1.5, -raised * Math.sin(time * 8.5 - 0.8) * 0.22)
+      rig.turn(`arm${k}`, swing * 0.5 * p * free - raised * 0.3, 0, sign * (0.02 + breath * 0.008 + 0.05 * p) * free - raised * 0.9)
+      // elbow by the side, forearm up, and the palm turned to whoever is looking
+      const to = Math.sin(time * 9)
+      rig.turn(`fore${k}`, (-0.12 - (0.4 + 0.22 * Math.sin(a + 0.9)) * p) * free, -raised * 0.75, -raised * (1.9 + to * 0.26), "ZYX")
+      rig.turn(`hand${k}`, -0.05 * p, -raised * 0.8, -raised * Math.sin(time * 9 - 0.9) * 0.2, "ZYX")
+      rig.turn(`fingers${k}`, 0, 0, -sign * 0.3 * free)
     })
     // a blink now and then, sometimes two
     const t = time % 4.3

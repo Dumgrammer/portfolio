@@ -12,7 +12,14 @@ export class Rig {
   private q = new THREE.Quaternion()
   private e = new THREE.Euler()
 
-  constructor(model: THREE.Object3D) {
+  /** `settle` turns bones once, to stand differently from how they were modeled. */
+  constructor(model: THREE.Object3D, settle: Record<string, number> = {}) {
+    this.learn(model)
+    for (const name in settle) this.turn(name, 0, 0, settle[name])
+    this.learn(model)
+  }
+
+  private learn(model: THREE.Object3D) {
     model.updateMatrixWorld(true)
     model.traverse((o) => {
       if (!(o as THREE.Bone).isBone) return
@@ -27,9 +34,9 @@ export class Rig {
     return j
   }
 
-  turn(name: string, x: number, y: number, z: number) {
+  turn(name: string, x: number, y: number, z: number, order: THREE.EulerOrder = "XYZ") {
     const { bone, turn, rest, back } = this.joint(name)
-    bone.quaternion.copy(turn).multiply(back).multiply(this.q.setFromEuler(this.e.set(x, y, z))).multiply(rest)
+    bone.quaternion.copy(turn).multiply(back).multiply(this.q.setFromEuler(this.e.set(x, y, z, order))).multiply(rest)
   }
 
   /** Shifts a bone that has no parent. */
