@@ -4,7 +4,8 @@ Karl's room at the head of the pier, open to the front like a doll's house.
   blender -b -P art/room.py -- --out public/pier
 
 Writes room.glb. `Front` is what closes the house, shown only from outside;
-materials named `glow-*` shine at night. Where things stand has to agree with
+materials named `glow-*` shine at night. `Chair`, `Stool`, and `Cup` are moved by
+the page. Where things stand has to agree with
 pier/src/world/layout.ts.
 """
 import os, sys
@@ -26,6 +27,8 @@ deep, midz = Z1 - Z0, (Z0 + Z1) / 2
 r = Model("Room", crease=35)
 bulbs, shade, panes = Model("Bulbs", "glow-bulb"), Model("Shade", "glow-shade"), Model("Panes", "glow-pane")
 front = Model("Front", crease=35)
+# what Karl moves; each is modeled round its own middle, and pier/src/world/layout.ts says where it stands
+chair, stool, cup = Model("Chair", crease=35), Model("Stool", crease=35), Model("Cup", crease=35)
 jit = lambda a: random.uniform(-a, a)
 
 # ---------------------------------------------------------------- floor and walls
@@ -268,7 +271,7 @@ r.add(tube([pen(0), pen(.85)], .012, 8, 0), INKY)
 r.add(tube([pen(-.12), pen(0)], lambda u: .002 + .009 * u, 8, 0), BRASS)
 
 
-def mug(x, y, z, color, turn=0, k=1.0):
+def mug(x, y, z, color, turn=0, k=1.0, r=r):
     r.add(lathe([(p * k, q * k) for p, q in ((0, 0), (.05, 0), (.058, .01), (.06, .125), (.05, .125), (.048, .1), (0, .1))], (x, y, z), 20), color)
     r.add(torus(.036 * k, .0105 * k, (x + math.cos(turn) * .068 * k, y + .064 * k, z - math.sin(turn) * .068 * k), (0, turn, 0), 18, 7), color)
     r.add(cyl(.047 * k, .047 * k, .004, (x, y + .106 * k, z), 20), "#5a3a2a")
@@ -284,17 +287,16 @@ r.add(torus(.241, .008, (lx, top + .41, lz), (math.pi / 2, 0, 0)), DARK)
 r.add(lathe([(0, 0), (.06, 0), (.08, .12), (.09, .12), (.09, .15), (0, .14)], (3.75, S0 - .025, Z0 + .13), 18), POT)
 bush((3.75, S0 + .12, Z0 + .13), .24, 14, 12, 1.0)
 
-# ---------------------------------------------------------------- the chair, pushed aside
-C0, Ct = V(-.45, .02, -1.65), -.7
-seat = lambda shape: (turned(shape[0], (0, Ct, 0)) + C0, shape[1])
-r.add(seat(lathe([(0, 0), (.25, 0), (.29, .03), (.29, .08), (.25, .11), (0, .12)], (0, .46, 0), 28)), TEAL)
-r.add(seat(cyl(.035, .035, .34, (0, .3, 0), 10)), STEEL)
-r.add(seat(tube([(0, .48, .2), (0, .56, .33), (0, .9, .34)], .026, 8)), STEEL)
-r.add(seat(ball((.27, .31, .065), (0, 1.03, .31), (-.1, 0, 0), 26, 16)), TEAL)
+# ---------------------------------------------------------------- the chair, which faces away from the viewer
+chair.add(lathe([(0, 0), (.25, 0), (.29, .03), (.29, .08), (.25, .11), (0, .12)], (0, .46, 0), 28), TEAL)
+chair.add(cyl(.035, .035, .34, (0, .3, 0), 10), STEEL)
+chair.add(tube([(0, .48, .2), (0, .55, .31), (0, .82, .32)], .026, 8), STEEL)
+# low, so whoever sits on it is seen from behind
+chair.add(ball((.24, .16, .06), (0, .87, .3), (-.1, 0, 0), 26, 16), TEAL)
 for k in range(5):
     q = k / 5 * TAU
-    r.add(seat(tube([(0, .16, 0), (math.sin(q) * .3, .09, math.cos(q) * .3)], .026, 8, 0)), STEEL, 50)
-    r.add(seat(ball(.045, (math.sin(q) * .3, .045, math.cos(q) * .3), n=12, m=8)), INKY)
+    chair.add(tube([(0, .16, 0), (math.sin(q) * .3, .09, math.cos(q) * .3)], .026, 8, 0), STEEL, 50)
+    chair.add(ball(.045, (math.sin(q) * .3, .045, math.cos(q) * .3), n=12, m=8), INKY)
 
 # ---------------------------------------------------------------- the coffee corner
 r.add(block((.62, .92, 2), (X0 + .33, 0, -1.5)), DARK)
@@ -314,14 +316,14 @@ for z, c in ((-1.3, CREAM), (-1.1, BLUE), (-.9, YELLOW)):
 tx, tz = -3.55, .65
 r.add(cyl(.42, .42, .05, (tx, .765, tz), 36), WOOD)
 r.add(lathe([(0, 0), (.28, 0), (.28, .03), (.08, .08), (.05, .14), (.045, .74), (0, .74)], (tx, .02, tz), 20), DARK)
-mug(tx + .18, .79, tz + .08, BLUE, .6)
+mug(0, 0, 0, BLUE, .6, r=cup)
 mug(tx - .16, .79, tz - .06, CREAM, 2.6)
-for x, z in ((tx + .2, tz + 1), (tx - .85, tz + .1)):
-    r.add(lathe([(0, 0), (.17, 0), (.21, .025), (.21, .06), (.17, .085), (0, .09)], (x, .46, z), 24), YELLOW)
+for s, x, z in ((stool, 0, 0), (r, tx - .85, tz + .1)):
+    s.add(lathe([(0, 0), (.17, 0), (.21, .025), (.21, .06), (.17, .085), (0, .09)], (x, .46, z), 24), YELLOW)
     for k in range(4):
         q = math.pi / 4 + k * math.pi / 2
-        r.add(tube([(x + math.cos(q) * .11, .47, z + math.sin(q) * .11), (x + math.cos(q) * .18, .02, z + math.sin(q) * .18)], .02, 8, 0), DARK)
-    r.add(torus(.14, .011, (x, .2, z), (math.pi / 2, 0, 0), 24, 6), DARK)
+        s.add(tube([(x + math.cos(q) * .11, .47, z + math.sin(q) * .11), (x + math.cos(q) * .18, .02, z + math.sin(q) * .18)], .02, 8, 0), DARK)
+    s.add(torus(.14, .011, (x, .2, z), (math.pi / 2, 0, 0), 24, 6), DARK)
 
 # ---------------------------------------------------------------- rug, cupboard, and lights
 for rx, rz, y, c in ((2.05, 1.3, .03, TEAL_DARK), (1.84, 1.12, .036, CREAM), (1.68, .98, .042, TEAL), (1.0, .56, .048, "#7fc1bb")):
@@ -402,6 +404,6 @@ f.add(box((X1 - X0 + 1.2, .16, .3), (0, ridge + .12, midz)), DARK)
 for x in (X0 - T / 2, X1 + T / 2):
     f.add((V((x, ridge, midz), (x, H, Z1 + T), (x, H, Z0 - T)), [(0, 1, 2)]), WALL)
 
-for model in (r, bulbs, shade, panes, front):
+for model in (r, bulbs, shade, panes, front, chair, stool, cup):
     model.build()
 export("room")

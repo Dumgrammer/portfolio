@@ -1,11 +1,11 @@
 import * as THREE from "three"
 import type { Air } from "./air"
 import { NO_INK } from "./ink"
-import { SCREEN } from "./layout"
+import { CUP, SCREEN } from "./layout"
 import { cel } from "./paint"
 
-/** Cups with steam over them, on the table and on the desk. */
-const CUPS: [number, number, number][] = [[-3.37, 0.93, 0.73], [-3.71, 0.93, 0.59], [2.55, 1.02, -2.8]]
+/** Cups with steam over them, on the table and on the desk; the first is measured from the one Karl drinks from. */
+const CUPS: [number, number, number][] = [[0, 0.14, 0], [-3.71, 0.93, 0.59], [2.55, 1.02, -2.8]]
 
 /**
  * The glass of the computer, showing the 3D harbor just as that opens, so the view can go into it and come out in
@@ -63,12 +63,16 @@ export function room(model: THREE.Group, air: Air, shown: THREE.Texture) {
       return { m, x, y, z, i, c }
     }),
   )
+  const thing = (name: string) => model.getObjectByName(name)!
+  const cup = thing("Cup")
+  cup.position.set(...CUP)
   const update = (time: number) => {
     for (const { m, x, y, z, i, c } of wisps) {
       const t = (time * 0.32 + i / 3 + c * 0.17) % 1
       m.position.set(x + Math.sin(t * 6 + i) * 0.025, y + t * 0.34, z)
+      if (!c) m.position.add(cup.position)
       m.scale.set(0.016, 0.045, 0.016).multiplyScalar(Math.sin(t * Math.PI) + 0.01)
     }
   }
-  return { group, front, update, light: screen.light }
+  return { group, front, update, light: screen.light, things: { chair: thing("Chair"), stool: thing("Stool") }, cup }
 }

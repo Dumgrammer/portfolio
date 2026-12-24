@@ -32,13 +32,26 @@ const FLOORS: Rect[] = [
 const BLOCKS: Rect[] = [
   [-4.2, -2.25, -3.6, -2.75], // bookshelf
   [-1.1, 3.35, -3.6, -2.15], // desk
-  [-0.95, 0.05, -2.2, -1.1], // chair
   [-5, -4.05, -2.7, -0.3], // coffee counter
   [-4.15, -2.95, 0.05, 1.25], // coffee table
-  [-3.75, -2.95, 1.2, 2.2], // stool
   [6.3, 8.35, -4.2, -2.1], // crates
   [27.2, 28.8, -4.2, -2.9], // rope
 ]
+
+export type SeatId = "chair" | "stool"
+/** What can be sat on: where it stands at first, which way it faces, how high it is, and how far behind Karl it is brought along. */
+export const SEATS: Record<SeatId, { home: [number, number]; facing: number; high: number; trail: number }> = {
+  chair: { home: [-0.45, -1.65], facing: Math.PI - 0.7, high: 0.57, trail: 0.72 },
+  stool: { home: [-3.35, 1.65], facing: 0, high: 0.55, trail: 0.64 },
+}
+/** Where each stands now, or null while Karl has hold of it. */
+export const seatSpots: Record<SeatId, [number, number] | null> = { chair: [...SEATS.chair.home], stool: [...SEATS.stool.home] }
+/** How close to the middle of a seat one can walk. */
+const SEAT_WIDTH = 0.34
+const taken = (x: number, z: number) => Object.values(seatSpots).some((s) => s && Math.hypot(s[0] - x, s[1] - z) < SEAT_WIDTH)
+
+/** The cup on the coffee table, which Karl drinks from. */
+export const CUP: [number, number, number] = [-3.37, 0.79, 0.73]
 
 const inside = ([x0, x1, z0, z1]: Rect, x: number, z: number) => x >= x0 && x <= x1 && z >= z0 && z <= z1
 
@@ -50,7 +63,7 @@ export function heightAt(x: number, z: number): number {
 }
 
 export const isFree = (x: number, z: number) =>
-  FLOORS.some((r) => inside(r, x, z)) && !BLOCKS.some((r) => inside(r, x, z))
+  FLOORS.some((r) => inside(r, x, z)) && !BLOCKS.some((r) => inside(r, x, z)) && !taken(x, z)
 
 /** Whether a small step is possible: onto floor, and not up the side of the gangway. */
 export const canStep = (x: number, z: number, toX: number, toZ: number) =>
@@ -65,7 +78,7 @@ export type Place = {
   name: string
   /** Where its marker floats. */
   mark: [number, number, number]
-  /** Where to stand, and what to face from there. */
+  /** The middle of where it can be reached from, and what to face from there. */
   stand: [number, number]
   look: [number, number]
   /** Where it is offered from. */
@@ -85,9 +98,9 @@ const cargo = (id: SpotId, name: string, i: number): Place => ({
 export const PLACES: Place[] = [
   { id: "about", name: "About me", mark: [-1.7, 2.85, -3.4], stand: [-1.7, -2.6], look: [-1.7, -4], zone: "room" },
   { id: "projects", name: "Projects", mark: [-3.1, 1.75, -3.1], stand: [-3.1, -2.5], look: [-3.2, -4], zone: "room" },
-  { id: "log", name: "Captain's log", mark: [1.05, 1.2, -2.7], stand: [0.95, -1.95], look: [1.05, -3], zone: "room" },
-  { id: "contact", name: "Coffee chat", mark: [-3.55, 1.5, 0.65], stand: [-2.6, 0.65], look: [-3.55, 0.65], zone: "room" },
-  { id: "computer", name: "3D portfolio", mark: [-0.22, 1.66, -3], stand: [0.42, -1.95], look: [-0.15, -3], zone: "room" },
+  { id: "log", name: "Captain's log", mark: [1.05, 1.2, -2.7], stand: [1.05, -1.6], look: [1.05, -3], zone: "room" },
+  { id: "contact", name: "Coffee chat", mark: [-3.55, 1.5, 0.65], stand: [-2.7, 0.75], look: [-3.55, 0.65], zone: "room" },
+  { id: "computer", name: "3D portfolio", mark: [-0.22, 1.66, -3], stand: [-0.1, -1.6], look: [-0.15, -3], zone: "room" },
   { id: "lamp", name: "Lamp", mark: [1.92, 1.85, -3], stand: [2.0, -1.95], look: [1.95, -3], zone: "room" },
   { id: "out", name: "Go outside", mark: [4.9, 2.15, -0.75], stand: [7.6, 0.2], look: [12, -3], zone: "room" },
   { id: "in", name: "Go inside", mark: [5.3, 2.9, -0.75], stand: [3.5, -0.4], look: [0, 1.5], zone: "pier" },
@@ -99,6 +112,23 @@ export const PLACES: Place[] = [
   cargo("certifications", "Certifications", 2),
   cargo("achievements", "Achievements", 3),
 ]
+/** From how far off something can be reached: anywhere within this counts, not one spot. */
+export const REACH = 1.6
+/** These are gone through, so Karl has to walk there. */
+export const WAYS = new Set<PlaceId>(["out", "in", "aboard", "ashore"])
+
+/**
+ * Where Karl sits down to something: where the seat ends up, and where it is while Karl gets on it. `facing` is
+ * the way Karl faces while getting on; without it that is the open side, away from where the seat came from.
+ * `via` is a point to come past, for the seat to swing round behind.
+ */
+export type Sit = { seat: SeatId; at: [number, number]; out: [number, number]; facing?: number; via?: [number, number] }
+export const SITS: Partial<Record<PlaceId, Sit>> = {
+  computer: { seat: "chair", at: [-0.14, -2.15], out: [-0.14, -1.55] },
+  log: { seat: "chair", at: [1.06, -2.15], out: [1.06, -1.55] },
+  contact: { seat: "stool", at: [-2.95, 0.65], out: [-2.41, 0.65], facing: -Math.PI / 2, via: [-2.15, 0.75] },
+}
+
 export const placeOf = (id: PlaceId) => PLACES.find((p) => p.id === id)!
 
 const CELL = 0.25

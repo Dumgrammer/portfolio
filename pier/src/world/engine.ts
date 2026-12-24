@@ -5,10 +5,11 @@ import { harbor } from "./harbor"
 import { Ink } from "./ink"
 import { Karl } from "./karl"
 import { Breach } from "./breach"
-import { canStep, CARGO, DECK, findPath, heightAt, PLACES, placeOf, ROOM, SCREEN, zoneOf, type PlaceId, type Zone } from "./layout"
+import { canStep, CARGO, DECK, findPath, heightAt, PLACES, placeOf, REACH, ROOM, SCREEN, SITS, WAYS, zoneOf, type PlaceId, type Zone } from "./layout"
 import { loadModels, loadScreen, type Models } from "./models"
 import { room } from "./room"
 import { Ship } from "./ship"
+import { Sitting, type Walker } from "./sitting"
 
 export type WorldEvents = {
   /** What Karl is standing next to. */
@@ -56,6 +57,24 @@ const DIVE = 1.5
 
 type Shot = { eye: THREE.Vector3; look: THREE.Vector3 }
 
+/** A way that ends `by` earlier. */
+function short(from: [number, number], path: [number, number][], by: number): [number, number][] {
+  const out = [...path]
+  let left = by
+  while (out.length) {
+    const [x, z] = out[out.length - 1]
+    const [px, pz] = out[out.length - 2] ?? from
+    const d = Math.hypot(x - px, z - pz)
+    if (d > left) {
+      out[out.length - 1] = [x + ((px - x) / d) * left, z + ((pz - z) / d) * left]
+      break
+    }
+    left -= d
+    out.pop()
+  }
+  return out
+}
+
 const smooth = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
 
 /** The room, the pier, and the ship, with Karl walking around in them. */
@@ -71,12 +90,15 @@ export class World {
   private room: ReturnType<typeof room>
   private tags = new Map<PlaceId, HTMLElement>()
   private held = new Set<string>()
-  private path: [number, number][] = []
   private errand: PlaceId | null = null
   private near: PlaceId | null = null
   private zone: Zone = "room"
-  private spot: [number, number] = [0.75, 0.6]
-  private facing = HELLO
+  private me: Walker = { spot: [0.75, 0.6], facing: HELLO, path: [] }
+  private sitting: Sitting
+  /** Where to go once Karl is up again. */
+  private next: (() => void) | null = null
+  /** A hand on the way to a lamp: whose, and for how long already. */
+  private touch: { id: PlaceId; t: number; done: boolean } | null = null
   private speed = 0
   private shot: Shot
   private night: number
@@ -117,6 +139,7 @@ export class World {
     this.ship = new Ship(this.air.glowing("#3b6170", "#ffc873"), this.air.glowing("#fbeec4", "#ffd07a"))
     this.room = room(models.room, this.air, shown)
     this.breach = new Breach(models.whale)
+    this.sitting = new Sitting(this.me, (high) => this.karl.ahead(high), this.room.things, this.room.cup)
     this.scene.add(this.air.group, harbor(this.air), this.ship.group, this.breach.group, this.room.group, this.karl.group)
     this.resize()
     this.shot = this.frame()
@@ -164,26 +187,55 @@ export class World {
     this.held.clear()
   }
 
-  /** Walks up to a place and does what is done there. */
+  /** Goes to a place and does what is done there. Whatever is within reach is done from where Karl stands. */
   goTo(id: PlaceId) {
     if (this.dive) return
-    const place = placeOf(id)
     this.events.onWalk()
-    if (this.still) {
+    // asked again on the way: no more waiting
+    if (this.still || (this.errand === id && this.sitting.active)) {
       this.put(id)
-      this.events.onReach(id)
+      this.arrive(id)
       return
     }
-    this.path = findPath(this.spot, place.stand)
+    if (this.sitting.isAt(id)) return this.arrive(id)
+    const sits = SITS[id]
+    if (this.sitting.active && !(sits && this.sitting.isAt(this.sitting.place!) && SITS[this.sitting.place!]!.seat === sits.seat)) {
+      this.getUp(() => this.goTo(id))
+      return
+    }
     this.errand = id
+    this.touch = null
+    if (sits) return this.sitting.go(id)
+    const { stand } = placeOf(id)
+    if (!WAYS.has(id) && this.isAt(id)) this.me.path = []
+    else this.me.path = WAYS.has(id) ? findPath(this.me.spot, stand) : short(this.me.spot, findPath(this.me.spot, stand), 0.6)
+  }
+  /** Off the seat first, if Karl is on one, and then on. */
+  private getUp(next: () => void) {
+    this.errand = null
+    this.me.path = []
+    this.sitting.leave()
+    this.next = next
+  }
+  private arrive(id: PlaceId) {
+    if (id === "computer" && !this.still) {
+      this.dive = { way: 1, t: 0, from: { eye: this.shot.eye.clone(), look: this.shot.look.clone() } }
+      this.over = false
+    } else this.events.onReach(id)
   }
   /** Is simply there. */
   put(id: PlaceId) {
     const { stand, look } = placeOf(id)
-    this.path = []
-    this.errand = null
-    this.spot = [...stand]
-    this.facing = Math.atan2(look[0] - stand[0], look[1] - stand[1])
+    this.me.path = []
+    this.errand = this.next = this.touch = null
+    if (SITS[id]) {
+      this.sitting.put(id)
+      this.shot = this.frame()
+      return
+    }
+    this.sitting.clear()
+    this.me.spot = [...stand]
+    this.me.facing = Math.atan2(look[0] - stand[0], look[1] - stand[1])
     this.shot = this.frame()
   }
   /** At the desk, coming back out of the computer. */
@@ -195,8 +247,9 @@ export class World {
     this.draw(0)
   }
   isAt(id: PlaceId) {
+    if (SITS[id]) return this.sitting.isAt(id)
     const { stand } = placeOf(id)
-    return Math.hypot(stand[0] - this.spot[0], stand[1] - this.spot[1]) < 1.2
+    return Math.hypot(stand[0] - this.me.spot[0], stand[1] - this.me.spot[1]) <= REACH
   }
 
   private onKey = (e: KeyboardEvent) => {
@@ -256,9 +309,13 @@ export class World {
       goal.z = Math.min(ROOM.z1 - 0.4, goal.z)
     }
     this.events.onWalk()
-    this.errand = null
-    this.path = findPath(this.spot, [goal.x, goal.z])
-    if (this.still && this.path.length) this.spot = this.path[this.path.length - 1]
+    const walk = () => {
+      this.errand = this.touch = null
+      this.me.path = findPath(this.me.spot, [goal.x, goal.z])
+      if (this.still && this.me.path.length) this.me.spot = this.me.path[this.me.path.length - 1]
+    }
+    if (this.sitting.active) this.getUp(walk)
+    else walk()
   }
 
   /** Draws fewer pixels where the full number is too slow. */
@@ -294,7 +351,7 @@ export class World {
 
   /** Where the camera belongs right now. */
   private frame(): Shot {
-    const [x, z] = this.spot
+    const [x, z] = this.me.spot
     const y = heightAt(x, z)
     const aspect = this.size[0] / this.size[1]
     const tall = aspect < 1
@@ -307,7 +364,8 @@ export class World {
     const back = tall ? 1.12 : Math.max(1, 1.45 / aspect)
     const zone = zoneOf(x, z)
     if (zone === "room") {
-      const fx = tall ? x : 0.3 + x * 0.3
+      // not so far left that it looks along the wall, where the ink breaks up
+      const fx = tall ? Math.max(-2.6, x) : 0.3 + x * 0.3
       if (this.errand === "computer") {
         // already on its way there while Karl walks over
         return { eye: v(-0.1, 2.35, 5.2 * back), look: v(-0.2, 1.3, -2.6) }
@@ -335,7 +393,8 @@ export class World {
     this.last = performance.now()
     const tick = (now: number) => {
       this.raf = requestAnimationFrame(tick)
-      const dt = Math.min(0.05, (now - this.last) / 1000)
+      // the first frame may be stamped before the clock was read
+      const dt = Math.max(0, Math.min(0.05, (now - this.last) / 1000))
       this.pacing(now - this.last)
       this.last = now
       this.draw(dt)
@@ -357,47 +416,66 @@ export class World {
     }
     let pace = 0
     if (dx || dz) {
-      this.path = []
-      this.errand = null
+      this.me.path = []
+      this.errand = this.next = this.touch = null
+      this.sitting.leave()
+    }
+    if ((dx || dz) && !this.sitting.active) {
       const n = Math.hypot(dx, dz)
       pace = this.gather(BRISK, dt)
       const [sx, sz] = [(dx / n) * pace * dt, (dz / n) * pace * dt]
-      const [x, z] = this.spot
-      if (canStep(x, z, x + sx, z + sz)) this.spot = [x + sx, z + sz]
+      const [x, z] = this.me.spot
+      if (canStep(x, z, x + sx, z + sz)) this.me.spot = [x + sx, z + sz]
       // along the wall rather than stuck to it
-      else if (sx && canStep(x, z, x + sx, z)) this.spot = [x + sx, z]
-      else if (sz && canStep(x, z, x, z + sz)) this.spot = [x, z + sz]
+      else if (sx && canStep(x, z, x + sx, z)) this.me.spot = [x + sx, z]
+      else if (sz && canStep(x, z, x, z + sz)) this.me.spot = [x, z + sz]
       else pace = 0
       this.turn(dx, dz, dt)
-    } else if (this.path.length) {
-      const total = this.path.reduce((sum, p, i) => sum + Math.hypot(p[0] - (i ? this.path[i - 1] : this.spot)[0], p[1] - (i ? this.path[i - 1] : this.spot)[1]), 0)
+    } else if (this.me.path.length) {
+      const total = this.me.path.reduce((sum, p, i) => sum + Math.hypot(p[0] - (i ? this.me.path[i - 1] : this.me.spot)[0], p[1] - (i ? this.me.path[i - 1] : this.me.spot)[1]), 0)
       // brisk when it is far, easy when it is close, and slower for the last steps
-      pace = Math.min(this.gather(total > 2.2 ? BRISK : EASY, dt), 0.5 + Math.sqrt(total * 9))
+      pace = Math.min(this.gather(this.sitting.active && !this.sitting.fetching ? EASY * 0.8 : total > 2.2 ? BRISK : EASY, dt), 0.5 + Math.sqrt(total * 9))
       let left = pace * dt
-      while (left > 0 && this.path.length) {
-        const [nx, nz] = this.path[0]
-        const [x, z] = this.spot
+      while (left > 0 && this.me.path.length) {
+        const [nx, nz] = this.me.path[0]
+        const [x, z] = this.me.spot
         const d = Math.hypot(nx - x, nz - z)
         if (d > 0.001) this.turn(nx - x, nz - z, dt)
         if (d <= left) {
-          this.spot = [nx, nz]
-          this.path.shift()
-        } else this.spot = [x + ((nx - x) / d) * left, z + ((nz - z) / d) * left]
+          this.me.spot = [nx, nz]
+          this.me.path.shift()
+        } else this.me.spot = [x + ((nx - x) / d) * left, z + ((nz - z) / d) * left]
         left -= d
       }
-    } else if (this.errand) {
+    } else if (this.errand && !this.sitting.active) {
       const { look } = placeOf(this.errand)
-      const [x, z] = this.spot
+      const [x, z] = this.me.spot
       if (this.turn(look[0] - x, look[1] - z, dt) < 0.12) {
         const id = this.errand
-        if (id === "computer") {
-          this.dive = { way: 1, t: 0, from: { eye: this.shot.eye.clone(), look: this.shot.look.clone() } }
-          this.over = false
-        } else this.events.onReach(id)
         this.errand = null
+        if (id === "lamp" || id === "lantern") this.touch = { id, t: 0, done: false }
+        else this.arrive(id)
       }
     } else if (this.talking) this.turn(Math.sin(HELLO), Math.cos(HELLO), dt)
     this.speed = pace
+    if (this.sitting.step(dt)) {
+      const id = this.sitting.place!
+      this.errand = null
+      this.arrive(id)
+    }
+    if (this.next && !this.sitting.active) {
+      const go = this.next
+      this.next = null
+      go()
+    }
+    if (this.touch) {
+      this.touch.t += dt / 0.9
+      if (this.touch.t > 0.45 && !this.touch.done) {
+        this.touch.done = true
+        this.events.onReach(this.touch.id)
+      }
+      if (this.touch.t >= 1) this.touch = null
+    }
   }
 
   /** Goes on into the computer or out of it; returns how far in the view is, 0 to 1. */
@@ -409,6 +487,10 @@ export class World {
     const to = this.atScreen()
     this.shot.eye.lerpVectors(from.eye, to.eye, into)
     this.shot.look.lerpVectors(from.look, to.look, into)
+    // over the shoulder of whoever sits there
+    const over = Math.sin(Math.PI * into ** 1.6)
+    this.shot.eye.x += over * 0.6
+    this.shot.eye.y += over * 0.25
     if (t === 1 && way < 0) this.dive = null
     else if (t === 1 && !this.left) {
       this.left = true
@@ -424,15 +506,15 @@ export class World {
 
   /** Turns towards a direction; returns how far there is still to go. */
   private turn(dx: number, dz: number, dt: number) {
-    const off = ((Math.atan2(dx, dz) - this.facing + Math.PI * 3) % (Math.PI * 2)) - Math.PI
-    this.facing += off * Math.min(1, dt * 11)
+    const off = ((Math.atan2(dx, dz) - this.me.facing + Math.PI * 3) % (Math.PI * 2)) - Math.PI
+    this.me.facing += off * Math.min(1, dt * 11)
     return Math.abs(off)
   }
 
   private draw(dt: number) {
     this.time += dt
     this.walk(dt)
-    const [x, z] = this.spot
+    const [x, z] = this.me.spot
     const zone = zoneOf(x, z)
     if (zone !== this.zone) {
       this.zone = zone
@@ -440,8 +522,10 @@ export class World {
     }
 
     this.karl.group.position.set(x, heightAt(x, z) + 0.02, z)
-    this.karl.group.rotation.y = this.facing
-    this.karl.update(this.time, dt, this.speed)
+    this.karl.group.rotation.y = this.me.facing
+    const pose = this.sitting.hands(this.karl.mouth())
+    if (this.touch) pose.hands[0] = { at: new THREE.Vector3(...HITS[this.touch.id]![0]), w: Math.sin(Math.PI * Math.min(1, this.touch.t)), palm: 0.5 }
+    this.karl.update(this.time, dt, this.speed, pose)
 
     // the house closes behind whoever leaves it
     const goal = zone === "room" ? 0 : 1
@@ -470,6 +554,8 @@ export class World {
     if (this.aside > 0.5) this.camera.setViewOffset(w, h, this.aside, 0, w, h)
     else this.camera.clearViewOffset()
     this.camera.updateMatrixWorld()
+    // the view ends up where Karl's head is
+    this.karl.group.visible = !this.dive || this.camera.position.distanceTo(this.karl.mouth()) > 0.62
 
     this.air.update(this.still ? 0 : this.time, this.night, new THREE.Vector3(x + (zone === "room" ? 0 : 4), 0, zone === "room" ? 0 : -5))
     this.ship.update(this.still ? 3 : this.time, this.night)
@@ -484,7 +570,7 @@ export class World {
   /** Puts the name tags over their places, and finds the nearest. */
   private name(zone: Zone) {
     let near: PlaceId | null = null
-    let least = 1.6
+    let least = REACH
     const at = new THREE.Vector3()
     const [w, h] = this.size
     for (const place of PLACES) {
@@ -492,7 +578,7 @@ export class World {
       const shown = place.zone === zone && !this.talking && !this.dive
       if (shown) {
         const from = place.id === "aboard" ? [13.05, -1.6] : place.id === "ashore" ? [13.05, -6.2] : place.id === "out" ? [4.4, -0.75] : place.id === "in" ? [6, -0.75] : place.stand
-        const d = Math.hypot(from[0] - this.spot[0], from[1] - this.spot[1])
+        const d = Math.hypot(from[0] - this.me.spot[0], from[1] - this.me.spot[1])
         if (d < least) {
           least = d
           near = place.id
@@ -501,7 +587,7 @@ export class World {
       if (!tag) continue
       at.set(...place.mark)
       // over Karl's head rather than across it
-      if (this.near === place.id) at.y = Math.max(at.y, heightAt(...this.spot) + 2.35)
+      if (this.near === place.id) at.y = Math.max(at.y, heightAt(...this.me.spot) + 2.35)
       at.project(this.camera)
       let sx = ((at.x + 1) / 2) * w
       let sy = ((1 - at.y) / 2) * h
@@ -519,6 +605,7 @@ export class World {
       tag.style.visibility = seen ? "visible" : "hidden"
       if (seen) tag.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`
     }
+    if (this.sitting.place && this.sitting.isAt(this.sitting.place) && near) near = this.sitting.place
     if (near !== this.near) {
       this.near = near
       this.events.onNear(near)
