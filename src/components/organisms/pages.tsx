@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
+import { flushSync } from "react-dom"
 
 /** Between a page and what goes on beside it; the same as `.sheet-flow` in pages.css. */
 const GAP = 64
 /** How long a sheet takes to turn, two pages at a time and one; the same as `.sheet-leaf`. */
 const TURN_MS = { 2: 850, 1: 600 }
-/** How far a finger goes to turn a page. */
-const SWIPE = 45
+/** How far a page is pulled before it lifts, and how fast it is let go for it to go over by itself, in pixels a millisecond. */
+const LIFT = 7
+const FLICK = 0.25
+/** A pull this short, in milliseconds, and at least this long, in pixels, is a flick too, however fast it seemed: a slow phone may skip a few frames. */
+const SWIPE = { within: 350, far: 35 }
 
 const NARROW = "(max-width: 899px)"
 const listen = (query: string) => (heard: () => void) => {
@@ -21,6 +25,22 @@ const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
 /** A sheet: which part is on it, and how far into that part it is. */
 type Sheet = { part: number; col: number }
 type Way = "on" | "back"
+/** A page being pulled: where it was taken hold of, how far over it is in radians, and how fast it goes. */
+type Pull = { id: number; x: number; y: number; way: Way | null; angle: number; last: number; time: number; speed: number; since: number }
+
+/** How a sheet that is `angle` over lies. */
+const turned = (way: Way, view: number, angle: number) => `rotateY(${(way === "on" || view === 1 ? -angle : angle).toFixed(4)}rad)`
+
+/** How far over a sheet is for the spot it was taken by to stay under the pointer. */
+function over(way: Way, view: number, start: number, x: number, book: DOMRect) {
+  const wide = book.width / view
+  const pulled = way === "on" ? start - x : x - start
+  // one page at a time: it comes back in from beyond the left edge
+  if (view === 1 && way === "back") return Math.acos(Math.min(1, Math.max(-1, pulled / (wide * 0.9) - 0.15)))
+  const spine = view === 1 ? book.left : book.left + wide
+  const held = Math.max(way === "on" ? start - spine : spine - start, wide / 2)
+  return Math.acos(Math.min(1, Math.max(-1, 1 - pulled / held)))
+}
 
 type Props = {
   /** What is in the notebook. Each part starts on a new page, and takes as many as it needs. */
@@ -37,14 +57,18 @@ type Props = {
   paper: string
 }
 
-/** The pages of an open notebook. They are turned, by the foot of the page, a swipe, or the arrow keys, and never scrolled. */
+/** The pages of an open notebook. They are turned, by pulling them over, the foot of the page, the arrow keys, or the space bar, and never scrolled. */
 export default function Pages({ parts, group, at = 0, onTurn, onBound, paper }: Props) {
   const view = useNarrow() ? 1 : 2
   const root = useRef<HTMLDivElement>(null)
   const ruler = useRef<HTMLDivElement>(null)
   const [counts, setCounts] = useState<number[]>([])
-  const [open, setOpen] = useState<{ to: Sheet; from: Sheet | null }>({ to: { part: at * group, col: 0 }, from: null })
+  const [open, setOpen] = useState<{ to: Sheet; from: Sheet | null; held?: boolean }>({ to: { part: at * group, col: 0 }, from: null })
   const byKey = useRef<Way | null>(null)
+  const leafRef = useRef<HTMLDivElement>(null)
+  const pull = useRef<Pull | null>(null)
+  /** Puts a page that was let go where it is falling, at once. */
+  const land = useRef<(() => void) | null>(null)
 
   const measure = useCallback(() => {
     const flows = [...(ruler.current?.querySelectorAll<HTMLElement>(".sheet-flow") ?? [])]
@@ -95,8 +119,8 @@ export default function Pages({ parts, group, at = 0, onTurn, onBound, paper }: 
 
   const turn = (sheet: Sheet) => setOpen((now) => ({ to: sheet, from: still() ? null : now.to }))
   useEffect(() => {
-    if (!open.from) return
-    const timer = setTimeout(() => setOpen((now) => ({ ...now, from: null })), TURN_MS[view])
+    if (!open.from || open.held) return
+    const timer = setTimeout(() => setOpen((now) => ({ to: now.to, from: null })), TURN_MS[view])
     return () => clearTimeout(timer)
   }, [open, view])
 
@@ -114,36 +138,125 @@ export default function Pages({ parts, group, at = 0, onTurn, onBound, paper }: 
     const next = Math.floor(sheet.part / group)
     if (next !== Math.floor(open.to.part / group)) onTurn?.(next)
   }
-  const goes = useRef(go)
-  goes.current = go
+  /** Tells which group a page that was pulled over leads to. */
+  const settled = () => {
+    const next = Math.floor(open.to.part / group)
+    if (open.from && next !== Math.floor(open.from.part / group)) onTurn?.(next)
+  }
+  const live = { go, sheets, to, view, turned: settled }
+  const now = useRef(live)
+  now.current = live
+  /** Turns a page by key or button, once one that was just let go has landed. */
+  const flip = useCallback((way: Way) => {
+    if (pull.current?.way) return
+    flushSync(() => land.current?.())
+    now.current.go(way)
+  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
-      if (e.key === "ArrowRight") goes.current("on")
-      else if (e.key === "ArrowLeft") goes.current("back")
+      if (e.key === "ArrowRight") flip("on")
+      else if (e.key === "ArrowLeft") flip("back")
+      else if (e.key === " " && !e.repeat && !(e.target as HTMLElement).closest("a, button")) {
+        e.preventDefault()
+        flip("on")
+      }
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [])
+  }, [flip])
 
+  // a page is taken hold of anywhere and pulled over, and goes the rest of the way, or back, when let go
   useEffect(() => {
     const el = root.current!
-    let start: Touch | null = null
-    const onStart = (e: TouchEvent) => (start = e.touches.length === 1 ? e.touches[0] : null)
-    const onEnd = (e: TouchEvent) => {
-      if (!start) return
-      const [dx, dy] = [e.changedTouches[0].clientX - start.clientX, e.changedTouches[0].clientY - start.clientY]
-      start = null
-      if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy) * 1.5) goes.current(dx < 0 ? "on" : "back")
+    let pulled = false
+    const lean = () => {
+      const p = pull.current
+      if (p?.way && leafRef.current) leafRef.current.style.transform = turned(p.way, now.current.view, p.angle)
     }
-    el.addEventListener("touchstart", onStart, { passive: true })
-    el.addEventListener("touchend", onEnd, { passive: true })
-    return () => {
-      el.removeEventListener("touchstart", onStart)
-      el.removeEventListener("touchend", onEnd)
+    const onDown = (e: PointerEvent) => {
+      pulled = false
+      if (!e.isPrimary || e.button !== 0) return (pull.current = null)
+      land.current?.()
+      pull.current = { id: e.pointerId, x: e.clientX, y: e.clientY, way: null, angle: 0, last: e.clientX, time: e.timeStamp, speed: 0, since: e.timeStamp }
     }
+    const onMove = (e: PointerEvent) => {
+      const p = pull.current
+      if (!p || e.pointerId !== p.id) return
+      const [dx, dy] = [e.clientX - p.x, e.clientY - p.y]
+      const { view, sheets, to } = now.current
+      if (!p.way) {
+        if (Math.hypot(dx, dy) < LIFT) return
+        const way: Way = dx < 0 ? "on" : "back"
+        const sheet = sheets[to + (way === "on" ? view : -view)]
+        const from = sheets[to]
+        if (Math.abs(dx) < Math.abs(dy) || !sheet || !from) return (pull.current = null)
+        p.way = way
+        pulled = true
+        el.setPointerCapture(p.id)
+        if (!still()) setOpen({ to: sheet, from, held: true })
+      }
+      const span = Math.max(1, e.timeStamp - p.time)
+      p.speed += ((e.clientX - p.last) / span - p.speed) * Math.min(1, span / 40)
+      ;[p.last, p.time] = [e.clientX, e.timeStamp]
+      p.angle = over(p.way, view, p.x, e.clientX, el.getBoundingClientRect())
+      lean()
+    }
+    const onUp = (e: PointerEvent) => {
+      const p = pull.current
+      if (!p || e.pointerId !== p.id) return
+      pull.current = null
+      if (!p.way) return
+      const { way } = p
+      const { view } = now.current
+      // held still before it was let go
+      const speed = e.timeStamp - p.time > 120 ? 0 : p.speed * (way === "on" ? -1 : 1)
+      const far = view === 2 ? p.angle > Math.PI / 2 : way === "on" ? p.angle > 1.15 : p.angle < 1.25
+      const swiped = e.timeStamp - p.since < SWIPE.within && (e.clientX - p.x) * (way === "on" ? -1 : 1) > SWIPE.far
+      const goes = e.type === "pointerup" && (speed > FLICK || ((far || swiped) && speed > -FLICK))
+      if (still()) return goes ? now.current.go(way) : undefined
+      const inwards = view === 1 && way === "back"
+      const end = goes !== inwards ? Math.PI : 0
+      const ms = 160 + (440 * Math.abs(end - p.angle)) / Math.PI
+      const leaf = leafRef.current
+      if (leaf) {
+        leaf.style.transition = `transform ${ms}ms cubic-bezier(0.3, 0.3, 0.3, 1)`
+        leaf.style.transform = turned(way, view, end)
+      }
+      const timer = setTimeout(() => land.current?.(), ms)
+      land.current = () => {
+        clearTimeout(timer)
+        land.current = null
+        setOpen((o) => ({ to: goes || !o.from ? o.to : o.from, from: null }))
+      }
+      if (goes) now.current.turned()
+    }
+    // letting go of a page is not a click on what is written there
+    const onClick = (e: MouseEvent) => {
+      if (!pulled) return
+      pulled = false
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    const keep = (e: Event) => e.preventDefault()
+    // a double click still selects a word
+    const onSelect = (e: Event) => pull.current && e.preventDefault()
+    const { signal, abort } = ((c) => ({ signal: c.signal, abort: () => c.abort() }))(new AbortController())
+    el.addEventListener("pointerdown", onDown, { signal })
+    el.addEventListener("pointermove", onMove, { signal })
+    el.addEventListener("pointerup", onUp, { signal })
+    el.addEventListener("pointercancel", onUp, { signal })
+    el.addEventListener("click", onClick, { signal, capture: true })
+    el.addEventListener("dragstart", keep, { signal })
+    el.addEventListener("selectstart", onSelect, { signal })
+    return abort
   }, [])
+  // the page has only just been lifted
+  useLayoutEffect(() => {
+    const p = pull.current
+    if (open.held && p?.way && leafRef.current) leafRef.current.style.transform = turned(p.way, view, p.angle)
+  }, [open, view])
 
   // a sheet has the whole of its part on it; what is on another sheet is out of reach here
   useLayoutEffect(() => {
@@ -172,7 +285,7 @@ export default function Pages({ parts, group, at = 0, onTurn, onBound, paper }: 
       data-way={way}
       onClick={(e) => {
         if (e.detail === 0) byKey.current = way
-        go(way)
+        flip(way)
       }}
     >
       {label}
@@ -208,8 +321,9 @@ export default function Pages({ parts, group, at = 0, onTurn, onBound, paper }: 
     <div ref={root} className="sheets" data-view={view}>
       {resting.map(sheet)}
       {turning ? (
-        <div key={`${from}-${to}`} className="sheet-leaf" data-way={way} aria-hidden="true" inert>
+        <div ref={leafRef} key={`${from}-${to}`} className="sheet-leaf" data-way={way} data-held={open.held ? "" : undefined} aria-hidden="true" inert>
           {leaf.map(sheet)}
+          {view === 1 ? <div className={`sheet ${paper}`} data-side="only" /> : null}
         </div>
       ) : null}
       <div ref={ruler} className="sheet-ruler sheets" data-view={view} aria-hidden="true" inert>

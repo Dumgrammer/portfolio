@@ -5,7 +5,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   height: 100%;
   perspective: 2600px;
-  /* swiping sideways turns the page */
+  /* pulling a page sideways turns it */
+  cursor: grab;
   touch-action: pan-y pinch-zoom;
 }
 .sheets[data-view='1'] {
@@ -93,6 +94,13 @@
 }
 .sheet-leaf > .sheet + .sheet {
   transform: rotateY(180deg);
+}
+/* pulled over by hand, which says how far */
+.sheets:has(.sheet-leaf[data-held]) {
+  cursor: grabbing;
+}
+.sheets .sheet-leaf[data-held] {
+  animation: none;
 }
 /* one page at a time: bound on the left, over and out of sight */
 .sheets[data-view='1'] .sheet-leaf {

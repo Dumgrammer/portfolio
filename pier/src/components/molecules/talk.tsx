@@ -19,9 +19,13 @@ export default function Talk({ who, lines, onDone }: { who: string; lines: strin
     return () => clearInterval(timer)
   }, [line])
 
-  // Enter goes on without having to find the button first
+  // the space bar and Enter go on without having to find the button first
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.code === "Enter" && !(e.target as HTMLElement).closest("a, button") && onNext()
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.code !== "Space" && e.code !== "Enter") || e.repeat || (e.target as HTMLElement).closest("a, button")) return
+      e.preventDefault()
+      onNext()
+    }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   })

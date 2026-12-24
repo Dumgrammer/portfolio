@@ -273,7 +273,9 @@ r.add(tube([pen(-.12), pen(0)], lambda u: .002 + .009 * u, 8, 0), BRASS)
 
 def mug(x, y, z, color, turn=0, k=1.0, r=r):
     r.add(lathe([(p * k, q * k) for p, q in ((0, 0), (.05, 0), (.058, .01), (.06, .125), (.05, .125), (.048, .1), (0, .1))], (x, y, z), 20), color)
-    r.add(torus(.036 * k, .0105 * k, (x + math.cos(turn) * .068 * k, y + .064 * k, z - math.sin(turn) * .068 * k), (0, turn, 0), 18, 7), color)
+    # large enough for four fingers; sitting.ts closes a hand round the upright part, `GRIP` from the middle
+    bow = ((.054, .112), (.085, .114), (.107, .1), (.112, .065), (.107, .03), (.085, .016), (.054, .018))
+    r.add(tube([(x + math.cos(turn) * p * k, y + q * k, z - math.sin(turn) * p * k) for p, q in bow], .0095 * k, 9), color)
     r.add(cyl(.047 * k, .047 * k, .004, (x, y + .106 * k, z), 20), "#5a3a2a")
 
 

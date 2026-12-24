@@ -19,12 +19,13 @@ const LONG: Partial<Record<Act, number>> = { grab: 0.4, place: 0.5, down: 0.55, 
 /** The stool while it is dragged: how far it leans away, on its far feet, and how far those are from its middle. */
 const LEAN = 0.17
 const FEET = 0.18
-/** The cup: from its middle to the rim, and how high the rim is. Its handle is turned away from the hand, which goes round the cup itself. */
+/** The cup: from its middle to the rim, and how high the rim is. */
 const RIM = 0.058
 const TALL = 0.125
-const AWAY = 1.9
-/** Where the wrist is from the middle of the cup's foot: to the left, up, and behind. */
-const WRIST = [0.078, 0.062, 0.052]
+/** The upright part of its handle: how far out, how high, and which way it is modeled. The same as `mug` in art/room.py. */
+const GRIP = { out: 0.112, up: 0.062, turn: 0.6 }
+/** Where the wrist is from there, for a fist round it: farther out by the thickness of the palm, and behind. */
+const WRIST = { out: 0.026, behind: 0.036 }
 
 /** How far to the side Karl faces while getting on the chair, so the face is seen. */
 const OPEN = 0.95
@@ -388,14 +389,21 @@ export class Sitting {
     this.cupAt.lerpVectors(new THREE.Vector3(...CUP), this.cupAt, sip)
     this.cupAt.y += Math.sin(Math.PI * sip) * 0.03
     this.cup.position.copy(this.cupAt)
-    this.cup.quaternion.copy(tilt).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), AWAY))
+    // the handle is on the left, the side the camera sees, and a little towards Karl
+    const left = right.clone().negate()
+    const back = mix(0.85, 0.7, sip)
+    const handle = left.clone().multiplyScalar(Math.cos(back)).addScaledVector(front, -Math.sin(back))
+    const yaw = Math.atan2(-handle.z, handle.x) - GRIP.turn
+    this.cup.quaternion.copy(tilt).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw))
     if (taken > 0) {
-      // the left hand, on the side of whoever is watching, so the grip is seen: palm on the side, fingers round the front
-      const [side, up, behind] = WRIST
-      const left = right.clone().negate()
-      const at = left.clone().multiplyScalar(side).addScaledVector(front, -behind).setY(up).applyQuaternion(tilt).add(this.cupAt)
+      // the left hand: the palm on the outside of the handle, the fingers round its front and back through it
+      const along = new THREE.Vector3(0, 1, 0).cross(handle).normalize()
+      if (along.dot(front) < 0) along.negate()
+      const at = handle.clone().multiplyScalar(GRIP.out + WRIST.out).addScaledVector(along, -WRIST.behind).setY(GRIP.up).applyQuaternion(tilt).add(this.cupAt)
       const elbow = left.clone().multiplyScalar(mix(0.6, 1.1, sip)).add(new THREE.Vector3(0, -1, 0))
-      pose.hands[1] = { at, w: taken, palm: 0, grip: 1.1, along: front.clone().applyQuaternion(tilt), faces: right, elbow }
+      // the fingers close once the hand is there
+      const grip = 1.4 * ease(clamp(taken * 2.5 - 1.5))
+      pose.hands[1] = { at, w: taken, palm: 0, grip, along: along.applyQuaternion(tilt), faces: handle.clone().negate().applyQuaternion(tilt), elbow }
     }
     return pose
   }
