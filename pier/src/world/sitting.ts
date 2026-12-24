@@ -379,7 +379,8 @@ export class Sitting {
       }
     }
     // from the table to the lips, where the rim is on them and the cup is tipped round it
-    const { facing } = me
+    // always as from the stool: on the table the cup stays as it is, wherever Karl walks and turns
+    const facing = SITS.contact!.facing!
     const right = new THREE.Vector3(-Math.cos(facing), 0, Math.sin(facing))
     const front = new THREE.Vector3(Math.sin(facing), 0, Math.cos(facing))
     const tip = 0.15 * sip + 0.5 * ease(clamp(sip * 4 - 3))
