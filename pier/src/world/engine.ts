@@ -5,7 +5,7 @@ import { harbor } from "./harbor"
 import { Ink } from "./ink"
 import { Karl } from "./karl"
 import { Breach } from "./breach"
-import { besides, canStep, CARGO, DECK, findPath, heightAt, PLACES, placeOf, REACH, ROOM, SCREEN, SITS, TOUCHES, WAYS, zoneOf, type PlaceId, type Zone } from "./layout"
+import { besides, canStep, CARGO, DECK, findPath, heightAt, PLACES, placeOf, REACH, ROOM, round, SCREEN, SITS, TOUCHES, WAYS, zoneOf, type PlaceId, type Zone } from "./layout"
 import { loadModels, loadScreen, type Models } from "./models"
 import { room } from "./room"
 import { Ship } from "./ship"
@@ -49,6 +49,8 @@ const PINNED = new Set<PlaceId>(["out", "in", "aboard", "ashore", "projects"])
 
 /** How fast Karl walks, in units a second. */
 const EASY = 1.45
+/** Backward, with the stool in hand. */
+const DRAG = 0.85
 const BRISK = 1.9
 /** Which way Karl faces while saying hello: three quarters to the camera, with the waving arm in front. */
 const HELLO = 0.6
@@ -431,10 +433,12 @@ export class World {
     } else if ((dx || dz) && !this.sitting.active) {
       const n = Math.hypot(dx, dz)
       pace = this.gather(BRISK, dt)
+      let past: [number, number] | null = null
       const [sx, sz] = [(dx / n) * pace * dt, (dz / n) * pace * dt]
       const [x, z] = this.me.spot
       if (canStep(x, z, x + sx, z + sz)) this.me.spot = [x + sx, z + sz]
-      // along the wall rather than stuck to it
+      // round a seat, and along the wall, rather than stuck to it
+      else if ((past = round(x, z, sx, sz))) this.me.spot = past
       else if (sx && canStep(x, z, x + sx, z)) this.me.spot = [x + sx, z]
       else if (sz && canStep(x, z, x, z + sz)) this.me.spot = [x, z + sz]
       else pace = 0
@@ -442,7 +446,7 @@ export class World {
     } else if (this.me.path.length) {
       const total = this.me.path.reduce((sum, p, i) => sum + Math.hypot(p[0] - (i ? this.me.path[i - 1] : this.me.spot)[0], p[1] - (i ? this.me.path[i - 1] : this.me.spot)[1]), 0)
       // brisk when it is far, easy when it is close, and slower for the last steps
-      pace = Math.min(this.gather(this.sitting.active && !this.sitting.fetching ? EASY * 0.8 : total > 2.2 ? BRISK : EASY, dt), 0.5 + Math.sqrt(total * 9))
+      pace = Math.min(this.gather(this.sitting.dragging ? DRAG : this.sitting.active && !this.sitting.fetching ? EASY * 0.8 : total > 2.2 ? BRISK : EASY, dt), 0.5 + Math.sqrt(total * 9))
       let left = pace * dt
       while (left > 0 && this.me.path.length) {
         const [nx, nz] = this.me.path[0]

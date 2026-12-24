@@ -9,16 +9,16 @@ export type Walker = {
   facing: number
   path: Spot[]
 }
-type Seat = { thing: THREE.Object3D; at: Spot; facing: number; lift: number }
+type Seat = { thing: THREE.Object3D; at: Spot; facing: number; tilt: number }
 /**
  * What Karl is doing, in this order: walks to the seat, takes hold of it, brings it along, lets it slide under,
  * sits down, moves in, and is there. Then back out, and up.
  */
 type Act = "none" | "fetch" | "grab" | "bring" | "place" | "down" | "in" | "there" | "out" | "up"
 const LONG: Partial<Record<Act, number>> = { grab: 0.4, place: 0.5, down: 0.55, in: 0.75, out: 0.55, up: 0.45 }
-/** Where the stool is while Karl carries it: beside Karl, and off the floor. */
-const BESIDE = 0.45
-const CARRY = 0.33
+/** The stool while it is dragged: how far it leans away, on its far feet, and how far those are from its middle. */
+const LEAN = 0.17
+const FEET = 0.18
 /** The cup: from its middle to the rim, how high the rim is, and where the handle is held. */
 const RIM = 0.058
 const TALL = 0.125
@@ -48,20 +48,23 @@ export class Sitting {
   /** Which way Karl faces while getting on and off. */
   private exit = 0
   /** Where the seat, or Karl, was when this act began. */
-  private from = { at: [0, 0] as Spot, facing: 0, spot: [0, 0] as Spot, look: 0, down: 0, lift: 0, crouch: 0 }
+  private from = { at: [0, 0] as Spot, facing: 0, spot: [0, 0] as Spot, look: 0, down: 0, crouch: 0, dragged: false }
   private down = 0
   private busy = 0
   private clock = 0
-  private hold = new THREE.Vector3()
   private held = 0
   /** The hand it is held with, the one on the side of whoever is watching: 0 is the right one. */
   private side: 0 | 1 = 0
   private crouch = 0
+  /** How far bent over it, the other hand on it, and which way Karl looks while walking backward. */
+  private over = 0
+  private both = 0
+  private look = 0
   private cupAt = new THREE.Vector3(...CUP)
   private pose: Pose = { ...STANDING, hands: [null, null] }
 
   constructor(private me: Walker, private back: (high: number) => number, things: Record<SeatId, THREE.Object3D>, private cup: THREE.Object3D) {
-    const make = (id: SeatId): Seat => ({ thing: things[id], at: [...SEATS[id].home], facing: SEATS[id].facing, lift: 0 })
+    const make = (id: SeatId): Seat => ({ thing: things[id], at: [...SEATS[id].home], facing: SEATS[id].facing, tilt: 0 })
     this.seats = { chair: make("chair"), stool: make("stool") }
     this.seat = this.seats.chair
     this.show()
@@ -70,6 +73,10 @@ export class Sitting {
   /** Whether Karl is moved from here rather than by keys and paths. */
   get active() {
     return this.act !== "none"
+  }
+  /** Pulling the stool along backward, bent down to it. */
+  get dragging() {
+    return this.act === "bring" && this.id === "stool"
   }
   get fetching() {
     return this.act === "fetch"
@@ -83,9 +90,10 @@ export class Sitting {
   }
 
   private begin(act: Act) {
+    const { dragging } = this
     this.act = act
     this.t = 0
-    this.from = { at: [...this.seat.at], facing: this.seat.facing, spot: [...this.me.spot], look: this.me.facing, down: this.down, lift: this.seat.lift, crouch: this.crouch }
+    this.from = { at: [...this.seat.at], facing: this.seat.facing, spot: [...this.me.spot], look: this.me.facing, down: this.down, crouch: this.crouch, dragged: act === "place" && dragging }
     // nothing walks into a seat that stands, and Karl can walk through the one in hand
     seatSpots[this.id] = act === "grab" || act === "bring" || act === "place" || this.seated ? null : [...this.seat.at]
   }
@@ -123,7 +131,7 @@ export class Sitting {
     if (near) me.path = findPath(me.spot, ahead(out, this.exit, this.reach))
     else {
       // take hold of it on the side it is brought to
-      const [gx, gz] = ahead(out, this.exit, this.reach)
+      const [gx, gz] = this.sit.via ?? ahead(out, this.exit, this.reach)
       const way = Math.atan2(gx - at[0], gz - at[1])
       const turns = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, Math.PI]
       const spots = turns.map((a) => ahead(at, way + a, SEATS[this.id].trail))
@@ -139,9 +147,9 @@ export class Sitting {
     this.exit = this.sit.facing ?? OPEN
     this.seat.at = [...this.sit.at]
     this.seat.facing = this.me.facing = this.final
-    this.seat.lift = 0
+    this.seat.tilt = 0
     this.down = this.busy = 1
-    this.crouch = this.held = 0
+    this.crouch = this.over = this.both = this.held = 0
     this.begin("there")
     this.settle()
     this.show()
@@ -152,7 +160,7 @@ export class Sitting {
     if (this.act === "none") return
     if (this.seated) this.seat.at = [...this.sit.out]
     this.stop()
-    this.down = this.busy = this.held = this.crouch = 0
+    this.down = this.busy = this.held = this.both = this.over = this.crouch = 0
     this.show()
   }
 
@@ -170,12 +178,6 @@ export class Sitting {
     seatSpots[this.id] = [...this.seat.at]
   }
 
-  /** At Karl's side, on the side of the hand that carries it. */
-  private beside(): Spot {
-    const { spot, facing } = this.me
-    return ahead(spot, facing + (this.side ? Math.PI / 2 : -Math.PI / 2), BESIDE)
-  }
-
   /** The feet go where the seat goes. */
   private settle() {
     this.me.spot = ahead(this.seat.at, this.me.facing, this.reach)
@@ -186,15 +188,16 @@ export class Sitting {
     const { me, seat } = this
     this.clock += dt
     const stool = this.id === "stool"
-    // the stool is picked up off the floor
-    const long = stool && this.act === "grab" ? 1 : stool && this.act === "place" && this.from.lift > 0.1 ? 0.7 : LONG[this.act]
+    // Karl bends down to the stool
+    const long = stool && this.act === "grab" ? 0.6 : this.from.dragged ? 0.75 : LONG[this.act]
     if (long) this.t = Math.min(1, this.t + dt / long)
     const k = ease(this.t)
     const done = this.t === 1
     const { from } = this
     let there = false
     let crouch = 0
-    let lift = 0
+    let tilt = 0
+    let over = 0
     switch (this.act) {
       case "none":
         break
@@ -203,43 +206,39 @@ export class Sitting {
         this.begin(apart(seat.at, this.sit.out) < 0.25 ? "place" : "grab")
         break
       case "grab": {
-        this.side = this.sit.out[0] > from.at[0] ? 0 : 1
+        // the stool ends up on Karl's left
+        this.side = !stool && this.sit.out[0] > from.at[0] ? 0 : 1
         // turns to it; its back comes round to the hand
         const to = Math.atan2(from.at[0] - me.spot[0], from.at[1] - me.spot[1])
         me.facing = from.look + round(from.look, to) * k
         seat.facing = from.facing + round(from.facing, to) * k
         this.held = k
         if (stool) {
-          // down to it, a hand on the rim, and up with it to Karl's side
-          const low = ease(clamp(this.t / 0.4))
-          const up = ease(clamp((this.t - 0.5) / 0.5))
-          this.held = ease(clamp((this.t - 0.12) / 0.36))
-          // the legs come up a little after the stool
-          crouch = low * (1 - ease(clamp((this.t - 0.56) / 0.44)))
-          lift = CARRY * up
-          // round to the side, never through the legs
-          const far = apart(from.at, me.spot)
-          seat.at = ahead(me.spot, me.facing + (this.side ? 1 : -1) * (Math.PI / 2) * up, mix(far, BESIDE, up) + Math.sin(Math.PI * up) * 0.04)
-          if (!up) seat.at = [...from.at]
+          // down to it, and both hands on the rim
+          crouch = over = ease(clamp(this.t / 0.7))
+          this.held = this.both = ease(clamp((this.t - 0.36) / 0.6))
+          tilt = LEAN * ease(clamp((this.t - 0.75) / 0.25))
+          this.look = me.facing
         }
         if (!done) break
         this.begin("bring")
-        me.path = findPath(me.spot, ahead(this.sit.out, this.exit, this.reach))
+        const goal = ahead(this.sit.out, this.exit, this.reach)
+        const { via } = this.sit
+        me.path = via ? [...findPath(me.spot, via), ...findPath(via, goal)] : findPath(me.spot, goal)
         break
       }
       case "bring": {
-        if (stool) {
-          seat.at = this.beside()
-          seat.facing += round(seat.facing, me.facing) * Math.min(1, dt * 10)
-          lift = CARRY
-          if (!me.path.length) this.begin("place")
-          break
-        }
         const far = apart(me.spot, seat.at)
         const { trail } = SEATS[this.id]
         const way = Math.atan2(seat.at[0] - me.spot[0], seat.at[1] - me.spot[1])
         if (far > trail) seat.at = ahead(me.spot, way, trail)
-        seat.facing += round(seat.facing, way) * Math.min(1, dt * 10)
+        if (stool) {
+          // backward, with an eye on it
+          this.look += round(this.look, way) * Math.min(1, dt * 12)
+          me.facing = this.look
+          crouch = over = 1
+          tilt = LEAN
+        } else seat.facing += round(seat.facing, way) * Math.min(1, dt * 10)
         if (!me.path.length) this.begin("place")
         break
       }
@@ -253,11 +252,13 @@ export class Sitting {
         const way = start + round(start, this.exit + Math.PI) * k
         seat.at = ahead(goal, way, mix(apart(from.at, goal), this.reach, k))
         seat.facing = from.facing + round(from.facing, this.exit) * k
-        if (stool && from.lift > 0.1) {
-          // set down behind Karl, who is already on the way down to it
-          lift = from.lift * (1 - ease(clamp((this.t - 0.1) / 0.9)))
-          crouch = ease(clamp(this.t / 0.8))
-          this.held = 1 - ease(clamp((this.t - 0.55) / 0.3))
+        if (from.dragged) {
+          // round behind Karl with one hand, who is already on the way down to it
+          crouch = 1
+          over = 1 - ease(clamp(this.t / 0.7))
+          tilt = LEAN * (1 - k)
+          this.both = 1 - ease(clamp(this.t / 0.3))
+          this.held = 1 - ease(clamp((this.t - 0.6) / 0.3))
         } else this.held = Math.min(this.held, 1 - ease(clamp(this.t * 1.8)))
         if (done) this.begin("down")
         break
@@ -297,18 +298,26 @@ export class Sitting {
         break
     }
     this.crouch += (crouch - this.crouch) * (1 - Math.exp(-dt * 24))
-    for (const s of Object.values(this.seats)) s.lift += ((s === seat ? lift : 0) - s.lift) * (1 - Math.exp(-dt * 24))
-    if (this.act !== "grab" && this.act !== "bring" && this.act !== "place") this.held = Math.max(0, this.held - dt * 4)
+    this.over += (over - this.over) * (1 - Math.exp(-dt * 24))
+    for (const s of Object.values(this.seats)) s.tilt += ((s === seat ? tilt : 0) - s.tilt) * (1 - Math.exp(-dt * 24))
+    if (this.act !== "grab" && this.act !== "bring" && this.act !== "place") this.held = this.both = Math.max(0, this.held - dt * 4)
     this.busy = clamp(this.busy + (this.act === "there" ? dt * 2.5 : -dt * 5))
     this.show()
     return there
   }
 
   private show() {
-    for (const { thing, at, facing, lift } of Object.values(this.seats)) {
-      thing.position.set(at[0], 0.02 + lift, at[1])
+    for (const { thing, at, facing, tilt } of Object.values(this.seats)) {
+      thing.position.set(at[0], 0.02, at[1])
       // modeled facing away from the viewer
-      thing.rotation.y = facing + Math.PI
+      thing.rotation.set(0, facing + Math.PI, 0)
+      if (tilt < 0.001) continue
+      // the side towards Karl comes up, and the far feet stay on the floor
+      const way = Math.atan2(this.me.spot[0] - at[0], this.me.spot[1] - at[1])
+      const to = new THREE.Vector3(Math.sin(way), 0, Math.cos(way))
+      const lean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(-to.z, 0, to.x), tilt)
+      thing.quaternion.premultiply(lean)
+      thing.position.addScaledVector(to, -FEET).add(to.multiplyScalar(FEET).applyQuaternion(lean))
     }
   }
 
@@ -319,22 +328,27 @@ export class Sitting {
     pose.high = SEATS[this.id].high
     pose.crouch = this.crouch
     pose.kneel = 0
-    // over the stool to take it, and upright to set it down behind
-    const over = this.act === "grab" ? 1 : 0.15
-    pose.lean = 0.95 * this.crouch * over
-    pose.nod = 0.3 * this.crouch * over
+    pose.lean = 1.12 * this.over
+    pose.nod = 0.3 * this.over
+    pose.back = this.dragging
     pose.shuffle = (this.act === "in" || this.act === "out") ? Math.sin(Math.PI * this.t) : 0
     pose.hands = [null, null]
     const put = (side: 0 | 1, at: THREE.Vector3, w: number, palm = 0, grip = 0) => (pose.hands[side] = { at, w, palm, grip } satisfies Hand)
     if (this.held > 0) {
       // the top of the chair's back, or the rim of the stool where it is closest to the shoulder
       const [x, z] = this.seat.at
-      const [sx, sz] = ahead(me.spot, me.facing + (this.side ? Math.PI / 2 : -Math.PI / 2), 0.12)
-      const way = Math.atan2(sx - x, sz - z)
       const chair = this.id === "chair"
-      const [hx, hz] = ahead([x, z], way, chair ? 0.36 : 0.225)
-      this.hold.set(hx, chair ? 1.09 : 0.62 + this.seat.lift, hz)
-      put(this.side, this.hold, this.held * (chair ? ease(clamp((apart(me.spot, [hx, hz]) - 0.1) / 0.12)) : 1), 0, 1)
+      const hold = (side: 0 | 1, w: number) => {
+        const [sx, sz] = ahead(me.spot, me.facing + (side ? Math.PI / 2 : -Math.PI / 2), 0.12)
+        // bent over the stool, a hand on either side of the rim, the fingers over it
+        const spread = chair ? 0 : (side ? -1 : 1) * 0.55 * this.over
+        const near = Math.atan2(sx - x, sz - z)
+        const [hx, hz] = ahead([x, z], near + spread, chair ? 0.36 : mix(0.225, 0.23, this.over))
+        const at = new THREE.Vector3(hx, chair ? 1.09 : 0.62 - 0.045 * this.over + 0.36 * this.seat.tilt, hz)
+        put(side, at, w * (chair ? ease(clamp((apart(me.spot, [hx, hz]) - 0.1) / 0.12)) : 1), chair ? 0 : 0.8 * this.over, chair ? 1 : 0.6)
+      }
+      hold(this.side, this.held)
+      if (!chair && this.both > 0) hold(this.side ? 0 : 1, this.both)
     }
     const w = ease(busy)
     let sip = 0

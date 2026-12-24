@@ -43,7 +43,7 @@ export type SeatId = "chair" | "stool"
 /** What can be sat on: where it stands at first, which way it faces, how high it is, and how far from it Karl takes hold; an arm is only 0.45 long. */
 export const SEATS: Record<SeatId, { home: [number, number]; facing: number; high: number; trail: number }> = {
   chair: { home: [-0.45, -1.65], facing: Math.PI - 0.7, high: 0.57, trail: 0.62 },
-  stool: { home: [-3.35, 1.65], facing: 0, high: 0.55, trail: 0.47 },
+  stool: { home: [-3.35, 1.65], facing: 0, high: 0.55, trail: 0.53 },
 }
 /** Where each stands now, or null while Karl has hold of it. */
 export const seatSpots: Record<SeatId, [number, number] | null> = { chair: [...SEATS.chair.home], stool: [...SEATS.stool.home] }
@@ -69,6 +69,23 @@ export const isFree = (x: number, z: number) =>
 /** Whether a small step is possible: onto floor, and not up the side of the gangway. */
 export const canStep = (x: number, z: number, toX: number, toZ: number) =>
   isFree(toX, toZ) && Math.abs(heightAt(toX, toZ) - heightAt(x, z)) < 0.2
+
+/** A small step that would go into a seat goes round it instead; null if no seat is in the way. */
+export function round(x: number, z: number, sx: number, sz: number): [number, number] | null {
+  const seat = Object.values(seatSpots).find((s) => s && Math.hypot(s[0] - x - sx, s[1] - z - sz) < SEAT_WIDTH)
+  if (!seat) return null
+  const long = Math.hypot(sx, sz)
+  const far = Math.hypot(x - seat[0], z - seat[1]) || 1
+  const [ox, oz] = [(x - seat[0]) / far, (z - seat[1]) / far]
+  // the way it was going anyway, or to the front if that is straight at it
+  const lead = -oz * sx + ox * sz
+  const side = Math.abs(lead) > long * 0.05 ? Math.sign(lead) : Math.sign(ox) || 1
+  for (const way of [side, -side]) {
+    const to: [number, number] = [x - oz * way * long + ox * 0.006, z + ox * way * long + oz * 0.006]
+    if (canStep(x, z, ...to)) return to
+  }
+  return null
+}
 
 export type Zone = "room" | "pier" | "deck"
 export const zoneOf = (x: number, z: number): Zone => (x < ROOM.x1 ? "room" : heightAt(x, z) > 1 ? "deck" : "pier")
@@ -121,12 +138,13 @@ export const WAYS = new Set<PlaceId>(["out", "in", "aboard", "ashore"])
 /**
  * Where Karl sits down to something: where the seat ends up, and where it is while Karl gets on it. `facing` is
  * the way Karl faces while getting on; without it that is the open side, away from where the seat came from.
+ * `via` is a point to drag it past, clear of the table.
  */
-export type Sit = { seat: SeatId; at: [number, number]; out: [number, number]; facing?: number }
+export type Sit = { seat: SeatId; at: [number, number]; out: [number, number]; facing?: number; via?: [number, number] }
 export const SITS: Partial<Record<PlaceId, Sit>> = {
   computer: { seat: "chair", at: [-0.14, -2.15], out: [-0.14, -1.55] },
   log: { seat: "chair", at: [1.06, -2.15], out: [1.06, -1.55] },
-  contact: { seat: "stool", at: [-2.95, 0.65], out: [-2.41, 0.65], facing: -Math.PI / 2 },
+  contact: { seat: "stool", at: [-2.95, 0.65], out: [-2.41, 0.65], facing: -Math.PI / 2, via: [-2.4, 1.25] },
 }
 
 /**

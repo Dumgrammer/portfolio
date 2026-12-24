@@ -14,11 +14,13 @@ const SPREAD = 0.6
 export type Hand = { at: THREE.Vector3; w: number; palm: number; grip?: number }
 /**
  * What else the body does, each from 0 to 1: how far it has sat down on something `high`, is crouching, or is down
- * on the right knee. It leans forward and looks down by an angle. Then the right hand and the left.
+ * on the right knee. `back` walks backward, in short steps. It leans forward and looks down by an angle. Then the right hand and the left.
  */
-export type Pose = { sit: number; high: number; crouch: number; kneel: number; lean: number; nod: number; shuffle: number; hands: [Hand | null, Hand | null] }
-export const STANDING: Pose = { sit: 0, high: 0.5, crouch: 0, kneel: 0, lean: 0, nod: 0, shuffle: 0, hands: [null, null] }
+export type Pose = { sit: number; high: number; crouch: number; kneel: number; lean: number; nod: number; shuffle: number; back: boolean; hands: [Hand | null, Hand | null] }
+export const STANDING: Pose = { sit: 0, high: 0.5, crouch: 0, kneel: 0, lean: 0, nod: 0, shuffle: 0, back: false, hands: [null, null] }
 /** Where the hips and the ankles go, from where they are while standing: up, and ahead. */
+/** How long a step backward is, next to one ahead. */
+const SHORT = 0.45
 const CROUCH = { hips: [-0.32, -0.12] }
 const KNEEL = { hips: [-0.447, -0.115], ankles: [[0.07, -0.59], [0, 0.17]], toes: 1.25 }
 /** From the top of a seat to the hip on it. */
@@ -88,14 +90,16 @@ export class Karl {
     return -this.behind(thigh, shin).z - 0.03
   }
   /** The thigh and the shin for hips and an ankle that have moved this far from standing, up and ahead; the knee goes ahead. */
-  private leg([hy, hz]: number[], [fy, fz]: number[]) {
+  private leg([hy, hz]: number[], [fy, fz]: number[], from: { thigh: number; shin: number } = this.rest) {
     const [a, b] = this.legs
-    const { rest } = this
-    const down = a * Math.cos(rest.thigh) + b * Math.cos(rest.shin) + hy - fy
-    const ahead = a * Math.sin(rest.thigh) + b * Math.sin(rest.shin) + fz - hz
+    const down = a * Math.cos(from.thigh) + b * Math.cos(from.shin) + hy - fy
+    const ahead = a * Math.sin(from.thigh) + b * Math.sin(from.shin) + fz - hz
     const d = Math.min(a + b - 1e-6, Math.hypot(down, ahead))
     const thigh = Math.atan2(ahead, down) + Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))))
     return { thigh, shin: Math.atan2(ahead - a * Math.sin(thigh), down - a * Math.cos(thigh)) }
+  }
+  private sink(leg: { thigh: number; shin: number }, crouch: number) {
+    return this.leg(CROUCH.hips.map((v) => v * crouch), [0, 0], leg)
   }
   /** The middle of the lips. */
   lips() {
@@ -111,7 +115,7 @@ export class Karl {
     this.pace += ((going ? 1 : 0) - this.pace) * (1 - Math.exp(-dt * (going ? 9 : 7)))
     if (going) this.speed += (speed - this.speed) * (1 - Math.exp(-dt * 12))
     const p = this.pace
-    if (going) for (let i = 0; i < 3; i++) this.stride = (this.stride + (dt * speed) / 3 / gait.length(this.stride)) % 1
+    if (going) for (let i = 0; i < 3; i++) this.stride = (this.stride + (pose.back ? -1 / SHORT : 1) * (dt * speed) / 3 / gait.length(this.stride) + 1) % 1
     const turn = this.stride * Math.PI * 2
     const breath = Math.sin(time * 1.9)
     const still = 1 - p
@@ -141,7 +145,7 @@ export class Karl {
     this.bank += (Math.max(-0.13, Math.min(0.13, rate * this.speed * 0.045)) * p - this.bank) * (1 - Math.exp(-dt * 6))
     this.group.rotation.z = -this.bank
 
-    const rise = (gait.height(this.stride) - rest.hip) * p + breath * 0.0015
+    const rise = (gait.height(this.stride) - rest.hip) * (pose.back ? p * SHORT : p) + breath * 0.0015
     // the hips go over the foot that stands, drop a little on the other side, and turn with the legs
     const over = Math.sin(turn)
     const twist = Math.cos(turn) * 0.11 * p
@@ -169,13 +173,17 @@ export class Karl {
       const shuffle = pose.shuffle * Math.sin(time * 13 + i * Math.PI)
       // one foot goes back and the other ahead on the way down to a knee, each lifted a little
       const [fy, fz] = KNEEL.ankles[i]
-      const bent = this.leg([low.y, low.z], [fy * kneel + Math.sin(Math.PI * kneel) * 0.04, fz * kneel])
-      const thigh = mix(bent.thigh, step.thigh, p) + shuffle * 0.04
-      const shin = mix(bent.shin, step.thigh - step.knee, p) + shuffle * 0.16
+      const bent = this.leg([low.y - CROUCH.hips[0] * crouch, low.z - CROUCH.hips[1] * crouch], [fy * kneel + Math.sin(Math.PI * kneel) * 0.04, fz * kneel])
+      const by = pose.back ? p * SHORT : p
+      const hung = { thigh: mix(bent.thigh, step.thigh, by), shin: mix(bent.shin, step.thigh - step.knee, by) }
+      // crouching bends the knees over feet that stay where they are, walking or not
+      const held = crouch ? this.sink(hung, crouch) : hung
+      const thigh = held.thigh + shuffle * 0.04
+      const shin = held.shin + shuffle * 0.16
       // the feet point ahead and come down nearly in one line, whatever the hips do
       rig.turn(`leg${k}`, -(thigh - rest.thigh) - tilt * 0.5, -twist, -drop - shift - sign * 0.022 * p - lean * 0.012)
       rig.turn(`shin${k}`, thigh - rest.thigh - (shin - rest.shin), 0, 0)
-      rig.turn(`foot${k}`, shin - rest.shin - step.foot * p + (i ? 0 : KNEEL.toes * kneel), 0, 0)
+      rig.turn(`foot${k}`, shin - rest.shin - step.foot * by + (i ? 0 : KNEEL.toes * kneel), 0, 0)
 
       // arms swing from the shoulder against the legs; elbows and hands trail behind
       const swing = (by: number) => -Math.cos(t * Math.PI * 2 - by)
