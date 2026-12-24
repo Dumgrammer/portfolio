@@ -43,6 +43,13 @@ export class Rig {
     return this.joint(name).bone
   }
 
+  /** A point near a joint, given from it in the model at rest, in the world now. */
+  near(name: string, x: number, y: number, z: number) {
+    const { bone, back } = this.joint(name)
+    const now = bone.getWorldQuaternion(new THREE.Quaternion()).multiply(back)
+    return bone.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(x, y, z).applyQuaternion(now))
+  }
+
   /** Where a joint is while standing still, in the model. */
   where(name: string) {
     return this.joint(name).place.clone()

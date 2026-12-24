@@ -5,7 +5,7 @@ import { harbor } from "./harbor"
 import { Ink } from "./ink"
 import { Karl } from "./karl"
 import { Breach } from "./breach"
-import { canStep, CARGO, DECK, findPath, heightAt, PLACES, placeOf, REACH, ROOM, SCREEN, SITS, WAYS, zoneOf, type PlaceId, type Zone } from "./layout"
+import { besides, canStep, CARGO, DECK, findPath, heightAt, PLACES, placeOf, REACH, ROOM, SCREEN, SITS, TOUCHES, WAYS, zoneOf, type PlaceId, type Zone } from "./layout"
 import { loadModels, loadScreen, type Models } from "./models"
 import { room } from "./room"
 import { Ship } from "./ship"
@@ -97,8 +97,10 @@ export class World {
   private sitting: Sitting
   /** Where to go once Karl is up again. */
   private next: (() => void) | null = null
-  /** A hand on the way to a lamp: whose, and for how long already. */
-  private touch: { id: PlaceId; t: number; done: boolean } | null = null
+  /** A lamp Karl is about to switch, and for how long that has been done. */
+  private touch: { id: PlaceId; done: number } | null = null
+  /** The lamp Karl has a hand near, how far down or over Karl is for it, and how far the hand is on it. */
+  private bend: { id: PlaceId; low: number; hand: number } = { id: "lamp", low: 0, hand: 0 }
   private speed = 0
   private shot: Shot
   private night: number
@@ -207,7 +209,10 @@ export class World {
     this.touch = null
     if (sits) return this.sitting.go(id)
     const { stand } = placeOf(id)
-    if (!WAYS.has(id) && this.isAt(id)) this.me.path = []
+    const touch = TOUCHES[id]
+    // near enough to put a hand on it
+    if (touch) this.me.path = findPath(this.me.spot, besides(touch, this.me.spot))
+    else if (!WAYS.has(id) && this.isAt(id)) this.me.path = []
     else this.me.path = WAYS.has(id) ? findPath(this.me.spot, stand) : short(this.me.spot, findPath(this.me.spot, stand), 0.6)
   }
   /** Off the seat first, if Karl is on one, and then on. */
@@ -228,6 +233,7 @@ export class World {
     const { stand, look } = placeOf(id)
     this.me.path = []
     this.errand = this.next = this.touch = null
+    this.bend.low = this.bend.hand = 0
     if (SITS[id]) {
       this.sitting.put(id)
       this.shot = this.frame()
@@ -420,7 +426,9 @@ export class World {
       this.errand = this.next = this.touch = null
       this.sitting.leave()
     }
-    if ((dx || dz) && !this.sitting.active) {
+    if (this.bend.low > 0.05 && (dx || dz || this.me.path.length)) {
+      // up first
+    } else if ((dx || dz) && !this.sitting.active) {
       const n = Math.hypot(dx, dz)
       pace = this.gather(BRISK, dt)
       const [sx, sz] = [(dx / n) * pace * dt, (dz / n) * pace * dt]
@@ -448,12 +456,13 @@ export class World {
         left -= d
       }
     } else if (this.errand && !this.sitting.active) {
-      const { look } = placeOf(this.errand)
+      const touch = TOUCHES[this.errand]
+      const look = touch ? [touch.at[0], touch.at[2]] : placeOf(this.errand).look
       const [x, z] = this.me.spot
       if (this.turn(look[0] - x, look[1] - z, dt) < 0.12) {
         const id = this.errand
         this.errand = null
-        if (id === "lamp" || id === "lantern") this.touch = { id, t: 0, done: false }
+        if (TOUCHES[id]) this.touch = { id, done: 0 }
         else this.arrive(id)
       }
     } else if (this.talking) this.turn(Math.sin(HELLO), Math.cos(HELLO), dt)
@@ -468,13 +477,16 @@ export class World {
       this.next = null
       go()
     }
-    if (this.touch) {
-      this.touch.t += dt / 0.9
-      if (this.touch.t > 0.45 && !this.touch.done) {
-        this.touch.done = true
-        this.events.onReach(this.touch.id)
-      }
-      if (this.touch.t >= 1) this.touch = null
+    // down to it, then the hand, and back the other way round
+    const { touch, bend } = this
+    if (touch) bend.id = touch.id
+    const to = (v: number, on: boolean, long: number) => Math.min(1, Math.max(0, v + (on ? dt : -dt) / long))
+    bend.low = to(bend.low, !!touch || bend.hand > 0.4, 0.5)
+    bend.hand = to(bend.hand, !!touch && bend.low > 0.65, 0.35)
+    if (touch && bend.hand === 1) {
+      if (!touch.done) this.events.onReach(touch.id)
+      touch.done += dt
+      if (touch.done > 0.3) this.touch = null
     }
   }
 
@@ -523,8 +535,19 @@ export class World {
 
     this.karl.group.position.set(x, heightAt(x, z) + 0.02, z)
     this.karl.group.rotation.y = this.me.facing
-    const pose = this.sitting.hands(this.karl.mouth())
-    if (this.touch) pose.hands[0] = { at: new THREE.Vector3(...HITS[this.touch.id]![0]), w: Math.sin(Math.PI * Math.min(1, this.touch.t)), palm: 0.5 }
+    const pose = this.sitting.hands(this.karl.lips())
+    const { id, low, hand } = this.bend
+    if (low > 0) {
+      const { at, out, kneel, lean } = TOUCHES[id]!
+      const down = smooth(low)
+      pose.kneel = kneel * down
+      pose.lean += lean * down
+      pose.nod += 0.15 * down
+      // the wrist is a hand's length short of it
+      const far = Math.hypot(x - at[0], z - at[2])
+      const by = (out + 0.075) / far
+      if (hand > 0) pose.hands[0] = { at: new THREE.Vector3(at[0] + (x - at[0]) * by, at[1], at[2] + (z - at[2]) * by), w: smooth(hand), palm: 0.3 }
+    }
     this.karl.update(this.time, dt, this.speed, pose)
 
     // the house closes behind whoever leaves it
@@ -555,7 +578,7 @@ export class World {
     else this.camera.clearViewOffset()
     this.camera.updateMatrixWorld()
     // the view ends up where Karl's head is
-    this.karl.group.visible = !this.dive || this.camera.position.distanceTo(this.karl.mouth()) > 0.62
+    this.karl.group.visible = !this.dive || this.camera.position.distanceTo(this.karl.lips()) > 0.62
 
     this.air.update(this.still ? 0 : this.time, this.night, new THREE.Vector3(x + (zone === "room" ? 0 : 4), 0, zone === "room" ? 0 : -5))
     this.ship.update(this.still ? 3 : this.time, this.night)

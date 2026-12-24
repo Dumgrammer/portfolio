@@ -10,11 +10,17 @@ const WAVE = 2.8
 /** The arms are modeled held out by this much (`SPREAD` in `art/karl.py`). */
 const SPREAD = 0.6
 
-/** A hand that is on something: where, how much (0 to 1), and how far the palm is turned down. */
-export type Hand = { at: THREE.Vector3; w: number; palm: number }
-/** What else the body does: how far it has sat down on something `high`, leans forward, looks down, and shuffles its feet; the right hand and the left. */
-export type Pose = { sit: number; high: number; lean: number; nod: number; shuffle: number; hands: [Hand | null, Hand | null] }
-export const STANDING: Pose = { sit: 0, high: 0.5, lean: 0, nod: 0, shuffle: 0, hands: [null, null] }
+/** A hand that is on something: where the wrist goes, how much (0 to 1), how far the palm is turned down, and how far the fingers close. */
+export type Hand = { at: THREE.Vector3; w: number; palm: number; grip?: number }
+/**
+ * What else the body does, each from 0 to 1: how far it has sat down on something `high`, is crouching, or is down
+ * on the right knee. It leans forward and looks down by an angle. Then the right hand and the left.
+ */
+export type Pose = { sit: number; high: number; crouch: number; kneel: number; lean: number; nod: number; shuffle: number; hands: [Hand | null, Hand | null] }
+export const STANDING: Pose = { sit: 0, high: 0.5, crouch: 0, kneel: 0, lean: 0, nod: 0, shuffle: 0, hands: [null, null] }
+/** Where the hips and the ankles go, from where they are while standing: up, and ahead. */
+const CROUCH = { hips: [-0.32, -0.12] }
+const KNEEL = { hips: [-0.447, -0.115], ankles: [[0.07, -0.59], [0, 0.17]], toes: 1.25 }
 /** From the top of a seat to the hip on it. */
 const CUSHION = 0.085
 
@@ -81,10 +87,19 @@ export class Karl {
     const { thigh, shin } = this.folded(high)
     return -this.behind(thigh, shin).z - 0.03
   }
-  /** Where a cup goes to be drunk from. */
-  mouth() {
-    const head = this.rig.bone("head")
-    return head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, -0.055, 0.165).applyQuaternion(this.group.quaternion))
+  /** The thigh and the shin for hips and an ankle that have moved this far from standing, up and ahead; the knee goes ahead. */
+  private leg([hy, hz]: number[], [fy, fz]: number[]) {
+    const [a, b] = this.legs
+    const { rest } = this
+    const down = a * Math.cos(rest.thigh) + b * Math.cos(rest.shin) + hy - fy
+    const ahead = a * Math.sin(rest.thigh) + b * Math.sin(rest.shin) + fz - hz
+    const d = Math.min(a + b - 1e-6, Math.hypot(down, ahead))
+    const thigh = Math.atan2(ahead, down) + Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))))
+    return { thigh, shin: Math.atan2(ahead - a * Math.sin(thigh), down - a * Math.cos(thigh)) }
+  }
+  /** The middle of the lips. */
+  lips() {
+    return this.rig.near("head", 0, -0.014, 0.112)
   }
 
   /** `speed` is in units a second. */
@@ -103,11 +118,15 @@ export class Karl {
     // doing something else lets the hand down, from as high as it is
     if (going || pose.sit || pose.hands[0] || pose.hands[1]) this.wave = Math.min(this.wave, WAVE - this.wave, 0.385)
     // weight shifts from one foot to the other while standing
-    const lean = Math.sin(time * 0.55) * still * (1 - pose.sit)
     const { sit } = pose
+    const [crouch, kneel] = [pose.crouch * (1 - sit), pose.kneel * (1 - sit)]
+    const lean = Math.sin(time * 0.55) * still * (1 - Math.max(sit, crouch, kneel))
     const seat = this.folded(pose.high)
-    const bent = { thigh: mix(rest.thigh, seat.thigh, sit), shin: mix(rest.shin, seat.shin, sit) }
-    const low = this.behind(bent.thigh, bent.shin)
+    const seated = this.behind(mix(rest.thigh, seat.thigh, sit), mix(rest.shin, seat.shin, sit))
+    const low = {
+      y: seated.y + CROUCH.hips[0] * crouch + KNEEL.hips[0] * kneel,
+      z: seated.z + CROUCH.hips[1] * crouch + KNEEL.hips[1] * kneel,
+    }
     // forward on the way down and up, for balance
     const bow = Math.sin(Math.PI * sit) * 0.42 + pose.lean
 
@@ -148,12 +167,15 @@ export class Karl {
       const step = gait.pose(t)
       // the feet shuffle while the seat is pulled in
       const shuffle = pose.shuffle * Math.sin(time * 13 + i * Math.PI)
+      // one foot goes back and the other ahead on the way down to a knee, each lifted a little
+      const [fy, fz] = KNEEL.ankles[i]
+      const bent = this.leg([low.y, low.z], [fy * kneel + Math.sin(Math.PI * kneel) * 0.04, fz * kneel])
       const thigh = mix(bent.thigh, step.thigh, p) + shuffle * 0.04
       const shin = mix(bent.shin, step.thigh - step.knee, p) + shuffle * 0.16
       // the feet point ahead and come down nearly in one line, whatever the hips do
       rig.turn(`leg${k}`, -(thigh - rest.thigh) - tilt * 0.5, -twist, -drop - shift - sign * 0.022 * p - lean * 0.012)
       rig.turn(`shin${k}`, thigh - rest.thigh - (shin - rest.shin), 0, 0)
-      rig.turn(`foot${k}`, shin - rest.shin - step.foot * p, 0, 0)
+      rig.turn(`foot${k}`, shin - rest.shin - step.foot * p + (i ? 0 : KNEEL.toes * kneel), 0, 0)
 
       // arms swing from the shoulder against the legs; elbows and hands trail behind
       const swing = (by: number) => -Math.cos(t * Math.PI * 2 - by)
@@ -167,7 +189,7 @@ export class Karl {
       const fold = ease(clamp(raised * 1.7))
       rig.turn(`fore${k}`, mix(-0.36, -elbow, p) * free, -sign * 0.08 * p * free - fold * 0.75, -fold * (2.5 + raised * to * 0.035), "ZYX")
       rig.turn(`hand${k}`, -swing(1.1) * 0.14 * p * free, -raised * 0.8, raised * (0.16 - Math.sin(time * 7.5 - 0.5) * 0.17), "ZYX")
-      rig.turn(`fingers${k}`, 0, 0, -sign * 0.3 * free)
+      rig.turn(`fingers${k}`, 0, 0, -sign * mix(0.3 * free, 1.15, (pose.hands[i]?.grip ?? 0) * (pose.hands[i]?.w ?? 0)))
     })
     if (!sit && !pose.hands[0] && !pose.hands[1]) return
     this.group.updateMatrixWorld(true)

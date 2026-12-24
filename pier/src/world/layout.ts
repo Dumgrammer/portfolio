@@ -36,13 +36,14 @@ const BLOCKS: Rect[] = [
   [-4.15, -2.95, 0.05, 1.25], // coffee table
   [6.3, 8.35, -4.2, -2.1], // crates
   [27.2, 28.8, -4.2, -2.9], // rope
+  [9.75, 10.65, 2.85, 3.75], // lantern
 ]
 
 export type SeatId = "chair" | "stool"
-/** What can be sat on: where it stands at first, which way it faces, how high it is, and how far behind Karl it is brought along. */
+/** What can be sat on: where it stands at first, which way it faces, how high it is, and how far from it Karl takes hold; an arm is only 0.45 long. */
 export const SEATS: Record<SeatId, { home: [number, number]; facing: number; high: number; trail: number }> = {
-  chair: { home: [-0.45, -1.65], facing: Math.PI - 0.7, high: 0.57, trail: 0.72 },
-  stool: { home: [-3.35, 1.65], facing: 0, high: 0.55, trail: 0.64 },
+  chair: { home: [-0.45, -1.65], facing: Math.PI - 0.7, high: 0.57, trail: 0.62 },
+  stool: { home: [-3.35, 1.65], facing: 0, high: 0.55, trail: 0.47 },
 }
 /** Where each stands now, or null while Karl has hold of it. */
 export const seatSpots: Record<SeatId, [number, number] | null> = { chair: [...SEATS.chair.home], stool: [...SEATS.stool.home] }
@@ -120,13 +121,36 @@ export const WAYS = new Set<PlaceId>(["out", "in", "aboard", "ashore"])
 /**
  * Where Karl sits down to something: where the seat ends up, and where it is while Karl gets on it. `facing` is
  * the way Karl faces while getting on; without it that is the open side, away from where the seat came from.
- * `via` is a point to come past, for the seat to swing round behind.
  */
-export type Sit = { seat: SeatId; at: [number, number]; out: [number, number]; facing?: number; via?: [number, number] }
+export type Sit = { seat: SeatId; at: [number, number]; out: [number, number]; facing?: number }
 export const SITS: Partial<Record<PlaceId, Sit>> = {
   computer: { seat: "chair", at: [-0.14, -2.15], out: [-0.14, -1.55] },
   log: { seat: "chair", at: [1.06, -2.15], out: [1.06, -1.55] },
-  contact: { seat: "stool", at: [-2.95, 0.65], out: [-2.41, 0.65], facing: -Math.PI / 2, via: [-2.15, 0.75] },
+  contact: { seat: "stool", at: [-2.95, 0.65], out: [-2.41, 0.65], facing: -Math.PI / 2 },
+}
+
+/**
+ * What Karl puts a hand on: the point, how far out from it the hand is, and how far off Karl stands, on
+ * whichever side is closest. What is low is reached from one knee.
+ */
+export type Touch = { at: [number, number, number]; out: number; from: number; kneel: number; lean: number }
+export const TOUCHES: Partial<Record<PlaceId, Touch>> = {
+  lamp: { at: [1.92, 1.29, -2.92], out: 0.24, from: 0.86, kneel: 0, lean: 0.56 },
+  lantern: { at: [10.2, 0.8, 3.3], out: 0.15, from: 0.64, kneel: 1, lean: 0.6 },
+}
+/** The closest spot to put a hand on it from, square to one of its sides or nearly. */
+export function besides({ at: [x, , z], from }: Touch, spot: [number, number]): [number, number] {
+  let best = spot
+  let least = Infinity
+  for (let side = 0; side < 4; side++) {
+    for (const off of [-0.3, -0.15, 0, 0.15, 0.3]) {
+      const a = (side * Math.PI) / 2 + off
+      const p: [number, number] = [x + Math.sin(a) * from, z + Math.cos(a) * from]
+      const d = Math.hypot(p[0] - spot[0], p[1] - spot[1])
+      if (d < least && isFree(...p)) [best, least] = [p, d]
+    }
+  }
+  return best
 }
 
 export const placeOf = (id: PlaceId) => PLACES.find((p) => p.id === id)!
