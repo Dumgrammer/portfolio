@@ -26,7 +26,6 @@ export class Karl {
   private pace = 0
   private speed = 0
   private wave = 0
-  private glance = 0
 
   constructor(model: THREE.Group) {
     const plain = cel({ vertexColors: true, side: THREE.DoubleSide })
@@ -50,8 +49,8 @@ export class Karl {
     this.wave = WAVE
   }
 
-  /** `speed` is in units a second; `glance` turns the head. */
-  update(time: number, dt: number, speed: number, glance = 0) {
+  /** `speed` is in units a second. */
+  update(time: number, dt: number, speed: number) {
     const { rig, gait, rest } = this
     const going = speed > 0.05
     // the first step starts with the feet side by side, as they are
@@ -92,9 +91,8 @@ export class Karl {
     const counter = 0.13 * p
     rig.turn("spine", tilt * 0.3 + breath * 0.006 * still, -twist - late(0.12) * counter * 0.4, -drop * 0.75 - lean * 0.012)
     rig.turn("chest", breath * 0.014 * still + tilt * 0.2 + nod * 0.008 * p, -late(0.22) * counter * 0.6, -drop * 0.6 - up * 0.03)
-    this.glance += (glance - this.glance) * (1 - Math.exp(-dt * 4))
     // the head stays level and looks ahead, and into the turn
-    const ahead = this.glance + this.bank * 1.6
+    const ahead = this.bank * 1.6
     rig.turn("neck", -tilt * 0.45 - nod * 0.005 * p, ahead * 0.35 + late(0.18) * counter * 0.45, drop * 0.2)
     rig.turn("head", -tilt * 0.45 - Math.cos(2 * turn - 1.4) * 0.008 * p - breath * 0.01 * still, ahead * 0.65 + late(0.3) * counter * 0.45, drop * 0.15 + this.bank * 0.5 + lean * 0.02 + up * 0.045)
 
@@ -123,8 +121,5 @@ export class Karl {
       rig.turn(`hand${k}`, -swing(1.1) * 0.14 * p * free, -raised * 0.8, raised * (0.16 - Math.sin(time * 7.5 - 0.5) * 0.17), "ZYX")
       rig.turn(`fingers${k}`, 0, 0, -sign * 0.3 * free)
     })
-    // a blink now and then, sometimes two
-    const t = time % 4.3
-    rig.squash("eyes", t < 0.11 || (t > 0.24 && t < 0.33 && time % 8.6 > 4.3) ? 0.08 : 1)
   }
 }

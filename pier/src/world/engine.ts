@@ -49,6 +49,8 @@ const PINNED = new Set<PlaceId>(["out", "in", "aboard", "ashore", "projects"])
 /** How fast Karl walks, in units a second. */
 const EASY = 1.45
 const BRISK = 1.9
+/** Which way Karl faces while saying hello: three quarters to the camera, with the waving arm in front. */
+const HELLO = 0.6
 /** Seconds it takes to go into the screen of the computer, or back out of it. */
 const DIVE = 1.5
 
@@ -74,7 +76,7 @@ export class World {
   private near: PlaceId | null = null
   private zone: Zone = "room"
   private spot: [number, number] = [0.75, 0.6]
-  private facing = 0
+  private facing = HELLO
   private speed = 0
   private shot: Shot
   private night: number
@@ -394,7 +396,7 @@ export class World {
         } else this.events.onReach(id)
         this.errand = null
       }
-    } else if (this.talking) this.turn(0.12, 1, dt)
+    } else if (this.talking) this.turn(Math.sin(HELLO), Math.cos(HELLO), dt)
     this.speed = pace
   }
 
@@ -439,7 +441,7 @@ export class World {
 
     this.karl.group.position.set(x, heightAt(x, z) + 0.02, z)
     this.karl.group.rotation.y = this.facing
-    this.karl.update(this.time, dt, this.speed, this.talking ? 0.16 : 0)
+    this.karl.update(this.time, dt, this.speed)
 
     // the house closes behind whoever leaves it
     const goal = zone === "room" ? 0 : 1

@@ -1,9 +1,9 @@
 """
 Karl, who walks around at /pier, drawn the way https://messenger.abeto.co/ draws
-people: plain dark eyes under one thick line, straight brows, a mouth that is one
-line, a clear profile, loose clothes, and big shoes. Karl picked the height, the
-blue work jacket, the side parting, and the browline glasses from a page of
-choices (T4B5).
+people: a mouth that is one line, straight brows, a clear profile, loose clothes,
+and big shoes. Karl picked the height and the blue work jacket from one page of
+choices, and from another the oval face, the smiling eyes, the hair parted in the
+middle, the round wire glasses, and the headphones.
 
   blender -b -P art/karl.py -- --out public/pier
 
@@ -27,7 +27,6 @@ BONES = {
     "chest": ("spine", (0, 1.12, 0), (0, 1.3, 0)),
     "neck": ("chest", (0, 1.3, -.008), (0, 1.38, -.004)),
     "head": ("neck", (0, 1.38, -.004), (0, 1.68, 0)),
-    "eyes": ("head", (0, HEAD_Y + .119, .08), (0, HEAD_Y + .119, .14)),
 }
 SPREAD = .6  # the arms are modeled held out by this much; karl.ts lets them down
 for s, k in ((-1, "R"), (1, "L")):
@@ -48,169 +47,189 @@ step = lambda a, b, x: smooth(min(1, max(0, (x - a) / (b - a))))
 
 
 # ---------------------------------------------------------------- the head
-SLICES = [  # height, half width, front, back
-    (0, (.017, .074, -.05)), (.004, (.031, .084, -.042)), (.013, (.0455, .0915, -.02)), (.03, (.0625, .097, .01)), (.05, (.0775, .1, .043)), (.072, (.0895, .101, .073)),
-    (.098, (.0985, .1015, .096)), (.13, (.103, .102, .11)), (.165, (.105, .103, .118)), (.195, (.102, .099, .117)), (.22, (.0935, .09, .107)),
-    (.245, (.078, .073, .089)), (.266, (.055, .049, .065)), (.278, (.033, .027, .04)), (.284, (.011, .007, .012)),
-]
-CHIN = SLICES[0][0]
-SEG = 72
-
-
-EYE_X, EYE_Y = .0455, .117
-NOSE_Y, MOUTH_Y = .0755, .0475
+# everything is measured from the middle, `a = |x|`, so both halves are the same to the last corner
+face, hair = Model("KarlFace", crease=50), Model("KarlHair", crease=60)
 bump = lambda x, y, cx, cy, sx, sy: math.exp(-((x - cx) / sx) ** 2 - ((y - cy) / sy) ** 2)
-
+FACE = 1
+# the underside runs back from the chin to the corner of the jaw, and then up to the ear
+SLICES = [  # height, half width, front, back
+    (0, (.015, .068, -.044)), (.004, (.0285, .0785, -.036)), (.013, (.0425, .0865, -.018)), (.03, (.0605, .0925, .008)), (.05, (.077, .096, .034)), (.072, (.0895, .0985, .07)), (.098, (.0985, .1, .104)),
+    (.13, (.103, .1015, .12)), (.165, (.105, .102, .128)), (.195, (.102, .098, .126)), (.22, (.0935, .0895, .115)), (.245, (.078, .073, .096)), (.266, (.055, .049, .07)), (.278, (.033, .027, .043)), (.284, (.011, .007, .013)),
+]
+EYE_X, EYE_Y, MOUTH_Y = .0445, .117, .0465
 
 # the face from the side: how far each height stands out in the middle
-PROFILE = [(0, 0), (.006, .004), (.015, .0075), (.025, .0065), (.036, .0045), (.043, .007), (.0478, .0058), (.0535, .0085), (.06, .0082), (.066, .0098), (.0712, .0162), (.0765, .0204), (.0825, .0198), (.09, .0158),
-           (.1, .0098), (.11, .005), (.12, .0016), (.13, .0004), (.143, .0014), (.158, .0026), (.175, .0015), (.2, 0)]
-MIDDLE = spline([(y, z) for y, z in PROFILE], 160)
+PROFILE = [(0, 0), (.005, .0055), (.013, .0112), (.021, .0104), (.0285, .0066), (.0345, .0088), (.0405, .0122), (.0462, .0104), (.0515, .0136), (.0565, .0122), (.0615, .0122), (.0648, .015), (.0682, .0222), (.0725, .0275), (.0775, .0288), (.0835, .0258), (.0905, .0205),
+           (.098, .0152), (.106, .0108), (.115, .0076), (.123, .0066), (.133, .0084), (.145, .0094), (.158, .0072), (.175, .003), (.2, 0)]
+MIDDLE = np.array([(y, lerp(PROFILE, y)) for y in np.linspace(0, .2, 260)])
 # and how wide that is
-SPAN = [(0, (.02,)), (.017, (.021,)), (.03, (.02,)), (.0425, (.0185,)), (.0535, (.017,)), (.0635, (.011,)), (.0705, (.0112,)), (.0785, (.0106,)), (.09, (.0085,)), (.11, (.0078,)), (.127, (.012,)), (.146, (.034,)), (.2, (.05,))]
+SPAN = [(0, .021), (.013, .0225), (.0285, .022), (.0405, .0215), (.0515, .0205), (.0605, .013), (.067, .0122), (.0745, .0126), (.084, .0106), (.1, .009), (.115, .0105), (.127, .02), (.146, .04), (.2, .05)]
+SPREAD_AT = np.array([(y, lerp(SPAN, y)) for y in np.linspace(0, .2, 260)])
 
 
-def wrap(x, y):
-    """How far the face has gone round to the side, `x` from the middle: the eyes sit well back."""
-    a = abs(x)
-    return (.5 * max(0, a - .012) ** 1.35 / .1**.35) * step(-.01, .045, y) * step(.215, .15, y)
-
-
-def relief(x, y):
-    """A small nose, a hint of a mouth, a round chin, and cheeks that turn away."""
-    a = abs(x)
-    z = np.interp(y, MIDDLE[:, 0], MIDDLE[:, 1]) * math.exp(-(a / lerp(SPAN, y)) ** 2.2)
-    return z + .003 * bump(a, y, .0095, .0745, .0045, .0055) - wrap(x, y)
+def relief(a, y):
+    """Brow, sockets, cheekbones, nose, lips, and chin."""
+    z = np.interp(y, *MIDDLE.T) * math.exp(-(a / np.interp(y, *SPREAD_AT.T)) ** 2.2)
+    z += .0054 * bump(a, y, .0135, .0715, .0058, .0056)  # the wings of the nose
+    z += .002 * bump(a, y, .02, .047, .012, .014)  # the lips sit on a round front
+    z += .003 * bump(a, y, .044, .147, .026, .0095)  # the brow
+    z -= .0058 * bump(a, y, .032, .121, .021, .0145)  # the sockets, deepest by the nose
+    z += .0022 * bump(a, y, .06, .088, .02, .014) - .0012 * bump(a, y, .056, .056, .016, .015)
+    # the eyes sit well back from the nose
+    return z - (.5 * max(0, a - .012) ** 1.35 / .1**.35) * step(-.035, .06, y) * step(.225, .15, y)
 
 
 def skull(face, around, heights):
     rows = []
     for y in heights:
         w, f, b = lerp(SLICES, y)
+        square = .94 - .04 * bump(y, 0, .04, 0, .028, 1)
         row = []
-        for a in around:
-            x = w * math.copysign(abs(math.sin(a)) ** .94, math.sin(a))
-            c = math.cos(a)
-            # the jaw is widest further forward, towards the chin
+        for t in around:
+            s, c = math.sin(t), math.cos(t)
             mid = max(0, (f - b) / 2)
+            a = w * abs(s) ** (.94 if c > 0 else square)
             z = mid + (f - mid) * c**.88 if c > 0 else mid - (b + mid) * (-c) ** .95
             if face and c > 0:
-                z += relief(x, y) * step(0, .35, c)
-            row.append((x, y + HEAD_Y, z))
+                z += relief(a, y) * step(0, 1, c)
+            row.append((math.copysign(a, s), y + HEAD_Y, z))
         rows.append(row)
     return grid(rows, True, True)
 
 
-FACE = 1
-# the hair and the glasses sit on a plain head
-plain = skull(False, np.arange(SEG) / SEG * TAU - math.pi, np.concatenate([np.linspace(CHIN, CHIN + .03, 14), np.linspace(CHIN + .036, .16, 32), np.linspace(.17, .284, 18)]))
+half = lambda n, even, tight: np.array([math.pi * (even * k + tight * k**3) for k in np.linspace(0, 1, n)])
+mirrored = lambda t: np.concatenate([-t[::-1], t[1:-1]])  # exactly the same on both sides
+plain = skull(False, mirrored(half(37, 1, 0)), np.concatenate([np.linspace(0, .03, 14), np.linspace(.036, .16, 32), np.linspace(.17, .284, 18)]))
 TREE = BVHTree.FromPolygons([Vector(p) for p in plain[0]], plain[1])
-
-# closer together in front, where the features are
-t = np.linspace(-1, 1, 151)[:-1]
-close = np.array([math.pi * (.42 * k + .58 * k**3) for k in t])
-real = skull(True, close, np.concatenate([np.linspace(CHIN, CHIN + .02, 14), np.linspace(CHIN + .022, .155, 92), np.linspace(.16, .284, 22)]))
-neck = grid([ring(rx, rz, (0, y, z), 40) for y, rx, rz, z in ((1.255, .062, .05, -.012), (1.29, .052, .048, -.013), (1.325, .0455, .0465, -.014), (1.36, .044, .0475, -.017), (1.4, .0465, .051, -.022), (1.44, .051, .054, -.028), (1.47, .05, .05, -.03))], True, True)
-
-EAR = V(lerp(SLICES, .112)[0] - .004, HEAD_Y + .108, -.012)
-FLARE = .42
-
-
-def ear_at(q, phi, front):
-    """On the ear of the left side: `q` runs from the middle to the rim."""
-    v, u = .0195 * math.cos(phi) * (1 + .3 * math.sin(phi)) * q, (.039 if math.sin(phi) > 0 else .031) * math.sin(phi) * q
-    v += .009 * max(0, math.sin(phi)) ** 2 * q
-    w = .007 * math.sqrt(max(0, 1 - q**6)) - .005 * math.exp(-(q / .6) ** 4) if front else -.005 * math.sqrt(max(0, 1 - q**4))
-    c, d = math.cos(FLARE), math.sin(FLARE)
-    v += .009
-    return EAR + V(w * c + v * d, u, -(v * c - w * d))
-
-
-turns = np.arange(40) / 40 * TAU
-left = [[ear_at(q, a, False) for a in turns] for q in (.05, .4, .75, .93)] + [[ear_at(q, a, True) for a in turns] for q in (1, .97, .92, .85, .76, .66, .55, .42, .25, .05)]
-ears = [grid([[V(s * p[0], p[1], p[2]) for p in row] for row in left], True, True) for s in (-1, 1)]
-
-
-def melt(p):
-    x, y, z = abs(p[0]), p[1] - HEAD_Y, p[2]
-    nape = step(.05, .0, z) * step(.125, .09, y) * step(-.075, -.03, y) * step(.075, .06, x)
-    lobe = .7 * step(.02, .008, abs(z - .004)) * step(.045, .034, abs(y - .108)) * step(.085, .092, x)
-    return max(nape, lobe)
-
-
-def skin_bones(p):
-    z = step(.0, .055, p[2])
-    low = HEAD_Y - .02 + (CHIN + .006) * z
-    head = step(low, low + .085 - .075 * z, p[1])
-    base = step(1.27, 1.32, p[1])
-    return {"head": head, "neck": (1 - head) * base, "chest": (1 - head) * (1 - base)}
-
-
-def egg(p):
-    x, y, z = p[0], p[1] - HEAD_Y, p[2]
-    k = .92 * step(-.03, .03, z) * step(.004, .03, y) * (1 - .45 * bump(x, y, 0, .08, .011, .016))
-    # and mostly from above, which keeps the face one clean tone
-    return ((x / .0105, (y - .125) / .03 + 16, z / .0125), k) if k > .01 else None
-
-
-skin = fuse([real, neck] + ears, melt, .0032, 26, .26)
-body.add(skin, SKIN, FACE, bones=skin_bones, lit=egg)
-LOOKS = BVHTree.FromPolygons([Vector(p) for p in skin[0]], skin[1])
+real = skull(True, mirrored(half(76, .42, .58)), np.concatenate([np.linspace(0, .02, 12), np.linspace(.022, .16, 92), np.linspace(.167, .284, 16)]))
+LOOKS = BVHTree.FromPolygons([Vector(p) for p in real[0]], real[1])
 
 
 def onto(x, y, out, tree=None):
     """The point of the face straight behind (x, y); of the plain head for what only rests on it."""
-    hit = (tree or LOOKS).ray_cast(Vector((x, y + HEAD_Y, 1)), Vector((0, 0, -1)))[0]
+    hit = (tree or LOOKS).ray_cast(Vector((abs(x), y + HEAD_Y, 1)), Vector((0, 0, -1)))[0]
     return (x, y + HEAD_Y, (hit.z if hit else 0) + out)
 
 
-def drawn(upper, lower, color, out, bone="head", ink=FACE, n=5):
+def drawn(upper, lower, color, out, n=5):
     """A shape drawn on the face, between two lines from left to right."""
     rows = [[onto(*(np.array(u) + (np.array(l) - u) * t), out) for u, l in zip(upper, lower)] for t in np.linspace(0, 1, n)]
-    body.add(grid(rows), color, ink, bones=bone, away=(0, HEAD_Y + .1, -9))
+    face.add(grid(rows), color, FACE, bones="head", away=(0, HEAD_Y + .1, -9))
 
 
-SHADE = "#b98866"
-# one line inside each ear
+SKIN_SIDE, SKIN_UNDER, SKIN_SOFT = "#cb9571", "#b07e5e", "#d29e79"  # skin that turns away, that faces down, and by the bridge of the nose
+q = np.linspace(-1, 1, 41)
+
+# the planes of the face, each as a curve that is above 0 inside: the paint ends right on it
+edge = [(-.02, .017), (.012, .034), (.032, .052), (.052, .064), (.074, .0745), (.098, .0865), (.125, .0885), (.15, .0855), (.175, .083), (.21, .078)]
+turn = np.array([(y, lerp(edge, y)) for y in np.linspace(-.02, .21, 200)])
+side_of = lambda p: abs(p[0]) - np.interp(p[1] - HEAD_Y, *turn.T) if p[2] > .0 else .02
+
+
+# a wedge from the brow down the side of the bridge
+def socket(p):
+    a, y = abs(p[0]), p[1] - HEAD_Y
+    if p[2] < .04 or not .09 < y < .15: return -.01
+    t = (y - .1) / (.1365 - .1)
+    return min(a - .0082, .0084 + .0105 * max(0, t) ** 1.5 - a, .1365 - y - .55 * max(0, a - .0085))
+
+
+def under_nose(p):
+    a, y = abs(p[0]), p[1] - HEAD_Y
+    if p[2] < .07 or a > .03 or y > .09: return -.01
+    low, high = .0628 + .0022 * (a / .018) ** 2, .0702 + .0022 * math.exp(-((a - .0125) / .005) ** 2) - .001 * math.exp(-(a / .005) ** 2)
+    return min(y - low, high - y, .0178 - a)
+
+
+def under_lip(p):
+    a, y = abs(p[0]), p[1] - HEAD_Y
+    return min(.0118 - a, .0362 - y, y - .0305 - .0052 * (a / .0118) ** 2) if p[2] > .07 else -.01
+
+
+PLANES = ((under_nose, SKIN_UNDER), (under_lip, SKIN_SIDE), (socket, SKIN_SOFT), (side_of, SKIN_SIDE))
+shape = real
+for f, _ in PLANES:
+    shape = cut(shape, f)
+
+
+def paint(p):
+    for f, color in PLANES:
+        if f(p) > 0:
+            return color
+    return SKIN
+
+
+def skin_bones(p):
+    z = step(.0, .055, p[2])
+    low = HEAD_Y - .02 + .006 * z
+    k = step(low, low + .085 - .075 * z, p[1])
+    base = step(1.27, 1.32, p[1])
+    return {"head": k, "neck": (1 - k) * base, "chest": (1 - k) * (1 - base)}
+
+
+def calm(p):
+    """The light never cuts across the face: its planes are painted, the same on both sides."""
+    y, z = p[1] - HEAD_Y, p[2]
+    k = .96 * step(-.02, .03, z) * step(.002, .014, y)
+    return ((p[0] / .15, .75, 1.0), k) if k > .02 else None
+
+
+face.add(shape, paint, FACE, bones=skin_bones, lit=calm)
+neck = grid([ring(rx, rz, (0, y, z), 40) for y, rx, rz, z in ((1.255, .062, .05, -.012), (1.29, .052, .048, -.013), (1.325, .0455, .0465, -.014), (1.36, .044, .0475, -.017), (1.4, .0465, .051, -.022), (1.44, .051, .054, -.028), (1.47, .05, .05, -.03))], True, True)
+face.add(cut(neck, lambda p: p[1] - (HEAD_Y - .03) - .25 * (.03 - p[2])), lambda p: SKIN_UNDER if p[1] > HEAD_Y - .03 + .25 * (.03 - p[2]) else SKIN, FACE, bones=skin_bones)
+
+# ears
+EAR, FLARE = V(lerp(SLICES, .112)[0] - .004, HEAD_Y + .108, -.012), .42
+
+
+def ear_at(q, phi, front):
+    v, u = .0195 * math.cos(phi) * (1 + .3 * math.sin(phi)) * q, (.039 if math.sin(phi) > 0 else .031) * math.sin(phi) * q
+    v += .009 * max(0, math.sin(phi)) ** 2 * q + .009
+    w = .007 * math.sqrt(max(0, 1 - q**6)) - .005 * math.exp(-(q / .6) ** 4) if front else -.005 * math.sqrt(max(0, 1 - q**4))
+    c, d = math.cos(FLARE), math.sin(FLARE)
+    return EAR + V(w * c + v * d, u, -(v * c - w * d))
+
+
+turns = np.arange(40) / 40 * TAU
+left = [[ear_at(k, t, False) for t in turns] for k in (.05, .4, .75, .93)] + [[ear_at(k, t, True) for t in turns] for k in (1, .97, .92, .85, .76, .66, .55, .42, .25, .05)]
 for s in (-1, 1):
+    face.add(grid([[V(s * p[0], p[1], p[2]) for p in row] for row in left], True, True), SKIN, FACE, bones="head")
     pts = [ear_at(.66 - .1 * u, math.radians(-62 + 215 * u), True) for u in np.linspace(0, 1, 16)]
-    body.add(tube([V(s * (p[0] + .0012), p[1], p[2]) for p in pts], lambda u: .0013 * (1 - abs(2 * u - 1) ** 3) + .0003, 6, 0), "#9c6d53", FACE, bones="head")
-q = np.linspace(-1, 1, 19)
+    face.add(tube([V(s * (p[0] + .0012), p[1], p[2]) for p in pts], lambda u: .0013 * (1 - abs(2 * u - 1) ** 3) + .0003, 6, 0), "#9c6d53", FACE, bones="head")
+# one line for the mouth, a little up at both ends
+mouth = lambda k: MOUTH_Y + .0017 * k * k
+thick = lambda k: .0011 * (1 - abs(k) ** 5) + .0004 * math.exp(-((abs(k) - .9) / .1) ** 2)
+drawn([(.0205 * k, mouth(k) + thick(k)) for k in q], [(.0205 * k, mouth(k) - thick(k)) for k in q], "#33262a", .0009, n=3)
+
+# ---------------------------------------------------------------- eyes and brows
+# smiling: each eye is one arc
+LONG = .0225
 for s in (-1, 1):
     at = lambda x, y: (s * (EYE_X + x), EYE_Y + y)
-    # the lid: one line, thickest in the middle, that ends in a flick
-    line = lambda k: .0062 * (1 - abs(k) ** 2.1) + (.0002 if k > 0 else -.0014) * abs(k)
-    drawn([at(.0285 * k, line(k) + .0027 * (1 - abs(k) ** 2.6)) for k in q], [at(.0285 * k, line(k) - .0014 * (1 - abs(k) ** 1.6)) for k in q], LINE, .0014, "eyes", n=3)
-    # the eye itself hangs from it, plain black
-    drawn([at(.0004 + .0122 * k, line(.42 * k) + .0008) for k in q], [at(.0004 + .0122 * k, -.0008 - .0128 * (1 - abs(k) ** 3.2) ** .55) for k in q], LINE, .0012, "eyes")
-    # the fold over the lid, broad and pale
-    fold_ = lambda k: .0172 - .0068 * abs(k) ** 2.2
-    drawn([at(.001 + .028 * k, fold_(k) + .002 * (1 - k**4)) for k in q], [at(.001 + .028 * k, fold_(k) - .0015 * (1 - k**4)) for k in q], "#bf9170", .0008, n=3)
-    # a thick, straight brow, blunt by the nose
-    brow = lambda k: .036 + .003 * k - .0036 * max(0, k) ** 2.2
-    drawn([at(.002 + .0285 * k, brow(k) + .0043 * min(1, (1 + k) * 9 + .55) * (1 - .66 * max(0, k) ** 1.6)) for k in q], [at(.002 + .0285 * k, brow(k) - .004 * min(1, (1 + k) * 9 + .7) * (1 - .66 * max(0, k) ** 1.6)) for k in q], HAIR, .0014, n=3)
-# a touch of shade under the nose and under the lip, and one line for the mouth
-drawn([(.0085 * k, .0716 + .0012 * abs(k)) for k in q], [(.0085 * k, .0716 - .0034 * (1 - abs(k) ** 1.7)) for k in q], SHADE, .0008, n=3)
-mouth = lambda k: MOUTH_Y + .0009 * k * k
-drawn([(.0205 * k, mouth(k) + .0011 * (1 - abs(k) ** 5)) for k in q], [(.0205 * k, mouth(k) - .0011 * (1 - abs(k) ** 5)) for k in q], "#33262a", .001, n=3)
-drawn([(.0085 * k, MOUTH_Y - .0058) for k in q], [(.0085 * k, MOUTH_Y - .0058 - .0036 * (1 - abs(k) ** 2.5)) for k in q], SHADE, .0008, n=3)
+    line = lambda k: -.0045 + .0135 * (1 - abs(k) ** 2.1) + (-.0008 if k > 0 else .0012) * k
+    drawn([at(LONG * k, line(k) + .0044 * (1 - abs(k) ** (3.4 if k > 0 else 2.2))) for k in q], [at(LONG * k, line(k) - .0022 * (1 - abs(k) ** 1.6)) for k in q], LINE, .0015, n=3)
+    fold_ = lambda k: line(k * .96) + .0088 - .003 * abs(k) ** 2.2
+    drawn([at(.001 + LONG * .92 * k, fold_(k) + .0008 * (1 - k**4)) for k in q], [at(.001 + LONG * .92 * k, fold_(k) - .0008 * (1 - k**4)) for k in q], "#c08d6b", .0009, n=3)
+    brow = lambda k: .0395 + .0008 * k - .005 * max(0, k) ** 2.2
+    drawn([at(.002 + .0285 * k, brow(k) + .0038 * min(1, (1 + k) * 9 + .55) * (1 - .7 * max(0, k) ** 1.6)) for k in q], [at(.002 + .0285 * k, brow(k) - .00361 * min(1, (1 + k) * 9 + .7) * (1 - .7 * max(0, k) ** 1.6)) for k in q], HAIR, .0015)
 
-# browline glasses: heavy along the top, thin wire below
-RX, UP, DOWN, WIRE, OUT = .0335, .023, .029, .00165, .0085
+# ---------------------------------------------------------------- round wire glasses
+RX, UP, DOWN, WIRE = .0315, .0305, .0315, .0016
 
 
-def rim(s, a, out=OUT):
-    c, d = math.cos(a), math.sin(a)
-    x = EYE_X + RX * math.copysign(abs(c) ** .8, c)
-    return onto(s * x, .1175 + (UP if d > 0 else DOWN) * math.copysign(abs(d) ** .8, d), out + .25 * max(0, x - .056) - .2 * wrap(x, .12), TREE)
+def rim(s, t):
+    c, d = math.cos(t), math.sin(t)
+    x = EYE_X + RX * c
+    flat = onto(x, .1175, 0, TREE)[2] - .4 * max(0, x - .012) ** 1.35 / .1**.35  # a lens is flat from top to bottom
+    return (s * x, HEAD_Y + .1175 + (UP if d > 0 else DOWN) * d, flat + .011 + .2 * max(0, x - .056))
 
 
 for s in (-1, 1):
-    body.add(tube([rim(s, a) for a in np.linspace(0, TAU, 57)], .0014, 6, 0), LINE, FACE, bones="head")
-    body.add(tube([rim(s, a, OUT + .001) for a in np.linspace(.12, math.pi - .12, 30)], .0036, 6, 0), LINE, FACE, bones="head")
-    side = rim(s, 0)
-    body.add(tube([side, (s * .092, side[1] + .006, side[2] - .02), (s * .104, side[1] + .009, .045), (s * .107, side[1] + .009, -.004)], WIRE, 6), LINE, FACE, bones="head")
-body.add(tube([onto(-(EYE_X - RX), .122, OUT, TREE), onto(0, .1275, OUT + .0005, TREE), onto(EYE_X - RX, .122, OUT, TREE)], WIRE, 6), LINE, FACE, bones="head")
+    face.add(tube([rim(s, t) for t in np.linspace(0, TAU, 121)], WIRE, 8, 0), LINE, FACE, bones="head")
+    side = rim(s, .16)
+    face.add(tube([side, (s * .092, side[1] + .003, side[2] - .02), (s * .1045, side[1] + .003, .045), (s * .1075, side[1] + .003, -.004)], .00165, 6), LINE, FACE, bones="head")
+x, y, z = EYE_X - RX, HEAD_Y + .1225, rim(1, math.pi)[2]
+face.add(tube([(-x, y, z), (-x * .5, y + .0035, z + .003), (0, y + .0045, z + .0042), (x * .5, y + .0035, z + .003), (x, y, z)], .00165, 6), LINE, FACE, bones="head")
 
 # ---------------------------------------------------------------- hair
 C = Vector((0, HEAD_Y + .165, -.012))
@@ -230,10 +249,7 @@ def phi_for(theta, y, lift):
     return lo
 
 
-hair = Model("KarlHair", crease=60)
-
-
-def shell(edge, lift, color, ink, sweep=1.0, part=0, steps=14):
+def shell(edge, lift, color, ink, sweep=1.0, part=0, steps=19):
     """
     Hair over the skull down to `edge`: (degrees from the nose, height, 1 for a
     point or 0 for a notch). `lift(a, s, point)` is how far it stands off, `s`
@@ -243,19 +259,18 @@ def shell(edge, lift, color, ink, sweep=1.0, part=0, steps=14):
     for i, (a, y, tip) in enumerate(edge):
         b, y2, tip2 = edge[(i + 1) % len(edge)]
         b += 360 if b < a else 0
-        for t in np.linspace(0, 1, 6)[:-1]:
-            # locks bow out towards their point
+        for t in np.linspace(0, 1, 9)[:-1]:
             k = t**1.3 if tip2 else 1 - (1 - t) ** 1.3
             point = tip + (tip2 - tip) * t
             side = ((a + (b - a) * t - part + 180) % 360) - 180
             end = math.radians(part + side)
             root = math.radians(part + side * (sweep + (1 - sweep) * abs(side) / 180))
             low = phi_for(end, y + (y2 - y) * k, lift(end, 1, point))
-            rows.append([hair_at(root + (end - root) * q**1.2, .02 + (low - .02) * q, lift(end, q, point)) for q in np.linspace(0, 1, steps)])
+            rows.append([hair_at(root + (end - root) * u**1.2, .02 + (low - .02) * u, lift(end, u, point)) for u in np.linspace(0, 1, steps)])
     rows.append(rows[0])
     hair.add(grid(rows), color, ink, bones="head", away=C)
     inner = [[np.array(C) + (p - np.array(C)) * (.92 if k < steps - 1 else 1) for k, p in enumerate(r)] for r in rows]
-    hair.add(grid(inner), INSIDE, ink, bones="head", away=C)
+    hair.add(grid(inner), SHORT, ink, bones="head", away=C)
 
 
 def both(edge):
@@ -263,64 +278,68 @@ def both(edge):
     return edge + [(360 - a, y, t) for a, y, t in reversed(edge) if 0 < a < 180]
 
 
-def trimmed(color=SHORT):
-    """Short at the sides and the back, round the ears."""
-    shell(both([(0, .235, 0), (45, .225, 0), (60, .2, 0), (68, .15, 0), (74, .1, 0), (80, .056, 1), (86, .12, 0), (92, .152, 0), (103, .15, 0), (113, .1, 0), (123, .036, 1), (131, .05, 0), (143, .002, 1), (154, .022, 0), (168, -.008, 1), (180, .012, 0)]),
-          lambda a, q, point: .006 * (1 - q**6) + .0015 + max(0, -math.cos(a)) * (.012 * q + .006 * point * step(.7, 1, q)), color, 4)
-
-
-# long on top, combed over from a parting on one side
-PART = 24
-
-
-def full(a, q, point):
+# parted in the middle, falling to both sides alike
+def full(a, u, point):
     front, back = max(0, math.cos(a)), max(0, -math.cos(a))
-    side = math.degrees((a - math.radians(PART) + math.pi) % TAU - math.pi)
-    top = .034 + .012 * front + .008 * back
-    hem = .017 + .012 * front
-    out = hem + (top - hem) * (1 - q**2.4)
+    side = math.degrees((a + math.pi) % TAU - math.pi)
+    top, hem = .037 + .012 * front + .008 * back, .017 + .012 * front
+    out = hem + (top - hem) * (1 - u**2.4)
     # it rises from the parting before it falls
-    out += .016 * math.exp(-((abs(side) - 34) / 26) ** 2) * front * math.sin(math.pi * min(1, q * 1.05))
-    out -= .02 * math.exp(-(side / 8) ** 2) * front
-    # waves, and locks that swell between the notches
-    out += .004 * math.sin(a * 5 + 3 * q) * math.sin(math.pi * q)
-    out += (.012 * point - .006) * step(.35, .9, q)
-    return out + .01 * point * step(.8, 1, q)
+    out += .016 * math.exp(-((abs(side) - 34) / 26) ** 2) * front * math.sin(math.pi * min(1, u * 1.05))
+    out -= .007 * math.exp(-(side / 8) ** 2) * front
+    out += .004 * math.cos(side * math.pi / 36 + 3 * u) * math.sin(math.pi * u)
+    out += (.012 * point - .006) * step(.35, .9, u)
+    return out + .01 * point * step(.8, 1, u)
 
 
 def lock(points, width, thick):
     """A pointed lock over the rest: (degrees from the nose, degrees from the crown, how far off the rest)."""
-    p = spline([hair_at(math.radians(a), math.radians(f), full(math.radians(a), min(1, f / 88), .5) + l) for a, f, l in points], 15)
+    p = spline([hair_at(math.radians(a), math.radians(f), full(math.radians(a), min(1, f / 88), .5) + l) for a, f, l in points], 28)
     d = np.gradient(p, axis=0)
     rows = []
-    for k, (q, t) in enumerate(zip(p, d)):
-        u = k / 14
-        out = q - np.array(C)
+    for k, (r, t) in enumerate(zip(p, d)):
+        u = k / 27
+        out = r - np.array(C)
         out /= np.linalg.norm(out)
         side = np.cross(t, out)
         side /= np.linalg.norm(side)
         w = width * (min(1, .35 + u * 2.4) * (1 - u**2.6)) + 1e-5
         h = thick * (1 - u**2) + 1e-5
-        rows.append([q - side * w, q - side * w * .6 + out * h * .8, q + out * h, q + side * w * .6 + out * h * .8, q + side * w, q - out * h * .5])
+        rows.append([r + side * w * math.cos(a) + out * h * (math.sin(a) if a < math.pi else .5 * math.sin(a)) for a in np.arange(14) / 14 * TAU][::-1])
     hair.add(grid(rows, True, True), HAIR, 4, bones="head")
 
 
-def fringe(tip, y, width, root):
+def fringe(tip, y, width, root, up):
     """A lock from the parting, over to one side, and down to its tip."""
     end = math.degrees(phi_for(math.radians(tip), y, .03))
-    lock([(root + (tip - root) * u**.75, 16 + (end - 16) * u, -.008 + .0095 * min(1, u * 1.6) + .004 * u**3) for u in np.linspace(0, 1, 6)], width, .009)
+    lock([(root + (tip - root) * u**.75, 16 + (end - 16) * u, -.008 + .0095 * min(1, u * 1.6) + .004 * u**3 + up * math.sin(math.pi * u)) for u in np.linspace(0, 1, 6)], width, .009)
 
 
-trimmed()
-shell([(24, .25, 0), (38, .226, 1), (43, .232, 0), (55, .196, 1), (61, .206, 0), (74, .15, 1), (81, .19, 0), (100, .15, 1), (108, .182, 0), (130, .124, 1), (139, .158, 0), (162, .104, 1), (172, .14, 0),
-       (195, .104, 1), (205, .144, 0), (226, .124, 1), (235, .168, 0), (254, .15, 1), (262, .19, 0), (282, .142, 1), (291, .19, 0), (306, .176, 1), (314, .196, 0), (329, .2, 1), (336, .212, 0), (351, .216, 1), (357, .226, 0), (371, .234, 1), (376, .24, 0)],
-      full, HAIR, 4, sweep=.45, part=PART)
-# the fringe falls to both sides, the outer locks first
-for tip, y, width, root in ((-62, .138, .021, 14), (74, .142, .02, 34), (-45, .155, .023, 15), (59, .157, .026, 32), (-26, .166, .024, 16), (41, .18, .025, 30), (-7, .185, .021, 18), (6, .212, .013, 20)):
-    fringe(tip, y, width, root)
-# two that won't lie down
-lock([(200, 8, -.008), (176, 24, .002), (168, 42, .008), (166, 56, .02)], .026, .01)
-lock([(300, 14, -.008), (272, 34, .002), (260, 54, .007), (255, 68, .017)], .026, .01)
+# short at the sides and the back, round the ears
+shell(both([(0, .232, 0), (16, .22, 0), (30, .204, 0), (44, .184, 0), (56, .16, 0), (66, .13, 0), (74, .1, 0), (81, .06, 1), (86, .12, 0), (92, .152, 0), (103, .15, 0), (113, .1, 0), (123, .036, 1), (131, .05, 0), (143, .002, 1), (154, .022, 0), (168, -.008, 1), (180, .012, 0)]),
+      lambda a, u, point: .006 * (1 - u**6) + .0015 + max(0, -math.cos(a)) * (.012 * u + .006 * point * step(.7, 1, u)), SHORT, 4)
+# and long on top
+shell(both([(0, .24, 0), (13, .215, 0), (31, .176, 1), (36, .19, 0), (51, .138, 1), (57, .164, 0), (73, .112, 1), (82, .18, 0), (100, .15, 1), (108, .182, 0), (130, .124, 1), (139, .158, 0), (162, .104, 1), (172, .14, 0), (180, .11, 1)]), full, HAIR, 4, sweep=.42)
+for s in (-1, 1):
+    for tip, y, width, root, up in ((68, .1, .027, 11, .004), (50, .122, .031, 10, .008), (34, .148, .03, 9, .011)):
+        fringe(s * tip, y, width, s * root, up)
+    lock([(s * 160, 14, -.008), (s * 164, 30, .001), (s * 160, 46, .006), (s * 157, 60, .012)], .026, .009)
+
+# ---------------------------------------------------------------- headphones, resting on the collar
+bone = lambda p: {"chest": .8, "neck": .2}
+arc = [(math.sin(t) * .104, 1.352 - .05 * step(1.0, 2.5, abs(t)), -.02 - math.cos(t) * .096) for t in np.linspace(-2.45, 2.45, 41)]
+body.add(tube(arc, .0085, 10, 0, 1.4), "#35424e", 50, bones=bone)
+for s in (-1, 1):
+    x, y, z = arc[-1] if s > 0 else arc[0]
+    way = V(s * .62, .22, .75) / np.linalg.norm(V(.62, .22, .75))  # the cups face up and out from the chest
+    side_ = np.cross(V(0, 1, 0), way)
+    side_ /= np.linalg.norm(side_)
+    up_ = np.cross(way, side_)
+    mid = V(x, y - .012, z)
+    disc = lambda r0, r1, d0, d1: grid([[mid + way * d + (side_ * math.cos(t) + up_ * math.sin(t)) * r for t in np.arange(32) / 32 * TAU] for r, d in ((r0 * .9, d0), (r0, d0 + .003), (r1, d1 - .003), (r1 * .9, d1))], True, True)
+    body.add(disc(.03, .03, -.012, .004), "#35424e", 50, bones=bone)
+    body.add(disc(.0315, .029, .003, .018), "#f1ecdd", 51, bones=bone)
+    body.add(disc(.017, .016, .016, .0215), "#e2aa3e", 52, bones=bone)
 
 # ---------------------------------------------------------------- neck and T-shirt
 def trunk(p):
@@ -571,15 +590,16 @@ def grow(p, limb):
 
 
 def limb(bone):
-    return bone[-1] if bone.startswith(("arm", "fore", "hand", "fingers")) else "head" if bone in ("head", "eyes") else ""
+    return bone[-1] if bone.startswith(("arm", "fore", "hand", "fingers")) else "head" if bone == "head" else ""
 
 
-for model in (body, hair):
+for model in (body, face, hair):
     weights = iter(model.w)
     for vs in model.v:
         for i, w in zip(range(len(vs)), weights):
             vs[i] = sum(grow(vs[i], limb(b)) * x for b, x in w.items()) / sum(w.values())
 RIG = rig({n: (up, *(tuple(grow(p, limb(n))) for p in ends)) for n, (up, *ends) in BONES.items()})
 body.build(RIG)
+face.build(RIG)
 hair.build(RIG)
 export("karl")

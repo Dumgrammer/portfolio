@@ -49,11 +49,4 @@ export class Rig {
     const { bone, at } = this.joint(name)
     bone.position.set(at.x + x, at.y + y, at.z + z)
   }
-
-  /** Flattens what hangs on a bone that points forward, as an eyelid does. */
-  squash(name: string, k: number) {
-    const { bone, back } = this.joint(name)
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(back)
-    bone.scale.set(1 - Math.abs(up.x) * (1 - k), 1 - Math.abs(up.y) * (1 - k), 1 - Math.abs(up.z) * (1 - k))
-  }
 }
