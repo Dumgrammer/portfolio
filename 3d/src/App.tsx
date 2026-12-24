@@ -6,8 +6,8 @@ import SiteShell from "~/components/templates/site-shell"
 import { ThemeProvider } from "@/theme"
 
 /**
- * Every address opens the same harbor, at a different point of the journey,
- * except the captain's log, which is a notebook on a desk.
+ * Every address under /3d opens the same harbor, at a different point of the
+ * journey. The captain's log at /log is a notebook on a desk.
  */
 export default function App() {
   return (

@@ -3,9 +3,13 @@
  * every address needs a file. The last step of `npm run build`.
  */
 import { copyFileSync, mkdirSync, readdirSync } from "node:fs"
+import { dirname } from "node:path"
 
-/** Sections of the harbor, which is the main site. */
+/** Sections of the pier, which is the main site. */
+const PIER = ["about", "projects", "experience", "stack", "certifications", "achievements", "notebook", "contact"]
+/** Sections of the 3D harbor at /3d, and older names of them. */
 const HARBOR = ["about", "build", "images", "certified", "honors", "network", "cloud"]
+const RENAMED = ["experience", "projects", "stack", "certifications", "achievements", "contact"]
 const PROJECTS = [
   "curiodocs",
   "provident-loan-system",
@@ -13,37 +17,25 @@ const PROJECTS = [
   "smile",
   "sentinelstream",
 ]
-/** Ports of the 2D ocean. The main site answers to these names as well. */
-const PORTS = [
-  "about",
-  "experience",
-  "projects",
-  "stack",
-  "certifications",
-  "achievements",
-  "contact",
-]
+const images = PROJECTS.map((project) => `images/${project}`)
 
 /** Entries of the captain's log, one page each; see src/log/entries.ts. */
 const LOG = readdirSync("content/log")
   .filter((file) => file.endsWith(".md") && !file.startsWith("_"))
   .map((file) => `log/${file.slice(0, -3)}`)
 
-const harbor = (page) => copyFileSync("dist/index.html", `dist/${page}.html`)
-/** Containers at /pier, which open a section each. */
-const PIER = ["about", "projects", "experience", "stack", "certifications", "achievements", "log", "contact"]
-
-const ocean = (page) => copyFileSync("dist/2d/index.html", `dist/2d/${page}.html`)
-const images = PROJECTS.map((project) => `images/${project}`)
-
-for (const folder of ["images", "3d/images", "classic", "log", "desk"]) {
-  mkdirSync(`dist/${folder}`, { recursive: true })
+const copy = (from) => (page) => {
+  mkdirSync(dirname(`dist/${page}`), { recursive: true })
+  copyFileSync(from, `dist/${page}.html`)
 }
+const pier = copy("dist/index.html")
+const harbor = copy("dist/3d/index.html")
 
-for (const page of new Set(["404", ...HARBOR, ...PORTS, ...images, "log", ...LOG])) harbor(page)
-for (const page of PORTS) ocean(page)
-for (const page of PIER) copyFileSync("dist/pier/index.html", `dist/pier/${page}.html`)
-// addresses from before, which 3d/src/moved.ts forwards
-for (const page of ["index", ...HARBOR, ...images]) harbor(`3d/${page}`)
-for (const page of ["index", ...PORTS]) harbor(`classic/${page}`)
-for (const page of ["index", ...PIER]) harbor(`desk/${page}`)
+for (const page of ["404", ...PIER]) pier(page)
+for (const page of ["3d", "log", ...LOG]) harbor(page)
+for (const page of [...HARBOR, ...RENAMED, ...images]) harbor(`3d/${page}`)
+// addresses from before, which src/moved.ts forwards
+for (const page of [...HARBOR.filter((page) => !PIER.includes(page)), ...images]) pier(page)
+for (const old of ["pier", "desk", "2d", "classic"]) {
+  for (const page of ["index", "log", ...PIER]) pier(`${old}/${page}`)
+}

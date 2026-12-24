@@ -10,7 +10,7 @@ import {
   STACK,
   WINS,
 } from "@/data"
-import { stageAt, STAGES, STOPS } from "~/story/stages"
+import { HARBOR, stageAt, STAGES, STOPS } from "~/story/stages"
 
 type Entry = { id: number; command: string; output: string }
 
@@ -114,9 +114,9 @@ export default function DockerTerminal() {
       output = `Downloading ${CONTACT.cvFile}`
     } else if (/^(sail|open)\b/.test(command)) {
       const name = command.split(" ")[1]
-      const path = name === "harbor" ? "/" : `/${name}`
+      const path = name === "harbor" ? HARBOR : `${HARBOR}/${name}`
       const stage = STAGES[stageAt(path)]
-      if (path === "/" || stage.path !== "/") {
+      if (path === HARBOR || stage.path !== HARBOR) {
         navigate(path)
         output = `Setting sail for ${name}`
       } else {

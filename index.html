@@ -8,13 +8,12 @@
       content="Karl Bastian Lacap — AWS Certified Cloud Practitioner, BS IT Cum Laude. Software engineering, QA, and cloud."
     />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
-    <title>Karl Lacap — Portfolio</title>
+    <title>Karl Lacap — The pier</title>
     <script>
       (function () {
         try {
           var stored = localStorage.getItem("karl-theme");
           var dark =
-            !stored ||
             stored === "dark" ||
             (stored === "system" &&
               window.matchMedia("(prefers-color-scheme: dark)").matches);
@@ -25,6 +24,6 @@
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/3d/src/main.tsx"></script>
+    <script type="module" src="/pier/src/main.tsx"></script>
   </body>
 </html>

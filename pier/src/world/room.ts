@@ -1,13 +1,35 @@
 import * as THREE from "three"
 import type { Air } from "./air"
 import { NO_INK } from "./ink"
+import { SCREEN } from "./layout"
 import { cel } from "./paint"
 
 /** Cups with steam over them, on the table and on the desk. */
 const CUPS: [number, number, number][] = [[-3.37, 0.93, 0.73], [-3.71, 0.93, 0.59], [2.55, 1.02, -2.8]]
 
+/**
+ * The glass of the computer, showing the 3D harbor just as that opens, so the view can go into it and come out in
+ * the harbor itself. `lit` is for a pointer over it, or Karl next to it.
+ */
+function computer(map: THREE.Texture) {
+  const { x, y, z, w, h, lean, yaw } = SCREEN
+  const glass = new THREE.MeshBasicMaterial({ map })
+  const edge = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.04, h + 0.04), new THREE.MeshBasicMaterial({ color: "#63bce6" }))
+  edge.position.z = -0.004
+  const group = new THREE.Group()
+  group.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), glass), edge)
+  group.position.set(x, y, z)
+  group.rotation.set(lean, yaw, 0, "YXZ")
+  const light = (lit: boolean, whole = false) => {
+    edge.visible = lit
+    glass.color.setScalar(lit || whole ? 1 : 0.84)
+  }
+  light(false)
+  return { group, light }
+}
+
 /** Karl's room, from `art/room.py`. `front` closes it and is shown only from outside. */
-export function room(model: THREE.Group, air: Air) {
+export function room(model: THREE.Group, air: Air, shown: THREE.Texture) {
   const plain = cel({ vertexColors: true, side: THREE.DoubleSide })
   const glow: Record<string, THREE.Material> = {
     "glow-bulb": air.glowing("#fdf3cf", "#ffd98c"),
@@ -24,7 +46,8 @@ export function room(model: THREE.Group, air: Air) {
   const front = new THREE.Group()
   for (const name of ["Front", "Panes"]) front.add(model.getObjectByName(name)!)
   const group = new THREE.Group()
-  group.add(model, front)
+  const screen = computer(shown)
+  group.add(model, front, screen.group)
 
   // in front of whoever stands here, so faces are lit
   air.lamp(-1.9, 2.7, 2.6, 3.4)
@@ -47,5 +70,5 @@ export function room(model: THREE.Group, air: Air) {
       m.scale.set(0.016, 0.045, 0.016).multiplyScalar(Math.sin(t * Math.PI) + 0.01)
     }
   }
-  return { group, front, update }
+  return { group, front, update, light: screen.light }
 }

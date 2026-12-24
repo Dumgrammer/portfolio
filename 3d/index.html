@@ -20,11 +20,14 @@
               window.matchMedia("(prefers-color-scheme: dark)").matches);
           if (dark) document.documentElement.classList.add("dark");
         } catch (e) {}
+        // the still of the harbor is there from the first paint, which the computer on the pier zooms into
+        if (/\/3d(\/|$)/.test(location.pathname))
+          document.documentElement.setAttribute("data-harbor", "");
       })();
     </script>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/3d/src/main.tsx"></script>
   </body>
 </html>

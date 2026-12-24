@@ -1,4 +1,5 @@
 import { projectId, PROJECTS, type Accent } from "@/data"
+import { HARBOR } from "~/story/stages"
 import { rgb, type RGB } from "~/world/pixels"
 
 /** Weathered container and crate paint, shared by the 3D harbor and its labels. */
@@ -22,12 +23,12 @@ export type Cargo = {
 export const CARGO: Cargo[] = [
   ...PROJECTS.map((project) => ({
     tag: `${projectId(project.name)}:latest`,
-    to: `/images/${projectId(project.name)}`,
+    to: `${HARBOR}/images/${projectId(project.name)}`,
     note: project.stack[0],
     paint: project.accent,
   })),
-  { tag: "karl/tech-stack:latest", to: "/build", note: "Build", paint: "steel" },
-  { tag: "karl/certifications:latest", to: "/certified", note: "Certified", paint: "steel" },
-  { tag: "karl/experience:latest", to: "/network", note: "Network", paint: "steel" },
-  { tag: "karl/resume:latest", to: "/cloud", note: "Cloud", paint: "steel" },
+  { tag: "karl/tech-stack:latest", to: `${HARBOR}/build`, note: "Build", paint: "steel" },
+  { tag: "karl/certifications:latest", to: `${HARBOR}/certified`, note: "Certified", paint: "steel" },
+  { tag: "karl/experience:latest", to: `${HARBOR}/network`, note: "Network", paint: "steel" },
+  { tag: "karl/resume:latest", to: `${HARBOR}/cloud`, note: "Cloud", paint: "steel" },
 ]

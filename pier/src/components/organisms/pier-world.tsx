@@ -1,15 +1,22 @@
 import { memo, useEffect, useRef, useState } from "react"
 import { asset } from "@/asset"
+import { leaveDesk } from "@/desk"
+import { openingTheme } from "@/theme"
 import type { World } from "../../world/engine"
 import { PLACES, type PlaceId, type Zone } from "../../world/layout"
 
 const ZONES: Record<Zone, string> = { room: "Karl's room", pier: "The pier", deck: "On deck" }
+
+/** Whether the 3D harbor will open at night, which it does for anyone who has never chosen. */
+const harborDark = () => openingTheme("dark") === "dark"
 
 type Props = {
   night: boolean
   talking: boolean
   /** The section that is open, which Karl stands at. */
   open: PlaceId | null
+  /** Karl comes back from the 3D harbor, out of the computer. */
+  back: boolean
   onReach: (id: PlaceId) => void
   onWalk: () => void
   /** The world can't be shown on this device. */
@@ -17,7 +24,7 @@ type Props = {
 }
 
 /** The world Karl walks around in, with a tag over everything that has a name. */
-function PierWorld({ night, talking, open, onReach, onWalk, onFail }: Props) {
+function PierWorld({ night, talking, open, back, onReach, onWalk, onFail }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const tags = useRef(new Map<PlaceId, HTMLElement>())
   const [world, setWorld] = useState<World | null>(null)
@@ -25,6 +32,7 @@ function PierWorld({ night, talking, open, onReach, onWalk, onFail }: Props) {
   const [near, setNear] = useState<PlaceId | null>(null)
   const events = useRef({ onReach, onWalk, onFail })
   const start = useRef(night)
+  const from = useRef(back)
   events.current = { onReach, onWalk, onFail }
 
   useEffect(() => {
@@ -33,7 +41,7 @@ function PierWorld({ night, talking, open, onReach, onWalk, onFail }: Props) {
     import("../../world/engine")
       .then(async ({ World }) => {
         if (gone || !canvas.current) return
-        const world = await World.create(canvas.current, start.current, {
+        const world = await World.create(canvas.current, start.current, harborDark(), {
           onNear: setNear,
           onZone: setZone,
           onReach: (id) => events.current.onReach(id),
@@ -42,6 +50,7 @@ function PierWorld({ night, talking, open, onReach, onWalk, onFail }: Props) {
         // left while it was loading
         if (gone) return world.dispose()
         made = world
+        if (from.current) world.leaveScreen()
         tags.current.forEach((el, id) => made!.setTag(id, el))
         if (import.meta.env.DEV) Object.assign(window, { pier: made })
         setWorld(made)
@@ -57,6 +66,17 @@ function PierWorld({ night, talking, open, onReach, onWalk, onFail }: Props) {
     }
   }, [])
 
+  // the browser may bring this page back just as it was left, with the screen filling the view
+  useEffect(() => {
+    if (!world) return
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return
+      leaveDesk()
+      world.leaveScreen()
+    }
+    window.addEventListener("pageshow", onShow)
+    return () => window.removeEventListener("pageshow", onShow)
+  }, [world])
   useEffect(() => world?.setNight(night), [world, night])
   useEffect(() => {
     if (!world) return
@@ -67,7 +87,7 @@ function PierWorld({ night, talking, open, onReach, onWalk, onFail }: Props) {
 
   return (
     <div className="world" data-ready={world ? "" : undefined}>
-      <img src={asset(`pier/${night ? "night" : "day"}.webp`)} alt="" className="world-still" />
+      <img src={asset(from.current ? `harbor-${harborDark() ? "night" : "day"}.png` : `pier/${night ? "night" : "day"}.webp`)} alt="" className="world-still" />
       <canvas ref={canvas} role="img" aria-label="Karl's room at the head of a pier, where a container ship shaped like Docker's whale is moored" />
       {world && !talking && !open ? (
         // where Karl has just come, named for a moment

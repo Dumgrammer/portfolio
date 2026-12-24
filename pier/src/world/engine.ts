@@ -5,8 +5,8 @@ import { harbor } from "./harbor"
 import { Ink } from "./ink"
 import { Karl } from "./karl"
 import { Breach } from "./breach"
-import { canStep, CARGO, DECK, findPath, heightAt, PLACES, placeOf, ROOM, zoneOf, type PlaceId, type Zone } from "./layout"
-import { loadModels, type Models } from "./models"
+import { canStep, CARGO, DECK, findPath, heightAt, PLACES, placeOf, ROOM, SCREEN, zoneOf, type PlaceId, type Zone } from "./layout"
+import { loadModels, loadScreen, type Models } from "./models"
 import { room } from "./room"
 import { Ship } from "./ship"
 
@@ -26,6 +26,7 @@ const HITS: Partial<Record<PlaceId, [[number, number, number], [number, number, 
   projects: [[-3.25, 1.1, -3.35], [1.4, 2.2, 0.5]],
   log: [[1.12, 0.9, -2.7], [0.8, 0.25, 0.6]],
   contact: [[-3.55, 0.6, 0.65], [1.1, 1.2, 1.1]],
+  computer: [[-0.22, 1.2, -3.05], [0.94, 0.72, 0.5]],
   lamp: [[1.92, 1.3, -3.05], [0.6, 0.9, 0.6]],
   out: [[5.1, 1.2, -0.75], [0.4, 2.4, 1.5]],
   lantern: [[10.2, 0.6, 3.3], [0.7, 1.2, 0.7]],
@@ -48,8 +49,12 @@ const PINNED = new Set<PlaceId>(["out", "in", "aboard", "ashore", "projects"])
 /** How fast Karl walks, in units a second. */
 const EASY = 1.45
 const BRISK = 1.9
+/** Seconds it takes to go into the screen of the computer, or back out of it. */
+const DIVE = 1.5
 
 type Shot = { eye: THREE.Vector3; look: THREE.Vector3 }
+
+const smooth = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
 
 /** The room, the pier, and the ship, with Karl walking around in them. */
 export class World {
@@ -78,6 +83,10 @@ export class World {
   private aside = 0
   private talking = false
   private reading = false
+  /** On the way into the computer (1) or out of it (-1), how far, and where it started. */
+  private dive: { way: 1 | -1; t: number; from: Shot } | null = null
+  private over = false
+  private left = false
   private size = [1, 1]
   /** Where the pointer is, -1 to 1 each way, and how far the camera has followed. */
   private pointer = [0, 0]
@@ -90,11 +99,13 @@ export class World {
   private still = prefersReducedMotion()
   private stop = new AbortController()
 
-  static async create(canvas: HTMLCanvasElement, night: boolean, events: WorldEvents) {
-    return new World(canvas, night, events, await loadModels())
+  /** `harborDark`: whether the 3D harbor will open at night, for the computer that shows it. */
+  static async create(canvas: HTMLCanvasElement, night: boolean, harborDark: boolean, events: WorldEvents) {
+    const [models, shown] = await Promise.all([loadModels(), loadScreen(harborDark)])
+    return new World(canvas, night, shown, events, models)
   }
 
-  private constructor(private canvas: HTMLCanvasElement, night: boolean, private events: WorldEvents, models: Models) {
+  private constructor(private canvas: HTMLCanvasElement, night: boolean, shown: THREE.Texture, private events: WorldEvents, models: Models) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" })
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
@@ -102,7 +113,7 @@ export class World {
     this.night = this.nightGoal = night ? 1 : 0
     this.karl = new Karl(models.karl)
     this.ship = new Ship(this.air.glowing("#3b6170", "#ffc873"), this.air.glowing("#fbeec4", "#ffd07a"))
-    this.room = room(models.room, this.air)
+    this.room = room(models.room, this.air, shown)
     this.breach = new Breach(models.whale)
     this.scene.add(this.air.group, harbor(this.air), this.ship.group, this.breach.group, this.room.group, this.karl.group)
     this.resize()
@@ -119,6 +130,7 @@ export class World {
       }
       window.addEventListener("pointermove", onMove, { signal })
     }
+    window.addEventListener("pointermove", this.onOver, { signal })
     canvas.addEventListener("click", this.onTap, { signal })
     document.addEventListener("visibilitychange", () => (document.hidden ? this.pause() : this.play()), { signal })
     this.play()
@@ -152,6 +164,7 @@ export class World {
 
   /** Walks up to a place and does what is done there. */
   goTo(id: PlaceId) {
+    if (this.dive) return
     const place = placeOf(id)
     this.events.onWalk()
     if (this.still) {
@@ -171,13 +184,21 @@ export class World {
     this.facing = Math.atan2(look[0] - stand[0], look[1] - stand[1])
     this.shot = this.frame()
   }
+  /** At the desk, coming back out of the computer. */
+  leaveScreen() {
+    this.put("computer")
+    this.left = false
+    this.aside = 0
+    this.dive = this.still ? null : { way: -1, t: 0, from: this.frame() }
+    this.draw(0)
+  }
   isAt(id: PlaceId) {
     const { stand } = placeOf(id)
     return Math.hypot(stand[0] - this.spot[0], stand[1] - this.spot[1]) < 1.2
   }
 
   private onKey = (e: KeyboardEvent) => {
-    if (this.reading || e.metaKey || e.ctrlKey || e.altKey) return
+    if (this.reading || this.dive || e.metaKey || e.ctrlKey || e.altKey) return
     const on = e.target as HTMLElement
     if (KEYS[e.code]) {
       e.preventDefault()
@@ -189,8 +210,8 @@ export class World {
     }
   }
 
-  private onTap = (e: MouseEvent) => {
-    if (this.reading) return
+  /** What is under the pointer, and the ray that found it. */
+  private pick(e: MouseEvent) {
     const r = this.canvas.getBoundingClientRect()
     const ray = new THREE.Raycaster()
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), this.camera)
@@ -206,6 +227,21 @@ export class World {
         picked = id
       }
     }
+    return { picked, ray }
+  }
+
+  /** The computer lights up under a mouse, since it is the one thing here that leads out of the world. */
+  private onOver = (e: PointerEvent) => {
+    const free = e.pointerType === "mouse" && this.zone === "room" && !this.reading && !this.dive
+    const tag = this.tags.get("computer")
+    this.over = free && (e.target === this.canvas ? this.pick(e).picked === "computer" : !!tag?.contains(e.target as Node))
+    this.canvas.style.cursor = this.over ? "pointer" : ""
+    tag?.toggleAttribute("data-over", this.over)
+  }
+
+  private onTap = (e: MouseEvent) => {
+    if (this.reading || this.dive) return
+    const { picked, ray } = this.pick(e)
     if (picked) return this.goTo(picked)
     // the floor: the deck if it is in front, else the planks
     const plane = (y: number) => ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3())
@@ -244,6 +280,16 @@ export class World {
     this.camera.updateProjectionMatrix()
   }
 
+  /** Right in front of the computer, with nothing but its screen in view. */
+  private atScreen(): Shot {
+    const { x, y, z, w, h, lean, yaw } = SCREEN
+    const look = new THREE.Vector3(x, y, z)
+    const half = Math.tan((this.camera.fov * Math.PI) / 360)
+    const back = Math.min(h / 2 / half, w / 2 / half / this.camera.aspect) * 0.995
+    const out = new THREE.Vector3(0, 0, 1).applyEuler(new THREE.Euler(lean, yaw, 0, "YXZ"))
+    return { eye: out.multiplyScalar(back).add(look), look }
+  }
+
   /** Where the camera belongs right now. */
   private frame(): Shot {
     const [x, z] = this.spot
@@ -260,6 +306,10 @@ export class World {
     const zone = zoneOf(x, z)
     if (zone === "room") {
       const fx = tall ? x : 0.3 + x * 0.3
+      if (this.errand === "computer") {
+        // already on its way there while Karl walks over
+        return { eye: v(-0.1, 2.35, 5.2 * back), look: v(-0.2, 1.3, -2.6) }
+      }
       return { eye: v(fx, 3.9, 11.9 * back), look: v(fx, tall ? 1.9 : 1.55, -1) }
     }
     if (zone === "deck") {
@@ -338,11 +388,31 @@ export class World {
       const [x, z] = this.spot
       if (this.turn(look[0] - x, look[1] - z, dt) < 0.12) {
         const id = this.errand
+        if (id === "computer") {
+          this.dive = { way: 1, t: 0, from: { eye: this.shot.eye.clone(), look: this.shot.look.clone() } }
+          this.over = false
+        } else this.events.onReach(id)
         this.errand = null
-        this.events.onReach(id)
       }
     } else if (this.talking) this.turn(0.12, 1, dt)
     this.speed = pace
+  }
+
+  /** Goes on into the computer or out of it; returns how far in the view is, 0 to 1. */
+  private plunge(dt: number) {
+    if (!this.dive) return 0
+    const { way, from } = this.dive
+    const t = (this.dive.t = Math.min(1, this.dive.t + dt / DIVE))
+    const into = smooth(way > 0 ? t : 1 - t)
+    const to = this.atScreen()
+    this.shot.eye.lerpVectors(from.eye, to.eye, into)
+    this.shot.look.lerpVectors(from.look, to.look, into)
+    if (t === 1 && way < 0) this.dive = null
+    else if (t === 1 && !this.left) {
+      this.left = true
+      this.events.onReach("computer")
+    }
+    return into
   }
 
   /** Picks up speed, or slows down. */
@@ -378,17 +448,20 @@ export class World {
     front.visible = this.closed > 0.02
     front.scale.y = Math.max(0.01, this.closed)
 
-    const want = this.frame()
     const ease = this.still ? 1 : 1 - Math.exp(-dt * 2.6)
-    this.shot.eye.lerp(want.eye, ease)
-    this.shot.look.lerp(want.look, ease)
+    const into = this.plunge(dt)
+    if (!this.dive) {
+      const want = this.frame()
+      this.shot.eye.lerp(want.eye, ease)
+      this.shot.look.lerp(want.look, ease)
+    }
     // the camera leans a little after the pointer
     const depth = this.shot.eye.distanceTo(this.shot.look)
     const slow = 1 - Math.exp(-dt * 3.5)
     this.drift = this.drift.map((d, i) => d + (this.pointer[i] - d) * slow)
     this.camera.position.copy(this.shot.eye)
-    this.camera.position.x += this.drift[0] * depth * 0.035
-    this.camera.position.y -= this.drift[1] * depth * 0.02
+    this.camera.position.x += this.drift[0] * depth * 0.035 * (1 - into)
+    this.camera.position.y -= this.drift[1] * depth * 0.02 * (1 - into)
     this.camera.lookAt(this.shot.look)
     const [w, h] = this.size
     this.aside += ((this.reading && w > 1000 ? Math.min(336, w * 0.24) : 0) - this.aside) * ease
@@ -398,6 +471,7 @@ export class World {
 
     this.air.update(this.still ? 0 : this.time, this.night, new THREE.Vector3(x + (zone === "room" ? 0 : 4), 0, zone === "room" ? 0 : -5))
     this.ship.update(this.still ? 3 : this.time, this.night)
+    this.room.light(!this.dive && (this.over || this.near === "computer"), into > 0)
     this.room.update(this.still ? 3 : this.time)
     if (!this.still) this.breach.update(dt, () => this.beyond())
 
@@ -413,7 +487,7 @@ export class World {
     const [w, h] = this.size
     for (const place of PLACES) {
       const tag = this.tags.get(place.id)
-      const shown = place.zone === zone && !this.talking
+      const shown = place.zone === zone && !this.talking && !this.dive
       if (shown) {
         const from = place.id === "aboard" ? [13.05, -1.6] : place.id === "ashore" ? [13.05, -6.2] : place.id === "out" ? [4.4, -0.75] : place.id === "in" ? [6, -0.75] : place.stand
         const d = Math.hypot(from[0] - this.spot[0], from[1] - this.spot[1])

@@ -165,12 +165,31 @@ body {
 }
 
 /* Same harbor, shown while the 3D one loads or when it can't run */
-.harbor-still {
+.harbor-still,
+[data-harbor] #root:empty {
   background: #111d35 url('/harbor-day.png') center / cover;
   image-rendering: pixelated;
 }
-html.dark .harbor-still {
+html.dark .harbor-still,
+html.dark[data-harbor] #root:empty {
   background-image: url('/harbor-night.png');
+}
+
+/* the way back to the pier, in the corner the harbor leaves free */
+.desk-link {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 40;
+}
+@media (max-width: 639px) {
+  /* under the rail, which runs along the top */
+  .desk-link {
+    top: 3.4rem;
+    left: 0.75rem;
+    padding: 0.35rem 0.7rem;
+    font-size: 0.75rem;
+  }
 }
 
 /* Keeps text readable where it crosses clouds or a coastline */

@@ -6,9 +6,11 @@ import { ThemeProvider } from "@/theme"
 export default function App() {
   return (
     <ThemeProvider first="light">
-      <BrowserRouter basename={`${import.meta.env.BASE_URL}pier`}>
+      <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "") || undefined}>
         <Routes>
           <Route path="/:spot?" element={<PierShell />} />
+          {/* an address nothing is at */}
+          <Route path="*" element={<PierShell />} />
         </Routes>
       </BrowserRouter>
     </ThemeProvider>

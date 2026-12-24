@@ -155,6 +155,7 @@ html.dark body {
   z-index: 6;
 }
 .tag[data-near] .tag-name,
+.tag[data-over] .tag-name,
 .tag:focus-visible .tag-name {
   background: var(--blue);
   font-size: 1.35rem;

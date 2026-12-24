@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react"
+import DeskLink from "~/components/atoms/desk-link"
 import HarborConsole from "~/components/organisms/harbor-console"
 import HarborPager from "~/components/organisms/harbor-pager"
 import HarborRail from "~/components/organisms/harbor-rail"
@@ -26,6 +27,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       </main>
       <HarborConsole status={status} command={command} />
       <HarborPager />
+      <DeskLink />
       <PictureViewer />
     </div>
   )

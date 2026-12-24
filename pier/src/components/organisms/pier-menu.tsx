@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { asset } from "@/asset"
-import { SPOTS } from "../../spots"
+import { addressOf, SPOTS } from "../../spots"
 
 type Props = {
   night: boolean
@@ -61,7 +61,7 @@ export default function PierMenu({ night, fixed, onLamp }: Props) {
         <ul>
           {SPOTS.map((s) => (
             <li key={s.id}>
-              <Link to={`/${s.id}`} onClick={() => setOpen(false)}>
+              <Link to={addressOf(s.id)} onClick={() => setOpen(false)}>
                 {s.name}
               </Link>
             </li>
@@ -69,10 +69,7 @@ export default function PierMenu({ night, fixed, onLamp }: Props) {
         </ul>
         <ul className="menu-more">
           <li>
-            <a href={asset("")}>3D harbor</a>
-          </li>
-          <li>
-            <a href={asset("2d/")}>2D ocean</a>
+            <a href={asset("3d")}>3D harbor</a>
           </li>
         </ul>
       </nav>

@@ -3,7 +3,6 @@ import TerminalWindow from "~/components/atoms/terminal-window"
 import ContactForm from "~/components/molecules/contact-form"
 import Panel from "~/components/molecules/panel"
 import Scene from "~/components/molecules/scene"
-import { asset } from "@/asset"
 import { CONTACT } from "@/data"
 import { CLOUD } from "~/story/stages"
 
@@ -44,10 +43,7 @@ export default function CloudScene() {
           </div>
         </TerminalWindow>
         <p className="sky-text font-mono text-xs">
-          Designed &amp; built by Karl Lacap, 2026 ·{" "}
-          <a href={asset("2d/")} className="underline underline-offset-4">
-            2D version
-          </a>
+          Designed &amp; built by Karl Lacap, 2026
         </p>
       </Panel>
     </Scene>

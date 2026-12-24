@@ -9,5 +9,3 @@ summary: The whole site is now one voyage through a voxel harbor, built from cub
 
 The portfolio is now a 3D harbor: one scrolling journey where the whale sails
 past every section, and the photos hang on a line over the ship.
-
-The 2D ocean is still there, at [/2d](/2d/).

@@ -4,6 +4,7 @@ import Panel from "~/components/molecules/panel"
 import Scene from "~/components/molecules/scene"
 import { ABOUT, CONTACT } from "@/data"
 import { LOG, when } from "@/log/entries"
+import { HARBOR } from "~/story/stages"
 
 /** Slides away as the camera draws level; nearer layers slide faster. */
 function Drift({ depth, children }: { depth: number; children: ReactNode }) {
@@ -39,7 +40,7 @@ export default function IntroScene() {
         </Drift>
         <Drift depth={300}>
           <div className="mt-6 flex flex-wrap gap-4">
-            <Link to="/images" className="key-blue">
+            <Link to={`${HARBOR}/images`} className="key-blue">
               View projects
             </Link>
             <a href={CONTACT.cv} download={CONTACT.cvFile} className="key-dark">

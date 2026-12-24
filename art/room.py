@@ -216,7 +216,7 @@ for i, (x, c, long) in enumerate(((-.45, "#8a9a5b", .3), (-.13, "#a98bb0", .34),
         a, b = rnd.uniform(-.34, .34), rnd.uniform(-.3, .3)
         r.add(leaf((x + a * .03, 1.45, Z0 + .09 + b * .03), (math.pi + b, 0, a), long * rnd.uniform(.7, 1), .16), c if k % 4 else "#cbb98a", 30 + i, sway=sway)
 
-# ---------------------------------------------------------------- the desk: books, a mug, a notebook, and a lamp
+# ---------------------------------------------------------------- the desk: books, a mug, a notebook, and a lamp (the computer is further down)
 top = .84
 a, b, c, d = -.85, 3.1, Z0 + .08, -2.42
 m = (c + d) / 2
@@ -242,7 +242,7 @@ def book(x, y, z, size, turn, color):
 
 y = top
 for w, h, dp, turn, color in ((.46, .075, .33, .05, BLUE), (.42, .06, .3, -.1, RED), (.38, .07, .28, .16, GREEN)):
-    y = book(-.3, y, -3.08, (w, h, dp), turn, color)
+    y = book(2.84, y, -3.12, (w, h, dp), turn, color)
 x = .22
 for t, tall, color in ((.075, .33, YELLOW), (.06, .29, TEAL_DARK), (.09, .36, PLUM), (.065, .31, CREAM)):
     r.add(block((t, tall, .25), (x + t / 2, top, -3.2)), color)
@@ -340,6 +340,48 @@ for p, q in zip(hooks, hooks[1:]):
         x, y, z = hang(i / 7)
         r.add(cyl(.02, .026, .05, (x, y - .03, z), 8), DEEP, 53)
         bulbs.add(ball((.036, .05, .036), (x, y - .095, z), n=12, m=8), "#ffffff")
+
+# ---------------------------------------------------------------- the computer; what it shows is SCREEN in layout.ts
+SHELL, SHELL_DARK, KEY = "#e9dfc6", "#cdbf9f", "#f6f1e2"
+sx, sy, sz, sw, sh = -.22, 1.262, -2.97, .72, .405  # the middle of the glass, and its size
+lean, yaw = -.07, .1
+C1 = 170
+
+
+def computer(shape, color, ink):
+    r.add((turned(turned(shape[0], (lean, 0, 0)), (0, yaw, 0)) + (sx, sy, sz), shape[1]), color, ink)
+
+
+def slab(w, h, z, y=0):
+    """A rectangle with its corners taken off."""
+    w, h, c = w / 2, h / 2, .028
+    return [(x, y + v, z) for x, v in ((-w + c, -h), (w - c, -h), (w, -h + c), (w, h - c), (w - c, h), (-w + c, h), (-w, h - c), (-w, -h + c))]
+
+
+# a frame round the glass, deeper below it, and a back that narrows like a tube's
+low = -.028
+computer(grid([slab(sw + .05, sh + .05, -.012), slab(sw + .075, sh + .075, .022), slab(sw + .15, sh + .19, .022, low), slab(sw + .17, sh + .21, .002, low), slab(sw + .17, sh + .21, -.1, low)], True), SHELL, C1)
+computer(grid([slab(sw + .13, sh + .17, -.1, low), slab(sw + .09, sh + .12, -.2, low), slab(.5, .36, -.4, -.03), slab(.44, .3, -.42, -.03)], True, True), SHELL_DARK, C1 + 1)
+computer(grid([slab(sw + .051, sh + .051, -.011), slab(.1, .1, -.012)], True, True), INKY, C1 + 2)
+computer(box((.055, .018, .012), (sw / 2 - .02, -sh / 2 - .072, .024)), RED, C1 + 3)
+for i in range(5):
+    computer(box((.012, .026, .008), (-sw / 2 + .02 + i * .026, -sh / 2 - .072, .022)), SHELL_DARK, C1 + 4)
+put = lambda shape: (turned(shape[0], (0, yaw, 0)) + (sx, top, sz), shape[1])
+r.add(put(block((.44, .035, .32), (0, 0, -.16))), SHELL_DARK, C1 + 5)
+r.add(put(cyl(.09, .12, .08, (0, .06, -.17), 20)), SHELL, C1 + 6)
+# keyboard and mouse, each on its wire
+kb = lambda shape: (turned(shape[0], (.05, yaw, 0)) + (sx + .02, top, -2.63), shape[1])
+r.add(kb(block((.6, .028, .205), (0, .004, 0))), SHELL, C1 + 7)
+for row, keys in enumerate(((1, 1, 1, 1, 1, 1, 1, 1, 1, 1.6), (1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1.1), (1.2, 1.2, 5.2, 1.2, 1.8))):
+    x, unit = -.275, .55 / sum(keys)
+    for n, w in enumerate(keys):
+        r.add(kb(block((w * unit - .009, .015, .048), (x + w * unit / 2, .032, -.062 + row * .06))), RED if (row, n) == (0, 0) else TEAL if (row, n) == (0, 9) else KEY, C1 + 8 + (row + n) % 2)
+        x += w * unit
+r.add(tube([(sx, top + .02, -2.735), (sx - .03, top + .012, -2.79), (sx + .02, top + .014, -2.86)], .008, 6), INKY, C1 + 10)
+mx_, mz_ = .3, -2.62
+r.add(ball((.042, .034, .064), (mx_, top + .012, mz_), (0, -.12, 0), 18, 10), SHELL, C1 + 11)
+r.add(box((.006, .012, .05), (mx_ + .004, top + .042, mz_ - .034), (-.35, -.12, 0)), INKY, C1 + 12)
+r.add(tube([(mx_ + .008, top + .016, mz_ - .06), (mx_ + .03, top + .01, -2.8), (.2, top + .01, -2.95), (.1, top + .012, -3.05)], .007, 6), INKY, C1 + 10)
 
 # ---------------------------------------------------------------- what closes the house, seen from the pier
 f = front

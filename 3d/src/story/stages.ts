@@ -1,13 +1,16 @@
 import { EXPERIENCE, PROJECTS, projectId } from "@/data"
 
+/** Where the harbor lives; the pier is at the root. */
+export const HARBOR = "/3d"
+
 /** Places along the harbor, in sailing order. These are the navigation. */
 export const STOPS = [
-  { id: "harbor", label: "Harbor", path: "/", title: "Karl Lacap — Portfolio" },
-  { id: "build", label: "Build", path: "/build", title: "Build — Karl Lacap" },
-  { id: "images", label: "Images", path: "/images", title: "Images — Karl Lacap" },
-  { id: "certified", label: "Certified", path: "/certified", title: "Certified — Karl Lacap" },
-  { id: "network", label: "Network", path: "/network", title: "Network — Karl Lacap" },
-  { id: "cloud", label: "Cloud", path: "/cloud", title: "Cloud — Karl Lacap" },
+  { id: "harbor", label: "Harbor", path: HARBOR, title: "Karl Lacap — Portfolio" },
+  { id: "build", label: "Build", path: `${HARBOR}/build`, title: "Build — Karl Lacap" },
+  { id: "images", label: "Images", path: `${HARBOR}/images`, title: "Images — Karl Lacap" },
+  { id: "certified", label: "Certified", path: `${HARBOR}/certified`, title: "Certified — Karl Lacap" },
+  { id: "network", label: "Network", path: `${HARBOR}/network`, title: "Network — Karl Lacap" },
+  { id: "cloud", label: "Cloud", path: `${HARBOR}/cloud`, title: "Cloud — Karl Lacap" },
 ] as const
 
 export type StopId = (typeof STOPS)[number]["id"]
@@ -37,7 +40,7 @@ export const STAGES: Stage[] = [
     id: "harbor",
     name: "Harbor",
     stop: "harbor",
-    path: "/",
+    path: HARBOR,
     command: "docker pull portfolio:latest",
     status: "RUNNING",
     screens: 1.9,
@@ -47,7 +50,7 @@ export const STAGES: Stage[] = [
     id: "about",
     name: "About me",
     stop: "build",
-    path: "/about",
+    path: `${HARBOR}/about`,
     command: "docker inspect karl",
     status: "INSPECTING",
     screens: 1.8,
@@ -57,7 +60,7 @@ export const STAGES: Stage[] = [
     id: "build",
     name: "Tech stack",
     stop: "build",
-    path: "/build",
+    path: `${HARBOR}/build`,
     command: "docker build -t karl/stack .",
     status: "BUILDING",
     screens: 3.6,
@@ -67,7 +70,7 @@ export const STAGES: Stage[] = [
     id: "images",
     name: "Projects",
     stop: "images",
-    path: "/images",
+    path: `${HARBOR}/images`,
     command: "docker images",
     status: "TAGGED",
     screens: 2,
@@ -77,7 +80,7 @@ export const STAGES: Stage[] = [
     id: `run-${projectId(project.name)}`,
     name: project.name,
     stop: "images" as const,
-    path: `/images/${projectId(project.name)}`,
+    path: `${HARBOR}/images/${projectId(project.name)}`,
     command: `docker run -d ${projectId(project.name)}`,
     status: "RUNNING",
     screens: 2.1,
@@ -87,7 +90,7 @@ export const STAGES: Stage[] = [
     id: "certified",
     name: "Certifications",
     stop: "certified",
-    path: "/certified",
+    path: `${HARBOR}/certified`,
     command: "docker trust inspect karl",
     status: "VERIFIED",
     screens: 2.4,
@@ -97,7 +100,7 @@ export const STAGES: Stage[] = [
     id: "honors",
     name: "Achievements",
     stop: "certified",
-    path: "/honors",
+    path: `${HARBOR}/honors`,
     command: "docker history wins",
     status: "VERIFIED",
     screens: 4.6,
@@ -107,7 +110,7 @@ export const STAGES: Stage[] = [
     id: "network",
     name: "Experience",
     stop: "network",
-    path: "/network",
+    path: `${HARBOR}/network`,
     command: "docker logs experience",
     status: "CONNECTED",
     // the same time on every job, however many there are
@@ -118,7 +121,7 @@ export const STAGES: Stage[] = [
     id: "cloud",
     name: "Resume and contact",
     stop: "cloud",
-    path: "/cloud",
+    path: `${HARBOR}/cloud`,
     command: "docker run -p 3000:3000 contact",
     status: "EXPOSED :3000",
     screens: 1.2,
@@ -188,7 +191,7 @@ export const STEPS: Step[] = STAGES.flatMap(({ name, rest }, i): Step[] => {
   return [{ name, at: i + rest, seconds: 2 }]
 })
 
-/** Addresses from before the site was a single harbor. */
+/** Names of sections from before the site was a single harbor. */
 const MOVED: Record<string, string> = {
   "/stack": "/build",
   "/projects": "/images",
@@ -200,10 +203,10 @@ const MOVED: Record<string, string> = {
 
 /** Stage for an address; unknown ones open at the harbor entrance. */
 export function stageAt(pathname: string, hash = ""): number {
-  const clean = pathname.replace(/\/+$/, "") || "/"
+  const clean = pathname.replace(HARBOR, "").replace(/\/+$/, "")
   const path =
     clean === "/projects" && hash
       ? `/images/${hash.slice(1)}`
       : (MOVED[clean] ?? clean)
-  return Math.max(0, STAGES.findIndex((stage) => stage.path === path))
+  return Math.max(0, STAGES.findIndex((stage) => stage.path === HARBOR + path))
 }

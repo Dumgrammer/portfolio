@@ -14,6 +14,9 @@ export const SHIP_Z = -9.6
 export const CARGO = { x: 11.6, length: 3.1, depth: 2.4, height: 2.35, z: -9 }
 export const GANGWAY = { x0: 12.45, x1: 13.65, z0: -6.1, z1: -1.7 }
 
+/** The glass of the computer on the desk: its middle, its size, and how it is turned. `art/room.py` has the same. */
+export const SCREEN = { x: -0.22, y: 1.262, z: -2.97, w: 0.72, h: 0.405, lean: -0.07, yaw: 0.1 }
+
 type Rect = [x0: number, x1: number, z0: number, z1: number]
 
 /** Floor that can be walked on. */
@@ -56,7 +59,7 @@ export const canStep = (x: number, z: number, toX: number, toZ: number) =>
 export type Zone = "room" | "pier" | "deck"
 export const zoneOf = (x: number, z: number): Zone => (x < ROOM.x1 ? "room" : heightAt(x, z) > 1 ? "deck" : "pier")
 
-export type PlaceId = SpotId | "lamp" | "lantern" | "out" | "in" | "aboard" | "ashore"
+export type PlaceId = SpotId | "computer" | "lamp" | "lantern" | "out" | "in" | "aboard" | "ashore"
 export type Place = {
   id: PlaceId
   name: string
@@ -84,6 +87,7 @@ export const PLACES: Place[] = [
   { id: "projects", name: "Projects", mark: [-3.1, 1.75, -3.1], stand: [-3.1, -2.5], look: [-3.2, -4], zone: "room" },
   { id: "log", name: "Captain's log", mark: [1.05, 1.2, -2.7], stand: [0.95, -1.95], look: [1.05, -3], zone: "room" },
   { id: "contact", name: "Coffee chat", mark: [-3.55, 1.5, 0.65], stand: [-2.6, 0.65], look: [-3.55, 0.65], zone: "room" },
+  { id: "computer", name: "3D portfolio", mark: [-0.22, 1.66, -3], stand: [0.42, -1.95], look: [-0.15, -3], zone: "room" },
   { id: "lamp", name: "Lamp", mark: [1.92, 1.85, -3], stand: [2.0, -1.95], look: [1.95, -3], zone: "room" },
   { id: "out", name: "Go outside", mark: [4.9, 2.15, -0.75], stand: [7.6, 0.2], look: [12, -3], zone: "room" },
   { id: "in", name: "Go inside", mark: [5.3, 2.9, -0.75], stand: [3.5, -0.4], look: [0, 1.5], zone: "pier" },
