@@ -9,8 +9,8 @@ import CafeTable from "../molecules/cafe-table"
 import Chart from "../molecules/chart"
 import ChartMap from "../molecules/chart-map"
 import Crate from "../molecules/crate"
-import Notebook from "../molecules/notebook"
 import Shelf from "../molecules/shelf"
+import Notebook from "./notebook"
 
 /** What every section puts on the thing it opens as: its name, and the way out. */
 type Parts = { title: ReactNode; close: ReactNode; hint?: string; paint?: BoxPaint }
@@ -188,6 +188,7 @@ function Log({ title, close }: Parts) {
   return (
     <Notebook
       title={title}
+      name={spotOf("log")!.name}
       close={close}
       first={
         <>
@@ -199,7 +200,7 @@ function Log({ title, close }: Parts) {
       }
     >
       <ol>
-        {LOG.slice(0, 6).map((entry) => (
+        {LOG.slice(0, 12).map((entry) => (
           <li key={entry.slug}>
             <p className="notebook-date">
               {when(entry)}, {KINDS.find((k) => k.kind === entry.kind)?.name.toLowerCase()}

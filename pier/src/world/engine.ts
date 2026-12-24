@@ -47,6 +47,11 @@ const KEYS: Record<string, [number, number]> = {
 /** Always within reach: the ways to somewhere else, and what people come for. */
 const PINNED = new Set<PlaceId>(["out", "in", "aboard", "ashore", "projects"])
 
+/** A name tag on screen: the middle of its lower edge, its size, and who gives way to whom. */
+type Tag = { id: PlaceId; tag: HTMLElement; x: number; y: number; wide: number; high: number; rank: number }
+/** Between two tags, with the slate side of each. */
+const TAG_GAP = 13
+
 /** How fast Karl walks, in units a second. */
 const EASY = 1.45
 /** Backward, with the stool in hand. */
@@ -91,6 +96,8 @@ export class World {
   private breach: Breach
   private room: ReturnType<typeof room>
   private tags = new Map<PlaceId, HTMLElement>()
+  /** How far each tag is from where it would be, to leave room for the others. */
+  private moved = new Map<PlaceId, number>()
   private held = new Set<string>()
   private errand: PlaceId | null = null
   private near: PlaceId | null = null
@@ -590,16 +597,40 @@ export class World {
     this.room.update(this.still ? 3 : this.time)
     if (!this.still) this.breach.update(dt, () => this.beyond())
 
-    this.name(zone)
+    this.name(zone, dt)
     this.ink.render(this.scene, this.camera, this.still ? 0 : Math.floor(this.time * 2.5) % 3)
   }
 
+  /**
+   * Keeps the name tags off each other. The one Karl is next to stays, then those over their places, and those that
+   * wait at the edge give way first, since they can be at any height.
+   */
+  private spread(seen: Tag[], h: number, dt: number) {
+    const placed: { l: number; r: number; t: number; b: number }[] = []
+    for (const { id, tag, x, y, wide, high, rank } of seen.sort((a, b) => a.rank - b.rank)) {
+      const now = this.moved.get(id)
+      const [l, r] = [x - wide / 2, x + wide / 2]
+      const beside = placed.filter((p) => l < p.r + TAG_GAP && r > p.l - TAG_GAP)
+      const free = (off: number) => {
+        const b = y + off
+        return b - high > 4 && b < h - 4 && !beside.some((p) => b - high < p.b + TAG_GAP - 0.5 && b > p.t - TAG_GAP + 0.5)
+      }
+      const cost = (off: number) => Math.abs(off) * (off > 0 && rank === 1 ? 1.6 : 1) - (now !== undefined && Math.sign(now) === Math.sign(off) ? 12 : 0)
+      const goal = [0, ...beside.flatMap((p) => [p.t - TAG_GAP - y, p.b + TAG_GAP + high - y])].filter(free).sort((a, b) => (a === 0 ? -1 : b === 0 ? 1 : cost(a) - cost(b)))[0] ?? 0
+      const off = now === undefined || this.still ? goal : now + (goal - now) * (1 - Math.exp(-dt * 14))
+      this.moved.set(id, off)
+      placed.push({ l, r, t: y + goal - high, b: y + goal })
+      tag.style.transform = `translate(${x.toFixed(1)}px, ${(y + off).toFixed(1)}px) translate(-50%, -100%)`
+    }
+  }
+
   /** Puts the name tags over their places, and finds the nearest. */
-  private name(zone: Zone) {
+  private name(zone: Zone, dt: number) {
     let near: PlaceId | null = null
     let least = REACH
     const at = new THREE.Vector3()
     const [w, h] = this.size
+    const seen: Tag[] = []
     for (const place of PLACES) {
       const tag = this.tags.get(place.id)
       const shown = place.zone === zone && !this.talking && !this.dive
@@ -623,15 +654,17 @@ export class World {
       const edge = beyond ? (sx < 0 ? "left" : "right") : ""
       if (tag.dataset.edge !== edge) tag.dataset.edge = edge
       if (beyond) sy = h * 0.74
-      const seen = shown && (beyond || (sx > 0 && sx < w && sy > 0 && sy < h))
-      if (seen) {
-        const half = tag.offsetWidth / 2 + 6
-        sx = Math.min(w - half, Math.max(half, sx))
-        sy = Math.max(sy, tag.offsetHeight + 4)
+      const inView = shown && (beyond || (sx > 0 && sx < w && sy > 0 && sy < h))
+      tag.style.visibility = inView ? "visible" : "hidden"
+      if (!inView) {
+        this.moved.delete(place.id)
+        continue
       }
-      tag.style.visibility = seen ? "visible" : "hidden"
-      if (seen) tag.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`
+      const [wide, high] = [tag.offsetWidth, tag.offsetHeight]
+      sx = Math.min(w - wide / 2 - 6, Math.max(wide / 2 + 6, sx))
+      seen.push({ id: place.id, tag, x: sx, y: Math.max(sy, high + 4), wide, high, rank: this.near === place.id ? 0 : beyond ? 2 : 1 })
     }
+    this.spread(seen, h, dt)
     if (this.sitting.place && this.sitting.isAt(this.sitting.place) && near) near = this.sitting.place
     if (near !== this.near) {
       this.near = near

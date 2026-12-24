@@ -10,8 +10,11 @@ const WAVE = 2.8
 /** The arms are modeled held out by this much (`SPREAD` in `art/karl.py`). */
 const SPREAD = 0.6
 
-/** A hand that is on something: where the wrist goes, how much (0 to 1), how far the palm is turned down, and how far the fingers close. */
-export type Hand = { at: THREE.Vector3; w: number; palm: number; grip?: number }
+/**
+ * A hand that is on something: where the wrist goes, how much (0 to 1), how far the palm is turned down, and how far the fingers close.
+ * Round a thing, it also points `along` and the palm `faces` some way, and the elbow goes towards `elbow`.
+ */
+export type Hand = { at: THREE.Vector3; w: number; palm: number; grip?: number; along?: THREE.Vector3; faces?: THREE.Vector3; elbow?: THREE.Vector3 }
 /**
  * What else the body does, each from 0 to 1: how far it has sat down on something `high`, is crouching, or is down
  * on the right knee. `back` walks backward, in short steps. It leans forward and looks down by an angle. Then the right hand and the left.
@@ -204,7 +207,8 @@ export class Karl {
     pose.hands.forEach((hand, i) => {
       const k = i ? "L" : "R"
       const out = new THREE.Vector3(i ? 0.6 : -0.6, -1, -0.25).applyQuaternion(this.group.quaternion)
-      const reach = ({ at, w, palm }: Hand) => rig.reach([`arm${k}`, `fore${k}`, `hand${k}`], at, out, (i ? 1 : -1) * palm * (Math.PI / 2), w)
+      const reach = ({ at, w, palm, along, faces, elbow }: Hand) =>
+        rig.reach([`arm${k}`, `fore${k}`, `hand${k}`], at, elbow ?? out, (i ? 1 : -1) * palm * (Math.PI / 2), w, along && faces && { fingers: `fingers${k}`, along, palm: faces })
       // on a seat the hands rest on the thighs, unless there is something to do
       if (sit) {
         const [hip, knee] = [`leg${k}`, `shin${k}`].map((n) => rig.bone(n).getWorldPosition(new THREE.Vector3()))

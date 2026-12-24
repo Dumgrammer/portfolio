@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import Doodle from "~/components/atoms/doodle"
 import LogCalendar from "~/components/organisms/log-calendar"
@@ -9,7 +9,6 @@ import { KINDS, LOG, MONTHS, type LogEntry } from "@/log/entries"
 
 /** Bound in the order things happened, after the calendar and the contents. */
 const BOUND = [...LOG].reverse()
-const pageOf = (entry: LogEntry) => BOUND.indexOf(entry) * 2 + 3
 const addressOf = (spread: number) => (spread ? `/log/${BOUND[spread - 1].slug}` : "/log")
 const NEWEST = LOG.find((e) => !e.upcoming)
 
@@ -23,6 +22,9 @@ export default function Logbook() {
   const navigate = useNavigate()
   const entry = BOUND.find((e) => e.slug === slug)
   const at = entry ? BOUND.indexOf(entry) + 1 : 0
+  /** The page each spread starts at, which depends on how much fits on one. */
+  const [starts, setStarts] = useState<number[]>([])
+  const pageOf = (e: LogEntry) => starts[BOUND.indexOf(e) + 1] ?? BOUND.indexOf(e) * 2 + 3
   const lost = Boolean(slug && !entry)
 
   const kind = KINDS.find((k) => k.kind === params.get("kind"))
@@ -37,66 +39,30 @@ export default function Logbook() {
     document.title = entry ? `${entry.title} — Captain's log` : "Captain's log — Karl Lacap"
   }, [entry])
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
-      const to = e.key === "ArrowRight" ? at + 1 : e.key === "ArrowLeft" ? at - 1 : -1
-      if (to >= 0 && to <= BOUND.length) navigate(addressOf(to))
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [at, navigate])
-
   const onMonth = (year: number, month: number) => {
     const next = new URLSearchParams(params)
     next.set("month", `${year}-${String(month + 1).padStart(2, "0")}`)
     setParams(next, { replace: true, preventScrollReset: true })
   }
 
-  const left = (spread: number) => (
+  const parts = [
     <>
-      <div className="log-body">
-        {spread ? (
-          <EntryOpening entry={BOUND[spread - 1]} />
-        ) : (
-          <>
-            <h1 className="log-title log-cover">Captain&apos;s log</h1>
-            <p className="log-owner">
-              Karl Lacap{first ? `, since ${MONTHS[first.month]} ${first.year}` : ""}
-            </p>
-            <LogCalendar entries={shown} year={year} month={month} onMonth={onMonth} />
-          </>
-        )}
-      </div>
-      <footer className="log-foot">
-        {spread ? <Link to={addressOf(spread - 1)}>← {spread === 1 ? "Contents" : "Turn back"}</Link> : <span />}
-        <span>{spread * 2 + 1}</span>
-      </footer>
-    </>
-  )
-
-  const right = (spread: number) => (
+      <h1 className="log-title log-cover">Captain&apos;s log</h1>
+      <p className="log-owner">
+        Karl Lacap{first ? `, since ${MONTHS[first.month]} ${first.year}` : ""}
+      </p>
+      <LogCalendar entries={shown} year={year} month={month} onMonth={onMonth} />
+    </>,
     <>
-      <div className="log-body">
-        {spread ? (
-          <EntryText entry={BOUND[spread - 1]} />
-        ) : (
-          <>
-            {lost ? <p className="log-lost">The page you were looking for isn&apos;t in here.</p> : null}
-            <LogContents entries={shown} pageOf={pageOf} />
-            <Doodle of="whale" className="mx-auto mt-auto w-3/5 max-w-60 pt-8" />
-          </>
-        )}
-      </div>
-      <footer className="log-foot">
-        <span>{spread * 2 + 2}</span>
-        {spread < BOUND.length ? <Link to={addressOf(spread + 1)}>Next page →</Link> : <span>To be continued</span>}
-      </footer>
-    </>
-  )
+      {lost ? <p className="log-lost">The page you were looking for isn&apos;t in here.</p> : null}
+      <LogContents entries={shown} pageOf={pageOf} />
+      <Doodle of="whale" className="log-tail mx-auto w-3/5 max-w-60 pt-8" />
+    </>,
+    ...BOUND.flatMap((e) => [<EntryOpening entry={e} />, <EntryText entry={e} />]),
+  ]
 
   return (
-    <Notebook at={at} left={left} right={right}>
+    <Notebook at={at} parts={parts} onTurn={(spread) => navigate(addressOf(spread))} onBound={setStarts}>
       <nav aria-label="Index tabs" className="log-tabs">
         <Link to="/log" aria-current={at === 0 && !kind ? "page" : undefined} className="log-tab">
           All

@@ -1,0 +1,114 @@
+/* The pages of a notebook, for both sites; see components/organisms/pages.tsx. What they look like is up to each. */
+.sheets {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  height: 100%;
+  perspective: 2600px;
+  /* swiping sideways turns the page */
+  touch-action: pan-y pinch-zoom;
+}
+.sheets[data-view='1'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sheet {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+.sheet-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: clip;
+  overflow-clip-margin: 0.75rem;
+}
+/* what does not fit goes on in a column beside it, which is the next sheet */
+.sheet-flow {
+  position: absolute;
+  inset: 0;
+  columns: 1;
+  column-gap: 64px;
+  column-fill: auto;
+}
+.sheet-flow :is(li, tr, figure, svg, img, pre) {
+  break-inside: avoid;
+}
+.sheet-flow :is(h1, h2, h3, h4) {
+  break-after: avoid;
+}
+.sheet-foot {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  flex: none;
+  align-items: center;
+  gap: 1rem;
+}
+.sheet-foot > :first-child {
+  justify-self: start;
+}
+.sheet-foot > :last-child {
+  justify-self: end;
+}
+.sheet-foot button {
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+/* the same pages again, out of sight, to see how many sheets they take */
+.sheet-ruler {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* a sheet turning, with the next one on its back */
+.sheet-leaf {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  transform-style: preserve-3d;
+  animation: sheet-turn 0.85s cubic-bezier(0.45, 0.05, 0.3, 1) both;
+}
+.sheet-leaf[data-way='on'] {
+  --to: -180deg;
+  right: 0;
+  transform-origin: left center;
+}
+.sheet-leaf[data-way='back'] {
+  --to: 180deg;
+  left: 0;
+  transform-origin: right center;
+}
+.sheet-leaf > .sheet {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+.sheet-leaf > .sheet + .sheet {
+  transform: rotateY(180deg);
+}
+/* one page at a time: bound on the left, over and out of sight */
+.sheets[data-view='1'] .sheet-leaf {
+  left: 0;
+  right: 0;
+  width: 100%;
+  transform-origin: left center;
+  animation-duration: 0.6s;
+}
+.sheets[data-view='1'] .sheet-leaf[data-way='back'] {
+  --to: -180deg;
+  animation-direction: reverse;
+  animation-timing-function: cubic-bezier(0.7, 0, 0.55, 0.95);
+}
+@keyframes sheet-turn {
+  to {
+    transform: rotateY(var(--to));
+  }
+}

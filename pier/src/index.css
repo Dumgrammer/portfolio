@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Caveat:wght@700&family=Patrick+Hand&family=Patrick+Hand+SC&family=Bungee&display=swap');
 @import 'tailwindcss' source('.');
+@import '../../src/pages.css';
 
 @theme {
   --font-body: 'Patrick Hand', cursive;
@@ -988,10 +989,12 @@ html.dark .shelf {
   --leather: #7a4a35;
   --leather-shade: #5b3527;
   --pen: #22324e;
-  flex-direction: row;
+  padding: 0.95rem;
+  background: var(--leather);
+  border: 4px solid var(--edge);
+  box-shadow: 0 8px 0 -1px var(--leather-shade), 0 9px 0 2px var(--edge);
   width: min(61rem, calc(100vw - 3.4rem));
   inset-block: clamp(1.2rem, 7vh, 5rem);
-  perspective: 90rem;
   color: var(--pen);
   line-height: 2rem;
 }
@@ -1002,36 +1005,41 @@ html.dark .notebook {
   --leather: #5d3a34;
   --leather-shade: #43292a;
 }
-.notebook-half {
-  position: relative;
-  flex: 1 1 0;
-  perspective: 90rem;
-  min-width: 0;
-  padding: 0.95rem 0.95rem 0.95rem 0;
-  background: var(--leather);
-  border: 4px solid var(--edge);
-  border-left: 0;
-  box-shadow: 0 8px 0 -1px var(--leather-shade), 0 9px 0 2px var(--edge);
-}
-.notebook-half:first-child {
-  padding: 0.95rem 0 0.95rem 0.95rem;
-  border: 4px solid var(--edge);
-  border-right: 0;
-  transform-origin: right;
-  animation: turn-in 0.3s 0.62s ease-out both;
+.notebook .sheets {
+  flex: 1;
+  height: auto;
+  min-height: 0;
 }
 .notebook-page {
-  height: 100%;
-  padding: 2rem 1.8rem 2rem 2rem;
-  overflow-y: auto;
-  background: repeating-linear-gradient(transparent 0 calc(2rem - 2px), var(--rule) 0 2rem) local, var(--paper);
+  padding: 2rem 1.8rem 0 2rem;
+  background: repeating-linear-gradient(transparent 0 calc(2rem - 2px), var(--rule) 0 2rem), var(--paper);
   border: 3px solid var(--edge);
 }
-.notebook-half:first-child .notebook-page {
+.notebook-page[data-side='left'] {
   border-right-width: 1.5px;
 }
-.notebook-half + .notebook-half .notebook-page {
+.notebook-page[data-side='right'] {
   border-left-width: 1.5px;
+}
+.notebook-page .sheet-foot {
+  height: 3.4rem;
+  font-family: var(--font-talk);
+  font-size: 1.12rem;
+}
+.notebook-page .sheet-foot button {
+  color: #a03a2c;
+}
+/* only the right half is there until the cover has turned over */
+.notebook[data-opening] {
+  animation: slide 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both, uncover 0.3s 0.62s ease-out both;
+}
+@keyframes uncover {
+  from {
+    clip-path: inset(-3rem -3rem -3rem 50%);
+  }
+  to {
+    clip-path: inset(-3rem -3rem -3rem -3rem);
+  }
 }
 /* the writing stands on the lines */
 .notebook-page p {
@@ -1053,6 +1061,12 @@ html.dark .notebook {
   font-family: var(--font-pen);
   font-size: 4rem;
   line-height: 4rem;
+}
+.notebook-page li {
+  break-inside: avoid;
+}
+.notebook-page ol {
+  margin-top: 2rem;
 }
 .notebook-page li + li {
   margin-top: 2rem;
@@ -1086,11 +1100,6 @@ html.dark .notebook {
   stroke-linejoin: round;
   rotate: -2deg;
 }
-@media (max-height: 760px) {
-  .notebook-sketch {
-    display: none;
-  }
-}
 .notebook-ribbon {
   position: absolute;
   top: -0.7rem;
@@ -1104,11 +1113,16 @@ html.dark .notebook {
   animation: fade 0.15s 0.9s both;
   pointer-events: none;
 }
+.notebook-lid {
+  position: absolute;
+  inset: -4px -4px -4px 50%;
+  z-index: 3;
+  perspective: 90rem;
+  pointer-events: none;
+}
 .notebook-cover {
   position: absolute;
-  inset: -4px;
-  left: 0;
-  z-index: 3;
+  inset: 0;
   background: linear-gradient(to right, var(--leather-shade) 1.6rem, var(--edge) 0 calc(1.6rem + 3px), var(--leather) 0);
   border: 4px solid var(--edge);
   transform-origin: left;
@@ -1118,12 +1132,6 @@ html.dark .notebook {
 @keyframes turn-over {
   to {
     transform: rotateY(-90deg);
-    visibility: hidden;
-  }
-}
-@keyframes turn-in {
-  from {
-    transform: rotateY(90deg);
     visibility: hidden;
   }
 }
@@ -1391,34 +1399,18 @@ html.dark .table-top {
     width: 94%;
   }
 }
-/* one page after the other, where two do not fit */
+/* one page at a time, where two do not fit */
 @media (max-width: 899px) {
   .notebook {
-    flex-direction: column;
     inset: 1.2rem 1.2rem 2rem 0.6rem;
     width: auto;
+    padding: 0.6rem;
   }
-  .notebook-half,
-  .notebook-half:first-child {
-    min-height: 0;
-    padding: 0 0.6rem 0.6rem;
-    border: solid var(--edge);
-    border-width: 0 4px 4px;
+  .notebook[data-opening] {
+    animation: slide 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both;
   }
-  .notebook-half:first-child {
-    flex: none;
-    padding: 0.6rem 0.6rem 0;
-    border-width: 4px 4px 0;
-    box-shadow: none;
-    animation: none;
-  }
-  .notebook-half .notebook-page.notebook-page {
+  .notebook-page {
     padding: 2rem 1.2rem 0;
-    border-width: 3px 3px 0;
-  }
-  .notebook-half + .notebook-half .notebook-page {
-    padding-block: 0 2rem;
-    border-width: 0 3px 3px;
   }
   .notebook .thing-name {
     margin-bottom: 0;
@@ -1456,7 +1448,6 @@ html.dark .table-top {
   .place,
   .thing,
   .chart-sheet,
-  .notebook-half,
   .notebook-ribbon,
   .steam ellipse,
   .pier-backdrop {

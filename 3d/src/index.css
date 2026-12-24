@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Jersey+10&family=Caveat:wght@500;700&family=Patrick+Hand&display=swap');
 @import 'tailwindcss' source('.');
 @import '../../src/nav.css';
+@import '../../src/pages.css';
 /* shared pieces that carry utility classes */
 @source '../../src/components/atoms/pixel-icon.tsx';
 
@@ -372,6 +373,9 @@ html.dark[data-harbor] #root:empty {
   --ink-faint: #665f57;
   --leather: #6b4429;
   --line: 2rem;
+  /* of the desk that stays free; the notebook takes the rest, and nothing scrolls */
+  --above: 4.75rem;
+  --below: 6.25rem;
   min-height: 100%;
   background: #8b6443;
   color: var(--ink-pen);
@@ -413,7 +417,7 @@ html.dark .log-page {
   position: relative;
   max-width: 74rem;
   margin: 0 auto;
-  padding: 4.75rem 3.25rem 6.5rem 2rem;
+  padding: var(--above) 3.25rem 0 2rem;
 }
 
 /* kinds are pens of a different color */
@@ -432,6 +436,7 @@ html.dark .log-page {
 
 .log-book {
   position: relative;
+  height: clamp(14rem, calc(100svh - var(--above) - var(--below)), 48rem);
   padding: 0.75rem;
   border-radius: 14px;
   background:
@@ -443,19 +448,8 @@ html.dark .log-page {
     10px 22px 44px rgb(30 15 5 / 0.5);
   font-family: 'Patrick Hand', cursive;
 }
-.log-spread {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  min-height: min(46.5rem, calc(100svh - 9rem));
-  perspective: 2600px;
-}
 .log-paper {
   --shade: linear-gradient(to left, rgb(70 40 15 / 0.32), rgb(70 40 15 / 0.08) 2.2rem, transparent 5.5rem);
-  position: relative;
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
   padding: calc(var(--line) * 1.5) 2.25rem 0 4.25rem;
   /* ruled so that writing sits on the lines */
   background:
@@ -467,7 +461,7 @@ html.dark .log-page {
   font-size: 1.3rem;
   line-height: var(--line);
 }
-.log-paper-left {
+.log-paper[data-side='left'] {
   border-radius: 8px 0 0 8px;
   /* the edges of the pages underneath */
   box-shadow:
@@ -475,7 +469,7 @@ html.dark .log-page {
     -4px 2px 0 var(--paper),
     -6px 3px 0 var(--paper-edge);
 }
-.log-paper-right {
+.log-paper[data-side='right'] {
   --shade: linear-gradient(to right, rgb(70 40 15 / 0.32), rgb(70 40 15 / 0.08) 2.2rem, transparent 5.5rem);
   border-radius: 0 8px 8px 0;
   box-shadow:
@@ -483,61 +477,18 @@ html.dark .log-page {
     4px 2px 0 var(--paper),
     6px 3px 0 var(--paper-edge);
 }
-.log-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-.log-foot {
-  display: flex;
-  justify-content: space-between;
-  height: calc(var(--line) * 2);
-  padding-top: calc(var(--line) * 0.5);
+.log-paper .sheet-foot {
+  height: calc(var(--line) * 1.75);
   color: var(--ink-faint);
 }
-.log-foot a {
+.log-paper .sheet-foot button {
   color: var(--ink-pen);
 }
-.log-foot a:hover,
+.log-paper .sheet-foot button:hover,
 .log-row a:hover .log-row-title,
 .log-this-month a:hover {
   text-decoration: underline wavy 1px;
   text-underline-offset: 5px;
-}
-
-/* a page turning, with the next one on its back */
-.log-leaf {
-  position: absolute;
-  z-index: 3;
-  top: 0;
-  bottom: 0;
-  width: 50%;
-  transform-style: preserve-3d;
-  animation: log-turn 0.85s cubic-bezier(0.45, 0.05, 0.3, 1) both;
-}
-.log-leaf[data-way='on'] {
-  --to: -180deg;
-  right: 0;
-  transform-origin: left center;
-}
-.log-leaf[data-way='back'] {
-  --to: 180deg;
-  left: 0;
-  transform-origin: right center;
-}
-@keyframes log-turn {
-  to {
-    transform: rotateY(var(--to));
-  }
-}
-.log-face {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  backface-visibility: hidden;
-}
-.log-face-back {
-  transform: rotateY(180deg);
 }
 
 /* index tabs and the ribbon */
@@ -631,6 +582,7 @@ html.dark .log-page {
   margin-top: var(--line);
 }
 .log-month h2 {
+  white-space: nowrap;
   font-family: 'Caveat', cursive;
   font-size: 2.3rem;
   font-weight: 700;
@@ -840,18 +792,43 @@ a.log-date:hover svg {
   border: 0;
 }
 
-/* phones: one page under the other, bound at the top */
+.log-grid,
+.log-stamp {
+  break-inside: avoid;
+}
+/* less desk where there is less room, and a shorter ribbon */
+@media (max-width: 899px), (max-height: 859px) {
+  .log-page {
+    --above: 4rem;
+    --below: 3.4rem;
+  }
+  .log-paper {
+    padding-top: var(--line);
+  }
+  .log-tail {
+    display: none;
+  }
+  .log-ribbon {
+    padding: 1.1rem 0.7rem 0.9rem;
+    writing-mode: horizontal-tb;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 0.5rem), 0 100%);
+  }
+  .log-ribbon:hover {
+    padding-top: 1.3rem;
+  }
+}
+
+/* phones: one page at a time */
 @media (max-width: 899px) {
+  .log-page {
+    --above: 7.25rem;
+  }
   .log-page main {
-    padding: 7.25rem 0.6rem 6.5rem;
+    padding: var(--above) 0.6rem 0;
   }
   .log-book {
     padding: 0.5rem;
     background: var(--leather);
-  }
-  .log-spread {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
   }
   .log-paper {
     --shade: linear-gradient(transparent, transparent);
@@ -863,9 +840,6 @@ a.log-date:hover svg {
       repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px) var(--line)) 0
         calc(var(--line) * 0.24),
       var(--paper);
-  }
-  .log-paper-right {
-    border-top: 2px dashed var(--paper-edge);
   }
   .log-title {
     font-size: 2.6rem;
@@ -890,5 +864,65 @@ a.log-date:hover svg {
   .log-ribbon,
   .log-tab {
     transition: none;
+  }
+}
+/* small phones: a tighter hand, for a month to fit on a page */
+@media (max-width: 899px) and (max-height: 739px) {
+  .log-page {
+    --line: 1.6rem;
+    --above: 6.4rem;
+  }
+  .log-paper {
+    font-size: 1.12rem;
+  }
+  .log-title {
+    font-size: 2.1rem;
+  }
+  .log-month,
+  .log-this-month {
+    margin-top: calc(var(--line) * 0.5);
+  }
+  .log-month h2,
+  .log-heading {
+    font-size: 1.9rem;
+  }
+}
+/* a phone on its side: smaller writing, less desk, and the tabs next to the way back */
+@media (max-height: 559px) {
+  .log-page {
+    --line: 1.3rem;
+    --above: 3.6rem;
+    --below: 1rem;
+  }
+  .log-paper {
+    font-size: 1rem;
+  }
+  .log-paper .sheet-foot {
+    height: calc(var(--line) * 2);
+  }
+  .log-title {
+    font-size: 1.9rem;
+  }
+  .log-month,
+  .log-this-month {
+    margin-top: 0;
+  }
+  .log-month h2,
+  .log-heading {
+    font-size: 1.7rem;
+  }
+  .log-doodle {
+    max-width: 7rem;
+  }
+  .log-ribbon {
+    display: none;
+  }
+}
+@media (max-width: 899px) and (max-height: 559px) {
+  .log-page main {
+    padding-top: var(--above);
+  }
+  .log-tabs {
+    left: 12.5rem;
   }
 }
